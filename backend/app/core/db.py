@@ -91,9 +91,13 @@ def _sync_session_factory() -> sessionmaker[Session]:
 
 
 @contextmanager
-def worker_session() -> Iterator[Session]:
-    """Transactional session for background jobs."""
+def worker_session(org_id: uuid.UUID | None = None) -> Iterator[Session]:
+    """Transactional session for a background job, limited to one tenant when ``org_id`` is set."""
     with _sync_session_factory().begin() as session:
+        if org_id is not None:
+            session.execute(
+                text("SELECT set_config('app.current_org_id', :v, true)"), {"v": str(org_id)}
+            )
         yield session
 
 

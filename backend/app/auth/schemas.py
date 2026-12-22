@@ -96,6 +96,8 @@ class MembershipOut(BaseModel):
     role_key: str
     role_name: str
     permissions: list[Permission]
+    # Set when this person's own work is recorded in the organization.
+    employee_id: uuid.UUID | None
 
 
 class MeOut(BaseModel):

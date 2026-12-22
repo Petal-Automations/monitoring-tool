@@ -14,8 +14,10 @@ from app.core.errors import ErrorResponse, install_error_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.middleware import RequestContextMiddleware
 from app.core.redis import get_redis
+from app.employees.router import employees, invitations, portal
 from app.health.router import router as health_router
 from app.organizations.router import members, organizations, roles
+from app.structure.router import router as structure_router
 
 
 @asynccontextmanager
@@ -53,7 +55,17 @@ def create_app() -> FastAPI:
         prefix="/api/v1",
         responses={code: {"model": ErrorResponse} for code in (400, 401, 403, 404, 409, 422, 429)},
     )
-    for router in (auth_router, organizations, members, roles, audit_router):
+    for router in (
+        auth_router,
+        organizations,
+        members,
+        roles,
+        structure_router,
+        employees,
+        invitations,
+        portal,
+        audit_router,
+    ):
         v1.include_router(router)
     app.include_router(v1)
     app.include_router(health_router)

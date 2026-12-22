@@ -1,4 +1,5 @@
 import smtplib
+import uuid
 from datetime import timedelta
 from typing import Any
 
@@ -9,21 +10,25 @@ from app.auth.service import create_user_token
 from app.core.config import get_settings
 from app.core.db import worker_session
 from app.core.logging import get_logger
+from app.core.security import hash_token, new_opaque_token
+from app.employees.models import Employee, EmployeeInvitation
 from app.notifications import email
-from app.notifications.queue import ACCOUNT_EMAIL_TASK, AccountEmail
+from app.notifications.queue import ACCOUNT_EMAIL_TASK, INVITATION_TASK, AccountEmail
+from app.organizations.models import Organization
 from app.worker.celery_app import celery_app
 
 log = get_logger(__name__)
 
 
-@celery_app.task(
-    name=ACCOUNT_EMAIL_TASK,
-    bind=True,
-    autoretry_for=(OSError, smtplib.SMTPException),
-    retry_backoff=5,
-    retry_backoff_max=600,
-    max_retries=6,
-)
+_RETRY: dict[str, Any] = {
+    "autoretry_for": (OSError, smtplib.SMTPException),
+    "retry_backoff": 5,
+    "retry_backoff_max": 600,
+    "max_retries": 6,
+}
+
+
+@celery_app.task(name=ACCOUNT_EMAIL_TASK, bind=True, **_RETRY)
 def send_account_email(self: Any, kind: AccountEmail, address: str) -> str:
     s = get_settings()
     base = s.public_web_url.rstrip("/")
@@ -70,4 +75,38 @@ def send_account_email(self: Any, kind: AccountEmail, address: str) -> str:
     # The token is committed before the email leaves, so the link always works on arrival.
     email.deliver(address, subject, text)
     log.info("account_email_sent", kind=kind, attempt=self.request.retries + 1)
+    return "sent"
+
+
+@celery_app.task(name=INVITATION_TASK, bind=True, **_RETRY)
+def send_invitation(self: Any, org_id: str, invitation_id: str) -> str:
+    base = get_settings().public_web_url.rstrip("/")
+    with worker_session(uuid.UUID(org_id)) as db:
+        row = db.execute(
+            select(EmployeeInvitation, Employee, Organization)
+            .join(Employee, Employee.id == EmployeeInvitation.employee_id)
+            .join(Organization, Organization.id == EmployeeInvitation.organization_id)
+            .where(
+                EmployeeInvitation.id == uuid.UUID(invitation_id),
+                EmployeeInvitation.accepted_at.is_(None),
+                EmployeeInvitation.revoked_at.is_(None),
+            )
+        ).one_or_none()
+        if row is None:
+            return "skipped"
+        invitation, employee, organization = row
+        token = f"{organization.id}.{new_opaque_token()[0]}"
+        invitation.token_hash = hash_token(token)
+        address = invitation.email
+        # A header cannot hold a line break, and the name comes from a customer.
+        subject = " ".join(f"Join {organization.name} on WorkPulse AI".split())
+        text = (
+            f"Hello {employee.full_name},\n\n{organization.name} uses WorkPulse AI for "
+            "attendance and working time, and invites you to your own account. There you can see "
+            "your schedule and whether monitoring is on."
+            f"\n\n{base}/accept-invite#token={token}\n\n"
+            "The link works once and expires in 7 days."
+        )
+    email.deliver(address, subject, text)
+    log.info("invitation_sent", organization_id=org_id, attempt=self.request.retries + 1)
     return "sent"

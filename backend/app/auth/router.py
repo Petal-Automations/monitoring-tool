@@ -37,6 +37,7 @@ from app.core.security import (
     needs_rehash,
     verify_password,
 )
+from app.employees.models import Employee
 from app.notifications.queue import enqueue_account_email
 from app.organizations.models import Organization, OrganizationMembership
 from app.organizations.service import create_organization
@@ -262,8 +263,13 @@ async def change_password(
 @router.get("/me")
 async def me(db: DbSession, current: SignedIn) -> MeOut:
     rows = await db.execute(
-        select(OrganizationMembership, Organization)
+        select(OrganizationMembership, Organization, Employee.id)
         .join(Organization, Organization.id == OrganizationMembership.organization_id)
+        .outerjoin(
+            Employee,
+            (Employee.organization_id == OrganizationMembership.organization_id)
+            & (Employee.user_id == OrganizationMembership.user_id),
+        )
         .where(OrganizationMembership.user_id == current.user.id)
         .options(joinedload(OrganizationMembership.role))
         .order_by(Organization.name, Organization.id)
@@ -278,8 +284,9 @@ async def me(db: DbSession, current: SignedIn) -> MeOut:
                 role_key=m.role.key,
                 role_name=m.role.name,
                 permissions=sorted(m.role.effective_permissions),
+                employee_id=employee_id,
             )
-            for m, org in rows
+            for m, org, employee_id in rows
         ],
     )
 

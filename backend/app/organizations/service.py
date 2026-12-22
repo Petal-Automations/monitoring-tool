@@ -17,6 +17,7 @@ from app.organizations.models import (
     Role,
 )
 from app.organizations.permissions import DEFAULT_ROLES, OWNER_ROLE, Permission
+from app.structure.service import standard_week
 
 
 def slugify(name: str) -> str:
@@ -44,7 +45,13 @@ async def create_organization(
         )
         for t in DEFAULT_ROLES
     ]
-    db.add_all([OrganizationSettings(organization_id=org_id, timezone=timezone), *roles])
+    db.add_all(
+        [
+            OrganizationSettings(organization_id=org_id, timezone=timezone),
+            standard_week(org_id),
+            *roles,
+        ]
+    )
     await db.flush()
     owner_role = next(r for r in roles if r.key == OWNER_ROLE)
     db.add(OrganizationMembership(organization_id=org_id, user_id=owner.id, role_id=owner_role.id))

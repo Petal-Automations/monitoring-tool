@@ -16,6 +16,11 @@ class Permission(StrEnum):
     ROLES_READ = "roles.read"
     ROLES_MANAGE = "roles.manage"
     AUDIT_READ = "audit.read"
+    MEMBERS_INVITE = "members.invite"
+    EMPLOYEES_READ = "employees.read"
+    EMPLOYEES_READ_ALL = "employees.read_all"
+    EMPLOYEES_MANAGE = "employees.manage"
+    STRUCTURE_MANAGE = "structure.manage"
 
 
 PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
@@ -26,10 +31,16 @@ PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
     Permission.ROLES_READ: "View roles and their permissions",
     Permission.ROLES_MANAGE: "Create roles and change their permissions",
     Permission.AUDIT_READ: "View the audit log",
+    Permission.MEMBERS_INVITE: "Invite employees to sign in",
+    Permission.EMPLOYEES_READ: "View employees in the teams they lead",
+    Permission.EMPLOYEES_READ_ALL: "View employees in every team",
+    Permission.EMPLOYEES_MANAGE: "Add, change and deactivate employees",
+    Permission.STRUCTURE_MANAGE: "Manage departments, teams, locations, schedules and holidays",
 }
 
 ALL_PERMISSIONS = frozenset(Permission)
 OWNER_ROLE = "owner"
+EMPLOYEE_ROLE = "employee"
 
 
 @dataclass(frozen=True)
@@ -39,13 +50,26 @@ class RoleTemplate:
     permissions: frozenset[Permission]
 
 
-_READ_BASICS = frozenset({Permission.ORGANIZATION_READ, Permission.MEMBERS_READ})
+_TEAM_ACCESS = frozenset({Permission.ORGANIZATION_READ, Permission.EMPLOYEES_READ})
 
 DEFAULT_ROLES = (
     RoleTemplate(OWNER_ROLE, "Organization Owner", ALL_PERMISSIONS),
     RoleTemplate("admin", "Organization Admin", ALL_PERMISSIONS),
-    RoleTemplate("hr_manager", "HR Manager", _READ_BASICS | {Permission.ROLES_READ}),
-    RoleTemplate("team_manager", "Team Manager", _READ_BASICS),
-    RoleTemplate("supervisor", "Supervisor", _READ_BASICS),
-    RoleTemplate("employee", "Employee", frozenset({Permission.ORGANIZATION_READ})),
+    RoleTemplate(
+        "hr_manager",
+        "HR Manager",
+        _TEAM_ACCESS
+        | {
+            Permission.MEMBERS_READ,
+            Permission.ROLES_READ,
+            Permission.MEMBERS_INVITE,
+            Permission.EMPLOYEES_READ_ALL,
+            Permission.EMPLOYEES_MANAGE,
+            Permission.STRUCTURE_MANAGE,
+        },
+    ),
+    # These two see only the teams they lead.
+    RoleTemplate("team_manager", "Team Manager", _TEAM_ACCESS),
+    RoleTemplate("supervisor", "Supervisor", _TEAM_ACCESS),
+    RoleTemplate(EMPLOYEE_ROLE, "Employee", frozenset({Permission.ORGANIZATION_READ})),
 )

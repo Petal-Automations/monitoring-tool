@@ -1,14 +1,15 @@
 """Cross-tenant access, role escalation and the database's own isolation."""
 
+import re
 import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any
 
 import pytest
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import DBAPIError
 
+from app.main import app
 from app.models import Base
 from tests.conftest import Account
 
@@ -25,35 +26,34 @@ def two_tenants(make_account: MakeAccount) -> tuple[Account, Account]:
     return make_account(org="Alpha Corp"), make_account(org="Beta Corp")
 
 
+def tenant_operations() -> list[tuple[str, str]]:
+    """Every documented operation that takes an organization, so a new one is covered at once."""
+    found = []
+    for path, operations in app.openapi()["paths"].items():
+        for method, operation in operations.items():
+            names = {p["name"] for p in operation.get("parameters", [])}
+            if names & {"X-Organization-ID", "x-organization-id", "organization_id"}:
+                found.append((method.upper(), path))
+    return found
+
+
+@pytest.mark.parametrize(("method", "path"), tenant_operations())
 def test_every_tenant_endpoint_refuses_another_organization(
-    two_tenants: tuple[Account, Account],
+    two_tenants: tuple[Account, Account], method: str, path: str
 ) -> None:
     alpha, beta = two_tenants
-    member = beta.call("GET", "/members").json()["items"][0]["id"]
-    role = role_ids(beta)["admin"]
-    attempts: list[tuple[str, str, Any]] = [
-        ("GET", f"/organizations/{beta.org_id}", None),
-        ("PATCH", f"/organizations/{beta.org_id}", {"name": "Taken"}),
-        ("GET", f"/organizations/{beta.org_id}/settings", None),
-        ("PATCH", f"/organizations/{beta.org_id}/settings", {"week_start": 3}),
-        ("GET", "/members", None),
-        ("PATCH", f"/members/{member}", {"role_id": role}),
-        ("DELETE", f"/members/{member}", None),
-        ("GET", "/roles", None),
-        ("GET", "/roles/permissions", None),
-        ("POST", "/roles", {"name": "Spy", "permissions": []}),
-        ("PATCH", f"/roles/{role}", {"name": "Taken"}),
-        ("DELETE", f"/roles/{role}", None),
-        ("GET", "/audit-logs", None),
-    ]
-    for method, path, body in attempts:
-        response = alpha.call(method, path, json=body, headers={"X-Organization-ID": beta.org_id})
-        assert response.status_code == 404, (method, path, response.text)
-        anonymous = alpha.client.request(
-            method, f"/api/v1{path}", json=body, headers={"X-Organization-ID": beta.org_id}
-        )
-        assert anonymous.status_code == 401, (method, path)
-    assert beta.call("GET", f"/organizations/{beta.org_id}").json()["name"] == "Beta Corp"
+    url = path.replace("{organization_id}", beta.org_id)
+    url = re.sub(r"\{\w+\}", str(uuid.uuid4()), url)
+    organization = {"X-Organization-ID": beta.org_id}
+    body = {} if method in ("POST", "PATCH") else None
+    refused = alpha.client.request(method, url, json=body, headers={**alpha.auth, **organization})
+    assert refused.status_code == 404
+    assert refused.json()["error"]["message"] == "The organization was not found."
+    assert alpha.client.request(method, url, json=body, headers=organization).status_code == 401
+
+
+def test_the_operation_list_is_not_empty() -> None:
+    assert len(tenant_operations()) > 35
 
 
 def test_ids_of_another_tenant_fail_inside_own_context(
@@ -99,7 +99,15 @@ def test_database_hides_rows_without_context(
         "organization_memberships",
         "roles",
         "audit_logs",
+        "work_schedules",
+        "work_schedule_days",
+        "departments",
+        "teams",
+        "team_leads",
+        "employees",
     ]
+    for account in two_tenants:
+        fill_structure(account)
     with app_engine.connect() as conn:
         for table in tables:
             assert conn.scalar(text(f"SELECT count(*) FROM {table}")) == 0, table
@@ -136,6 +144,21 @@ def test_database_refuses_writes_into_another_tenant(
 def test_audit_log_is_append_only(app_engine: Engine, statement: str) -> None:
     with app_engine.connect() as conn, pytest.raises(DBAPIError, match="permission denied"):
         conn.execute(text(statement))
+
+
+def fill_structure(account: Account) -> None:
+    department = account.call("POST", "/departments", json={"name": "Support"}).json()
+    person = account.call(
+        "POST",
+        "/employees",
+        json={
+            "full_name": "Some One",
+            "work_email": "one@example.com",
+            "department_id": department["id"],
+        },
+    ).json()
+    team = account.call("POST", "/teams", json={"name": "Day", "lead_ids": [person["id"]]})
+    assert team.status_code == 201
 
 
 def test_every_tenant_table_has_row_level_security(owner_engine: Engine) -> None:

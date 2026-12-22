@@ -2,13 +2,14 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 
 from app.audit import service as audit
 from app.auth.deps import DbSession, SignedIn, TenantContext, path_tenant_with, tenant_with
 from app.auth.models import User
 from app.core.errors import ApiError, forbidden
 from app.core.pagination import Page, Pagination
+from app.employees.models import Employee
 from app.organizations import service
 from app.organizations.models import (
     Organization,
@@ -253,6 +254,12 @@ async def remove_member(
     membership, role = await service.get_membership(db, tenant, membership_id)
     await service.assert_can_change_member(db, tenant, role)
     await db.delete(membership)
+    # The employee record stays, without a sign-in, so that the person can be invited again.
+    await db.execute(
+        update(Employee)
+        .where(Employee.organization_id == tenant.org_id, Employee.user_id == membership.user_id)
+        .values(user_id=None)
+    )
     audit.record(
         db,
         request,
