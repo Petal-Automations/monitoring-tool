@@ -9,7 +9,7 @@ internal sealed class StatusForm : Form
     private readonly Label _title = Theme.Text(font: Theme.Heading, width: 368);
     private readonly Label _detail = Theme.Text(width: 368);
     private readonly FlowLayoutPanel _banner;
-    private readonly Label _notice = Theme.Text();
+    private readonly NoticePanel _notice = new();
     private readonly Label _contact = Theme.Text(color: Theme.Muted);
     private readonly Button _link = Theme.Button("Link this computer…", primary: true);
     private readonly Button _break = Theme.Button("Start a break", primary: true);
@@ -63,7 +63,7 @@ internal sealed class StatusForm : Form
         _title.ForeColor = good ? Theme.Brand : Theme.Warning;
         _banner.BackColor = good ? Theme.BrandSoft : Theme.WarningSoft;
         _detail.Text = Detail(status);
-        _notice.Text = status.Notice is { } notice
+        _notice.Notice = status.Notice is { } notice
             ? $"{notice.OrganizationName} records this about {notice.EmployeeName}:"
                 + Environment.NewLine + Environment.NewLine + Theme.Bullets(AcceptedLines(status, notice))
             : "Nothing is recorded until this computer is linked. Your administrator gives you a link for that.";

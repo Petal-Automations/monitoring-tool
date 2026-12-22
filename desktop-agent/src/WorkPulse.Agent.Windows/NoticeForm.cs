@@ -25,8 +25,11 @@ internal sealed class NoticeForm : Form
         column.Controls.AddRange(
         [
             Theme.Text($"{organization.OrganizationName} changed what is recorded", Theme.Heading),
-            Theme.Text("From now on, the agent records:" + Environment.NewLine + Environment.NewLine
-                + Theme.Bullets(policy.DataCollected)),
+            new NoticePanel
+            {
+                Notice = "From now on, the agent records:" + Environment.NewLine + Environment.NewLine
+                    + Theme.Bullets(policy.DataCollected),
+            },
             Theme.Text("Until you accept this, your activity is not recorded, and your organization can see that."
                 + contact),
             _problem,

@@ -11,5 +11,7 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with: { dotnet-version: 10.0.x }
       - uses: astral-sh/setup-uv@v7
+      - run: dotnet test desktop-agent/tests/WorkPulse.Agent.Windows.Tests --filter Windows_can_be_drawn
       - run: ./desktop-agent/installer/build.ps1
-      - run: uv run --project backend --with pywinauto --with "fakeredis[lua]" python scripts/windows_check.py (Get-Item desktop-agent/artifacts/installer/*.exe).FullName
+      - if: always()
+        run: uv run --project backend --with pywinauto --with "fakeredis[lua]" python scripts/windows_check.py (Get-Item desktop-agent/artifacts/installer/*.exe).FullName

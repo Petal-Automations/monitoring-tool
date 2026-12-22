@@ -114,6 +114,14 @@ internal static class Theme
             Padding = new Padding(24, 20, 24, 20),
         };
         form.Controls.Add(column);
+        // A window grows downwards when its text changes, and its buttons must stay on the screen.
+        form.SizeChanged += (_, _) =>
+        {
+            var area = Screen.FromControl(form).WorkingArea;
+            form.Location = new Point(
+                Math.Clamp(form.Left, area.Left, Math.Max(area.Left, area.Right - form.Width)),
+                Math.Clamp(form.Top, area.Top, Math.Max(area.Top, area.Bottom - form.Height)));
+        };
         return column;
     }
 }
