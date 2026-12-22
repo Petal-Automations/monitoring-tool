@@ -7,6 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from app import models  # noqa: F401  # registers every mapper before the first query
+from app.admin.router import router as admin_router
+from app.admin.support import router as support_router
 from app.ai.router import router as ai_router
 from app.analytics.router import analytics, categories
 from app.attendance.router import attendance, leave
@@ -27,9 +29,11 @@ from app.health.router import router as health_router
 from app.live.router import router as live_router
 from app.monitoring.router import activity, policies
 from app.monitoring.router import agent as monitoring_agent_router
+from app.notifications.router import router as notifications_router
 from app.organizations.router import members, organizations, roles
 from app.portal.router import portal
 from app.reports.router import router as reports_router
+from app.reports.schedules import router as schedules_router
 from app.screenshots.router import agent as screenshot_agent_router
 from app.screenshots.router import screenshots
 from app.structure.router import router as structure_router
@@ -95,8 +99,12 @@ def create_app() -> FastAPI:
         analytics,
         categories,
         reports_router,
+        schedules_router,
+        notifications_router,
         ai_router,
         billing_router,
+        support_router,
+        admin_router,
     ):
         v1.include_router(router)
     app.include_router(v1)

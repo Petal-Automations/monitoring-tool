@@ -36,6 +36,7 @@ class Permission(StrEnum):
     AI_MANAGE = "ai.manage"
     BILLING_READ = "billing.read"
     BILLING_MANAGE = "billing.manage"
+    SUPPORT_MANAGE = "support.manage"
 
 
 PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
@@ -66,6 +67,7 @@ PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
     Permission.AI_MANAGE: "Decide whether numbers are sent to an AI provider",
     Permission.BILLING_READ: "View the subscription, its usage and invoices",
     Permission.BILLING_MANAGE: "Choose the plan, pay for it and cancel it",
+    Permission.SUPPORT_MANAGE: "Decide whether WorkPulse staff may look in for a limited time",
 }
 
 ALL_PERMISSIONS = frozenset(Permission)
@@ -79,6 +81,21 @@ class RoleTemplate:
     name: str
     permissions: frozenset[Permission]
 
+
+# What staff of the platform can see during a support access: how things are set up, and nothing
+# about the work of employees.
+SUPPORT_PERMISSIONS = frozenset(
+    {
+        Permission.ORGANIZATION_READ,
+        Permission.MEMBERS_READ,
+        Permission.ROLES_READ,
+        Permission.EMPLOYEES_READ,
+        Permission.EMPLOYEES_READ_ALL,
+        Permission.DEVICES_READ,
+        Permission.POLICIES_READ,
+        Permission.BILLING_READ,
+    }
+)
 
 _TEAM_ACCESS = frozenset(
     {

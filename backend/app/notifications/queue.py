@@ -12,7 +12,9 @@ from app.worker.celery_app import celery_app
 
 log = get_logger(__name__)
 
-AccountEmail = Literal["verify_email", "already_registered", "reset_password"]
+AccountEmail = Literal[
+    "verify_email", "already_registered", "reset_password", "password_changed", "session_reused"
+]
 ACCOUNT_EMAIL_TASK = "notifications.account_email"
 INVITATION_TASK = "notifications.invitation"
 
@@ -30,6 +32,14 @@ async def _enqueue(task: str, *args: str) -> None:
 async def enqueue_account_email(kind: AccountEmail, email: str) -> None:
     """Queue an account email. The job holds no token: the worker creates it when it sends."""
     await _enqueue(ACCOUNT_EMAIL_TASK, kind, email)
+
+
+async def enqueue_security_email(kind: AccountEmail, email: str) -> None:
+    """Tell a person about their own account after the fact, which must not fail because of it."""
+    try:
+        await enqueue_account_email(kind, email)
+    except ApiError:
+        log.error("security_email_lost", kind=kind)
 
 
 async def enqueue_invitation(org_id: uuid.UUID, invitation_id: uuid.UUID) -> None:

@@ -124,27 +124,10 @@ async def request_insight(
     body: InsightIn, request: Request, tasks: BackgroundTasks, db: DbSession, tenant: Reader
 ) -> InsightOut:
     """Ask a question or start a summary. The answer is made in the background."""
-    await service.assert_enabled(db, tenant)
     if body.summary:
         body.summary.scope()  # Refuses an impossible range.
     await enforce(NEW_INSIGHTS, f"{tenant.org_id}:{tenant.user.id}")
-    now = datetime.now(UTC)
-    insight = AiInsight(
-        id=uuid.uuid4(),
-        organization_id=tenant.org_id,
-        user_id=tenant.user.id,
-        kind="question" if body.question else "summary",
-        question=body.question,
-        filters=body.summary.model_dump(mode="json") if body.summary else None,
-        status=InsightStatus.WAITING,
-        provider=configured(),
-        created_at=now,
-        expires_at=now + service.KEEP,
-    )
-    db.add(insight)
-    # The audit log says that something was sent, and leaves the question to the person who asked.
-    _record(db, request, tenant, "ai.requested", insight)
-    await db.flush()
+    insight = await service.create(db, tenant, request, body.question, body.summary)
     # Runs after the commit, so the worker finds the row.
     tasks.add_task(_start, tenant.org_id, insight.id)
     return InsightOut.model_validate(insight)
@@ -193,25 +176,6 @@ async def delete_insight(
     insight = await _own(db, tenant, insight_id)
     if insight.status in (InsightStatus.WAITING, InsightStatus.RUNNING):
         raise ApiError(409, "not_ready", "Wait until this is finished.")
-    _record(db, request, tenant, "ai.deleted", insight)
+    service.record(db, request, tenant, "ai.deleted", insight)
     await db.delete(insight)
     return Response(status_code=204)
-
-
-def _record(
-    db: DbSession, request: Request, tenant: TenantContext, action: str, insight: AiInsight
-) -> None:
-    audit.record(
-        db,
-        request,
-        action,
-        actor_id=tenant.user.id,
-        org_id=tenant.org_id,
-        target_type="ai_insight",
-        target_id=insight.id,
-        details={
-            "kind": insight.kind,
-            "provider": insight.provider,
-            **{key: value for key, value in (insight.filters or {}).items() if value},
-        },
-    )

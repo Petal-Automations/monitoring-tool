@@ -17,6 +17,7 @@ from app.billing.entitlements import (
     access_end,
     employees_query,
     entitlements_of,
+    state_of,
     storage_query,
 )
 from app.billing.models import (
@@ -64,7 +65,7 @@ async def list_plans(db: DbSession) -> list[PlanOut]:
         await db.scalars(
             select(SubscriptionPlan)
             .where(SubscriptionPlan.is_public)
-            .order_by(SubscriptionPlan.position)
+            .order_by(SubscriptionPlan.position, SubscriptionPlan.key)
         )
     ).all()
     prices = (await db.scalars(select(PlanPrice).where(PlanPrice.is_active))).all()
@@ -104,17 +105,9 @@ async def get_subscription(db: DbSession, tenant: Reader) -> SubscriptionOut:
         # The one that ended last, so that the page can say what ended.
         over = [r for r in rows if r.access_until and r.access_from]
         current = max(over, key=lambda r: access_end(r) or r.created_at, default=None)
+    status = state_of(allowed, current)
     if provider is None:
-        status = "unlimited"
         current = None
-    elif not allowed.has_access or current is None:
-        status = "ended"
-    elif current.status == SubscriptionStatus.TRIAL:
-        status = "trial"
-    elif current.status == SubscriptionStatus.PAST_DUE:
-        status = "past_due"
-    else:
-        status = "active"
     plan = await db.get_one(SubscriptionPlan, current.plan_id) if current else None
     price = await db.get(PlanPrice, current.price_id) if current and current.price_id else None
     coming = next(

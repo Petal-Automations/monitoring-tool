@@ -46,6 +46,7 @@ from app.employees.service import get_employee, visible_to
 from app.live import service as live
 from app.monitoring import service as monitoring
 from app.monitoring.models import ActivityKind, MonitoringPolicy, UsageKind
+from app.notifications.service import notify
 from app.organizations.models import OrganizationSettings
 from app.organizations.permissions import Permission
 
@@ -128,6 +129,15 @@ async def enroll_device(body: EnrollIn, request: Request, db: DbSession) -> Enro
         target_type="device",
         target_id=device.id,
         details={"data_collected": lines},
+    )
+    await db.flush()
+    await db.run_sync(
+        notify,
+        device.organization_id,
+        "device_linked",
+        {"device": device.name, "employee": employee.full_name},
+        key=f"linked:{device.id}",
+        about=employee,
     )
     return EnrollOut(
         device_id=device.id,

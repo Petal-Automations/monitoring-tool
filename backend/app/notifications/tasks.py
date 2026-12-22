@@ -65,6 +65,21 @@ def send_account_email(self: Any, kind: AccountEmail, address: str) -> str:
                 f"The link works once and expires in {s.password_reset_minutes} minutes. "
                 "If you did not ask for this, you can ignore this email."
             )
+        elif kind == "password_changed":
+            subject = "Your password was changed"
+            text = (
+                f"Hello {user.full_name},\n\nThe password of your WorkPulse AI account was changed "
+                "just now, and your other devices were signed out.\n\nIf this was not you, choose "
+                f"a new password at once: {base}/forgot-password"
+            )
+        elif kind == "session_reused":
+            subject = "We ended a session of your account"
+            text = (
+                f"Hello {user.full_name},\n\nAn old key of one of your WorkPulse AI sessions was "
+                "used again. That can mean that someone copied it, so we ended that session.\n\n"
+                "If you notice something that you did not do, choose a new password: "
+                f"{base}/forgot-password"
+            )
         else:
             subject = "You already have an account"
             text = (

@@ -39,12 +39,13 @@ class SubscriptionStatus(StrEnum):
     CHECKOUT = "checkout"  # waits for the first payment and gives no access
     SCHEDULED = "scheduled"  # authorized, and starts when the paid time of the old one ends
     ACTIVE = "active"
+    GRANTED = "granted"  # agreed individually, and entered by the staff of the platform
     PAST_DUE = "past_due"  # a renewal failed, and the provider tries again
     ENDED = "ended"
 
 
 class SubscriptionPlan(IdMixin, TimestampMixin, Base):
-    """A plan of the platform. It belongs to no organization, and organizations only read it."""
+    """A plan of the platform. The database lets only the staff of the platform change it."""
 
     __tablename__ = "subscription_plans"
 
@@ -100,7 +101,8 @@ class Subscription(IdMixin, TimestampMixin, Base):
     __tablename__ = "subscriptions"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('trial', 'checkout', 'scheduled', 'active', 'past_due', 'ended')",
+            "status IN ('trial', 'checkout', 'scheduled', 'active', 'granted', "
+            "'past_due', 'ended')",
             name="status",
         ),
         CheckConstraint("seats >= 1", name="seats"),

@@ -7,14 +7,11 @@ from kombu.exceptions import OperationalError
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
-from app.audit import service as audit
 from app.auth.deps import DbSession, TenantContext, tenant_with
-from app.billing.entitlements import assert_feature
-from app.billing.models import Feature
 from app.core.errors import ApiError, not_found
 from app.core.logging import get_logger
 from app.core.ratelimit import Limit, enforce
-from app.core.storage import get_storage, is_configured, unavailable
+from app.core.storage import get_storage
 from app.organizations.permissions import Permission
 from app.reports import service
 from app.reports.models import ReportJob, ReportStatus
@@ -51,28 +48,10 @@ async def request_report(
     body: ReportIn, request: Request, tasks: BackgroundTasks, db: DbSession, tenant: Reader
 ) -> ReportOut:
     """Start a report. It is made in the background, with the data that the caller can see."""
-    if not is_configured():
-        raise unavailable()
-    service.assert_may(tenant, body.kind)
-    await assert_feature(db, tenant.org_id, Feature.REPORTS)
     body_filters = Filters(**body.model_dump(exclude={"kind", "format"}))
     body_filters.scope()  # Refuses an impossible range.
     await enforce(NEW_REPORTS, f"{tenant.org_id}:{tenant.user.id}")
-    now = datetime.now(UTC)
-    job = ReportJob(
-        id=uuid.uuid4(),
-        organization_id=tenant.org_id,
-        user_id=tenant.user.id,
-        kind=body.kind,
-        format=body.format,
-        filters=body_filters.model_dump(mode="json"),
-        status=ReportStatus.WAITING,
-        created_at=now,
-        expires_at=now + service.KEEP,
-    )
-    db.add(job)
-    _record(db, request, tenant, "report.created", job)
-    await db.flush()
+    job = await service.create(db, tenant, request, body.kind, body.format, body_filters)
     # Runs after the commit, so the worker finds the row.
     tasks.add_task(_start, tenant.org_id, job.id)
     return ReportOut.model_validate(job)
@@ -119,7 +98,7 @@ async def download_report(
     url = get_storage().sign_download(
         job.storage_key, seconds=service.DOWNLOAD_SECONDS, file_name=service.file_name(job)
     )
-    _record(db, request, tenant, "report.downloaded", job)
+    service.record(db, request, tenant, "report.downloaded", job)
     return DownloadOut(url=url)
 
 
@@ -131,28 +110,9 @@ async def delete_report(
     if job.status in (ReportStatus.WAITING, ReportStatus.RUNNING):
         raise ApiError(409, "not_ready", "Wait until this report is finished.")
     key = job.storage_key
-    _record(db, request, tenant, "report.deleted", job)
+    service.record(db, request, tenant, "report.deleted", job)
     await db.delete(job)
     await db.flush()
     if key:
         await run_in_threadpool(get_storage().delete, [key])
     return Response(status_code=204)
-
-
-def _record(
-    db: DbSession, request: Request, tenant: TenantContext, action: str, job: ReportJob
-) -> None:
-    audit.record(
-        db,
-        request,
-        action,
-        actor_id=tenant.user.id,
-        org_id=tenant.org_id,
-        target_type="report",
-        target_id=job.id,
-        details={
-            "kind": job.kind,
-            "format": job.format,
-            **{key: value for key, value in job.filters.items() if value},
-        },
-    )

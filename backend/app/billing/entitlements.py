@@ -3,6 +3,7 @@
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -89,6 +90,21 @@ def decide(rows: list[tuple[Subscription, SubscriptionPlan]], now: datetime) -> 
         plan_name=plan.name,
         subscription_id=row.id,
     )
+
+
+State = Literal["unlimited", "trial", "granted", "active", "past_due", "ended"]
+
+
+def state_of(allowed: Entitlements, current: Subscription | None) -> State:
+    if configured() is None:
+        return "unlimited"
+    if not allowed.has_access or current is None:
+        return "ended"
+    if current.status == SubscriptionStatus.TRIAL:
+        return "trial"
+    if current.status == SubscriptionStatus.GRANTED:
+        return "granted"
+    return "past_due" if current.status == SubscriptionStatus.PAST_DUE else "active"
 
 
 def _query(org_id: uuid.UUID):  # type: ignore[no-untyped-def]

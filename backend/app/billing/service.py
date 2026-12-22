@@ -54,6 +54,61 @@ async def start_trial(db: AsyncSession, org_id: uuid.UUID) -> None:
     )
 
 
+async def grant(
+    db: AsyncSession, org_id: uuid.UUID, plan_key: str, seats: int, until: datetime
+) -> tuple[SubscriptionPlan, Subscription]:
+    """Give a plan that was agreed individually, without a payment provider. It ends by itself."""
+    now = datetime.now(UTC)
+    if not now < until <= now + timedelta(days=5 * 366):
+        raise ApiError(422, "invalid_range", "Choose an end within the next five years.")
+    await db.execute(select(Organization.id).where(Organization.id == org_id).with_for_update())
+    rows = await live_rows(db, org_id, lock=True)
+    if any(row.external_id for row in rows):
+        raise ApiError(
+            409,
+            "has_payments",
+            "This organization has a paid subscription or an open payment. It has to end first.",
+        )
+    plan = await db.scalar(select(SubscriptionPlan).where(SubscriptionPlan.key == plan_key))
+    if plan is None:
+        raise not_found("The plan")
+    employees = await db.scalar(employees_query(org_id)) or 0
+    if seats < employees:
+        raise ApiError(
+            409, "too_few_seats", f"They have {employees} active employees. Choose as many seats."
+        )
+    end_now(rows, now)
+    row = Subscription(
+        id=uuid.uuid4(),
+        organization_id=org_id,
+        plan_id=plan.id,
+        status=SubscriptionStatus.GRANTED,
+        seats=seats,
+        access_from=now,
+        access_until=until,
+    )
+    db.add(row)
+    await db.flush()
+    return plan, row
+
+
+async def end_grant(db: AsyncSession, org_id: uuid.UUID) -> Subscription:
+    rows = await live_rows(db, org_id, lock=True)
+    given = [r for r in rows if r.status in (SubscriptionStatus.GRANTED, SubscriptionStatus.TRIAL)]
+    if not given:
+        raise ApiError(409, "nothing_to_end", "There is no trial or individual plan.")
+    end_now(given, datetime.now(UTC))
+    await db.flush()
+    return given[-1]
+
+
+def end_now(rows: Sequence[Subscription], now: datetime) -> None:
+    for row in rows:
+        row.status, row.ended_at = SubscriptionStatus.ENDED, now
+        if row.access_until and row.access_until > now:
+            row.access_until = now
+
+
 async def live_rows(
     db: AsyncSession, org_id: uuid.UUID, *, lock: bool = False
 ) -> Sequence[Subscription]:

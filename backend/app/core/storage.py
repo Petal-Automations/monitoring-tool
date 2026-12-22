@@ -124,6 +124,10 @@ class Storage:
                     "DeleteObjects",
                 )
 
+    def check(self) -> None:
+        """Raise if the storage does not answer or the bucket is missing."""
+        self._client.head_bucket(Bucket=self._bucket)
+
     def create_bucket(self) -> None:
         """For development and tests. Production gets its bucket from the infrastructure."""
         try:

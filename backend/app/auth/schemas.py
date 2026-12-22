@@ -98,10 +98,13 @@ class MembershipOut(BaseModel):
     permissions: list[Permission]
     # Set when this person's own work is recorded in the organization.
     employee_id: uuid.UUID | None
+    # Set for staff of the platform who may look in until then.
+    support_until: datetime | None = None
 
 
 class MeOut(BaseModel):
     user: UserOut
+    is_platform_admin: bool
     memberships: list[MembershipOut]
 
 

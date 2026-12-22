@@ -3,15 +3,16 @@ from datetime import UTC, datetime
 from typing import Annotated
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Cookie, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
 
+from app.admin.models import PlatformAdmin
 from app.audit import service as audit
 from app.auth import service
-from app.auth.deps import DbSession, SignedIn
+from app.auth.deps import DbSession, SignedIn, open_support, support_role
 from app.auth.models import TokenPurpose, User, UserSession
 from app.auth.schemas import (
     AccessTokenOut,
@@ -28,6 +29,7 @@ from app.auth.schemas import (
     UserOut,
 )
 from app.core.config import get_settings
+from app.core.db import set_rls_context
 from app.core.errors import ApiError, forbidden, not_found, unauthorized
 from app.core.logging import get_logger
 from app.core.ratelimit import Limit, enforce, reset
@@ -38,7 +40,7 @@ from app.core.security import (
     verify_password,
 )
 from app.employees.models import Employee
-from app.notifications.queue import enqueue_account_email
+from app.notifications.queue import enqueue_account_email, enqueue_security_email
 from app.organizations.models import Organization, OrganizationMembership
 from app.organizations.service import create_organization
 
@@ -204,6 +206,9 @@ async def refresh(
                 target_id=exc.reused_session.id,
             )
             await db.commit()  # keep the revocation although the request fails
+            user = await db.get_one(User, exc.reused_session.user_id)
+            # A response with an error runs no background tasks.
+            await enqueue_security_email("session_reused", user.email)
         raise unauthorized("Your session has ended. Sign in again.") from exc
     return _session_response(issued)
 
@@ -236,7 +241,9 @@ async def forgot_password(body: EmailIn, request: Request) -> MessageOut:
 
 
 @router.post("/reset-password")
-async def reset_password(body: ResetPasswordIn, request: Request, db: DbSession) -> MessageOut:
+async def reset_password(
+    body: ResetPasswordIn, request: Request, tasks: BackgroundTasks, db: DbSession
+) -> MessageOut:
     await enforce(TOKEN_PER_IP, _ip(request))
     user = await service.consume_user_token(db, body.token, TokenPurpose.RESET_PASSWORD)
     user.password_hash = await hash_password(body.password)
@@ -244,20 +251,25 @@ async def reset_password(body: ResetPasswordIn, request: Request, db: DbSession)
     user.email_verified_at = user.email_verified_at or datetime.now(UTC)
     await service.revoke_sessions(db, user.id, "password_reset")
     audit.record(db, request, "auth.password_reset", actor_id=user.id)
+    tasks.add_task(enqueue_security_email, "password_changed", user.email)
     return MessageOut(message="Your password is changed. Sign in with the new password.")
 
 
 @router.post("/change-password", status_code=204)
 async def change_password(
-    body: ChangePasswordIn, request: Request, db: DbSession, current: SignedIn
-) -> Response:
+    body: ChangePasswordIn,
+    request: Request,
+    tasks: BackgroundTasks,
+    db: DbSession,
+    current: SignedIn,
+) -> None:
     await enforce(PASSWORD_CHANGE_PER_USER, str(current.user.id))
     if not await verify_password(current.user.password_hash, body.current_password):
         raise ApiError(400, "invalid_password", "The current password is not correct.")
     current.user.password_hash = await hash_password(body.new_password)
     await service.revoke_sessions(db, current.user.id, "password_change", keep=current.session_id)
     audit.record(db, request, "auth.password_changed", actor_id=current.user.id)
-    return Response(status_code=204)
+    tasks.add_task(enqueue_security_email, "password_changed", current.user.email)
 
 
 @router.get("/me")
@@ -274,20 +286,43 @@ async def me(db: DbSession, current: SignedIn) -> MeOut:
         .options(joinedload(OrganizationMembership.role))
         .order_by(Organization.name, Organization.id)
     )
-    return MeOut(
-        user=UserOut.model_validate(current.user),
-        memberships=[
+    memberships = [
+        MembershipOut(
+            organization_id=org.id,
+            organization_name=org.name,
+            organization_status=org.status,
+            role_key=m.role.key,
+            role_name=m.role.name,
+            permissions=sorted(m.role.effective_permissions),
+            employee_id=employee_id,
+        )
+        for m, org, employee_id in rows
+    ]
+    staff = await db.get(PlatformAdmin, current.user.id) is not None
+    mine = {m.organization_id for m in memberships}
+    for access in (await db.scalars(open_support(current.user.id))).all() if staff else []:
+        if access.organization_id in mine:
+            continue
+        mine.add(access.organization_id)
+        await set_rls_context(db, org_id=access.organization_id)
+        org = await db.get_one(Organization, access.organization_id)
+        role = support_role(access)
+        memberships.append(
             MembershipOut(
                 organization_id=org.id,
                 organization_name=org.name,
                 organization_status=org.status,
-                role_key=m.role.key,
-                role_name=m.role.name,
-                permissions=sorted(m.role.effective_permissions),
-                employee_id=employee_id,
+                role_key=role.key,
+                role_name=role.name,
+                permissions=sorted(role.effective_permissions),
+                employee_id=None,
+                support_until=access.expires_at,
             )
-            for m, org, employee_id in rows
-        ],
+        )
+    return MeOut(
+        user=UserOut.model_validate(current.user),
+        is_platform_admin=staff,
+        memberships=memberships,
     )
 
 

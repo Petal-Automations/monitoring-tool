@@ -30,6 +30,7 @@ def fail(org_id: uuid.UUID, job_id: uuid.UUID, error: str) -> None:
         if job is not None:
             job.status, job.error = ReportStatus.FAILED, error
             job.finished_at = datetime.now(UTC)
+            service.tell(db, job)
 
 
 @celery_app.task(name=service.REPORT_TASK, soft_time_limit=SOFT_LIMIT, time_limit=SOFT_LIMIT + 60)
@@ -61,6 +62,7 @@ def make_report(organization_id: str, report_id: str) -> None:
         job = db.get_one(ReportJob, job_id)
         job.status, job.finished_at = ReportStatus.READY, datetime.now(UTC)
         job.storage_key, job.size_bytes, job.row_count, job.scope = key, size, rows, scope
+        service.tell(db, job)
     log.info("report_made", kind=job.kind, format=job.format, rows=rows, size_bytes=size)
 
 

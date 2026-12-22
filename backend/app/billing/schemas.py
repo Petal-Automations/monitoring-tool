@@ -71,7 +71,7 @@ class NextOut(BaseModel):
 class SubscriptionOut(BaseModel):
     # Null if this server has no billing. Then nothing is limited.
     provider_name: str | None
-    status: Literal["unlimited", "trial", "active", "past_due", "ended"]
+    status: Literal["unlimited", "trial", "granted", "active", "past_due", "ended"]
     plan: str | None
     plan_name: str | None
     interval: Interval | None

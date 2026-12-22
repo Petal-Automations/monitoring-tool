@@ -6,12 +6,14 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import Depends, Header
+from fastapi import Depends, Header, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
+from app.admin.models import PlatformAdmin, SupportAccess
+from app.audit import service as audit
 from app.auth.models import User, UserSession
 from app.core.db import get_db, set_rls_context
 from app.core.errors import ApiError, forbidden, not_found, unauthorized
@@ -22,7 +24,7 @@ from app.organizations.models import (
     OrganizationStatus,
     Role,
 )
-from app.organizations.permissions import OWNER_ROLE, Permission
+from app.organizations.permissions import OWNER_ROLE, SUPPORT_PERMISSIONS, Permission
 
 DbSession = Annotated[AsyncSession, Depends(get_db, scope="function")]
 _bearer = HTTPBearer(auto_error=False, description="Access token from /auth/login")
@@ -114,18 +116,77 @@ async def resolve_tenant(db: AsyncSession, user: User, org_id: uuid.UUID) -> Ten
     return TenantContext(user, organization, membership.role)
 
 
+def open_support(user_id: uuid.UUID) -> Select[SupportAccess]:
+    """Support accesses that work now. Whoever is no longer staff loses them at once."""
+    return (
+        select(SupportAccess)
+        .join(PlatformAdmin, PlatformAdmin.user_id == SupportAccess.requested_by)
+        .where(
+            SupportAccess.requested_by == user_id,
+            SupportAccess.expires_at > datetime.now(UTC),
+            SupportAccess.ended_at.is_(None),
+        )
+        .order_by(SupportAccess.expires_at.desc())
+    )
+
+
+def support_role(access: SupportAccess) -> Role:
+    """Exists only in memory, so it can never be given to a member."""
+    return Role(
+        id=access.id,
+        organization_id=access.organization_id,
+        key="support",
+        name="WorkPulse support",
+        permissions=sorted(SUPPORT_PERMISSIONS),
+    )
+
+
+async def _member_or_support(
+    request: Request, db: AsyncSession, user: User, org_id: uuid.UUID
+) -> TenantContext:
+    """A member, or staff of the platform while the organization lets them look."""
+    try:
+        return await resolve_tenant(db, user, org_id)
+    except ApiError as refused:
+        if refused.status != 404:
+            raise
+        access = await db.scalar(
+            open_support(user.id).where(SupportAccess.organization_id == org_id).limit(1)
+        )
+        if access is None:
+            raise
+    if request.method != "GET":
+        raise forbidden("Support can only look.")
+    await set_rls_context(db, org_id=org_id)
+    organization = await db.get_one(Organization, org_id)
+    if organization.status != OrganizationStatus.ACTIVE:
+        raise ApiError(403, "organization_suspended", "This organization is suspended.")
+    audit.record(
+        db,
+        request,
+        "support.viewed",
+        actor_id=user.id,
+        org_id=org_id,
+        target_type="support_access",
+        target_id=access.id,
+        details={"page": request.url.path},
+    )
+    return TenantContext(user, organization, support_role(access))
+
+
 async def _tenant_from_header(
+    request: Request,
     db: DbSession,
     current: SignedIn,
     organization_id: Annotated[uuid.UUID, Header(alias="X-Organization-ID")],
 ) -> TenantContext:
-    return await resolve_tenant(db, current.user, organization_id)
+    return await _member_or_support(request, db, current.user, organization_id)
 
 
 async def _tenant_from_path(
-    db: DbSession, current: SignedIn, organization_id: uuid.UUID
+    request: Request, db: DbSession, current: SignedIn, organization_id: uuid.UUID
 ) -> TenantContext:
-    return await resolve_tenant(db, current.user, organization_id)
+    return await _member_or_support(request, db, current.user, organization_id)
 
 
 def _require(

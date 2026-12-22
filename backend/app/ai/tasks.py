@@ -53,6 +53,7 @@ def finish(
             insight.input_tokens, insight.output_tokens = work.tokens.input, work.tokens.output
             insight.model, insight.scope = work.model, work.scope
             insight.result = work.result.model_dump(mode="json") if work.result else None
+        service.tell(db, insight)
 
 
 @celery_app.task(name=service.INSIGHT_TASK, soft_time_limit=SOFT_LIMIT, time_limit=SOFT_LIMIT + 60)

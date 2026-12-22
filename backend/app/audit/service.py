@@ -14,7 +14,7 @@ def client_ip(request: Request) -> str | None:
 
 def record(
     db: AsyncSession,
-    request: Request,
+    request: Request | None,
     action: str,
     *,
     actor_id: uuid.UUID | None = None,
@@ -23,7 +23,10 @@ def record(
     target_id: uuid.UUID | None = None,
     details: dict[str, Any] | None = None,
 ) -> None:
-    """Add an audit row to the caller's transaction, so that both commit together."""
+    """Add an audit row to the caller's transaction, so that both commit together.
+
+    Without a request, a scheduled job did it on behalf of the actor.
+    """
     db.add(
         AuditLog(
             organization_id=org_id,
@@ -31,8 +34,8 @@ def record(
             action=action,
             target_type=target_type,
             target_id=str(target_id) if target_id else None,
-            ip_address=client_ip(request),
-            request_id=request.state.request_id,
+            ip_address=client_ip(request) if request else None,
+            request_id=request.state.request_id if request else None,
             details=details or {},
         )
     )

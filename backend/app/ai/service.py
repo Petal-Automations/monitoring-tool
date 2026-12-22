@@ -3,19 +3,23 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from fastapi import Request
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
-from app.ai.models import AiSettings, AiUsage
+from app.ai.models import AiInsight, AiSettings, AiUsage, InsightStatus
 from app.ai.provider import PROVIDERS, Tokens, configured
+from app.audit import service as audit
 from app.auth.deps import TenantContext
 from app.billing.entitlements import Entitlements, assert_feature
 from app.billing.models import Feature
 from app.core.config import get_settings
 from app.core.errors import ApiError
+from app.notifications.service import notify
 from app.organizations.models import OrganizationSettings
 from app.organizations.permissions import Permission
+from app.reports.schemas import Filters
 from app.reports.service import EVERYONE, scope_of
 
 INSIGHT_TASK = "ai.make"
@@ -35,6 +39,79 @@ async def assert_enabled(db: AsyncSession, tenant: TenantContext) -> AiSettings:
     if await tokens_used(db, tenant.org_id) >= allowed:
         raise ApiError(429, "ai_limit", "The AI allowance of your organization is used up.")
     return settings
+
+
+async def create(
+    db: AsyncSession,
+    tenant: TenantContext,
+    request: Request | None,
+    question: str | None,
+    summary: Filters | None,
+) -> AiInsight:
+    """Add a question or a summary. Without a request, a schedule asks for the person."""
+    await assert_enabled(db, tenant)
+    now = datetime.now(UTC)
+    insight = AiInsight(
+        id=uuid.uuid4(),
+        organization_id=tenant.org_id,
+        user_id=tenant.user.id,
+        kind="question" if question else "summary",
+        question=question,
+        filters=summary.model_dump(mode="json") if summary else None,
+        scheduled=request is None,
+        status=InsightStatus.WAITING,
+        provider=configured(),
+        created_at=now,
+        expires_at=now + KEEP,
+    )
+    db.add(insight)
+    # The audit log says that something was sent, and leaves the question to the person who asked.
+    record(db, request, tenant, "ai.requested", insight)
+    await db.flush()
+    return insight
+
+
+def record(
+    db: AsyncSession,
+    request: Request | None,
+    tenant: TenantContext,
+    action: str,
+    insight: AiInsight,
+) -> None:
+    audit.record(
+        db,
+        request,
+        action,
+        actor_id=tenant.user.id,
+        org_id=tenant.org_id,
+        target_type="ai_insight",
+        target_id=insight.id,
+        details={
+            "kind": insight.kind,
+            "provider": insight.provider,
+            **({"scheduled": True} if insight.scheduled else {}),
+            **{key: value for key, value in (insight.filters or {}).items() if value},
+        },
+    )
+
+
+def tell(db: Session, insight: AiInsight) -> None:
+    """Say that a scheduled summary is finished."""
+    if not insight.scheduled or insight.filters is None:
+        return
+    notify(
+        db,
+        insight.organization_id,
+        "report_ready",
+        {
+            "report": "ai_summary",
+            "first_day": insight.filters["first_day"],
+            "last_day": insight.filters["last_day"],
+            "failed": insight.status == InsightStatus.FAILED,
+        },
+        key=f"insight:{insight.id}",
+        only=[insight.user_id],
+    )
 
 
 def tokens_allowed(plan: Entitlements) -> int:

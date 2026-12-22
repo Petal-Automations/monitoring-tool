@@ -10,6 +10,8 @@ from app.auth.models import UserSession, UserToken
 from app.core.db import worker_session
 from app.core.logging import get_logger
 from app.core.storage import StorageError, get_storage, is_configured
+from app.notifications.models import Notification
+from app.notifications.service import KEEP as KEEP_NOTIFICATIONS
 from app.reports.models import ReportJob, ReportStatus
 from app.reports.service import key_for
 from app.screenshots.models import Screenshot, ScreenshotStatus
@@ -69,6 +71,22 @@ def purge_reports() -> dict[str, int]:
 def purge_insights() -> dict[str, int]:
     """Delete AI summaries after their time, and give up on those that never finished."""
     return {"deleted": _for_each_organization("insights", _purge_insight_batch)}
+
+
+@celery_app.task(name="maintenance.purge_notifications")
+def purge_notifications() -> dict[str, int]:
+    return {"deleted": _for_each_organization("notifications", _purge_notification_batch)}
+
+
+def _purge_notification_batch(org_id: uuid.UUID) -> int:
+    with worker_session(org_id) as db:
+        db.execute(
+            delete(Notification).where(
+                Notification.organization_id == org_id,
+                Notification.created_at < datetime.now(UTC) - KEEP_NOTIFICATIONS,
+            )
+        )
+    return 0
 
 
 def _for_each_organization(what: str, purge: Callable[[uuid.UUID], int]) -> int:

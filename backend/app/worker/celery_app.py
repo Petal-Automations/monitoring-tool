@@ -13,9 +13,13 @@ celery_app = Celery(
     include=[
         "app.ai.tasks",
         "app.billing.tasks",
+        "app.notifications.checks",
+        "app.notifications.outbox",
         "app.notifications.tasks",
+        "app.reports.schedules",
         "app.reports.tasks",
         "app.worker.maintenance",
+        "app.worker.runs",
     ],
 )
 celery_app.conf.update(
@@ -52,6 +56,26 @@ celery_app.conf.update(
         "record-usage": {
             "task": "billing.record_usage",
             "schedule": 3600.0,
+        },
+        "send-notifications": {
+            "task": "notifications.send_waiting",
+            "schedule": 60.0,
+        },
+        "check-notifications": {
+            "task": "notifications.check",
+            "schedule": 900.0,
+        },
+        "attendance-summaries": {
+            "task": "notifications.attendance",
+            "schedule": 900.0,
+        },
+        "run-schedules": {
+            "task": "schedules.run",
+            "schedule": 300.0,
+        },
+        "purge-notifications": {
+            "task": "maintenance.purge_notifications",
+            "schedule": 21600.0,
         },
         "purge-insights": {
             "task": "maintenance.purge_insights",
