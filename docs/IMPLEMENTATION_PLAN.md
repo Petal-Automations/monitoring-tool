@@ -25,8 +25,9 @@ technology stack is used as written, with the deviations listed in
 | 9. AI summaries | Done, except a trial with a real provider |
 | 10. Billing and subscriptions | Done, except a trial with a real provider |
 | 11. Platform administration and notifications | Done, except items listed below |
-| 12. Tests for security, load and quality | Next |
-| 13 and 14 | `NOT_STARTED` |
+| 12. Tests for security, load and quality | Done |
+| 13. Deployment and monitoring | Done in a test cluster. Nothing runs in a real one yet |
+| 14. Final acceptance | Next |
 
 ## Feature status
 
@@ -114,6 +115,11 @@ technology stack is used as written, with the deviations listed in
 | Retention times, and deletion of employees, organizations and accounts | `VERIFIED` |
 | Backup, restore, and a comparison of both | `VERIFIED` with Docker Compose |
 | Behaviour when the database, Redis, storage or a program fails | `VERIFIED` with Docker Compose |
+| Helm chart: install, upgrade, way back, network rules | `VERIFIED` in a test cluster (k3s) |
+| Encrypted backup by schedule, and its restore | `VERIFIED` in a test cluster |
+| Metrics, dashboard, 16 alerts, alerts by email | `VERIFIED` with Docker Compose. The 5 rules for Kubernetes are `TESTED` |
+| Error tracking | `TESTED` with a stand-in |
+| Publishing of images, staging and production through GitHub | `IMPLEMENTED`. The last two wait for a cluster |
 | An organization requires the second step from its members | `NOT_STARTED` |
 
 ## Phase 12: done
@@ -127,9 +133,19 @@ technology stack is used as written, with the deviations listed in
 
 GitHub repeats all of them for each push, except the load test. [DEVELOPMENT.md](../DEVELOPMENT.md) has the full commands.
 
-## Phase 13: next
+## Phase 13: done
 
-Deployment: images, Kubernetes and Helm, staging, monitoring and alerts, backups on a schedule. A production deployment needs your approval.
+| Test | Command | Result on 2026-12-22 |
+|---|---|---|
+| The whole life in a cluster | `scripts/cluster_check.py` | Installed in 16 seconds. No request failed during an upgrade, two broken versions and the way back, and every record of a computer was there once. The encrypted backup came back with all tables and rules |
+| Every alert | `promtool test rules` | All 16 fire when they should, and none in a healthy system |
+| A real outage | `scripts/alert_check.py` | One email when the API stopped, and one when it was back |
+
+GitHub repeats all of them for each push. No cluster of a cloud provider, managed database or public certificate has been tried.
+
+## Phase 14: next
+
+All tests together, each important workflow, the 27 points of the brief, and the report for the release.
 
 ## Risks
 
@@ -150,6 +166,6 @@ Deployment: images, Kubernetes and Helm, staging, monitoring and alerts, backups
 | Code-signing certificate | Before a pilot, and for automatic updates |
 | Razorpay account with test keys, final prices, and advice on GST | Now, to try Phase 10 with a real provider |
 | Key from the Claude Console, and the decision on what data may be sent | Now, to try Phase 9 with a real provider |
-| Domain, SMTP service, Kubernetes cluster, managed PostgreSQL, S3 bucket | Phase 13, or earlier for staging |
+| Domain, SMTP service, Kubernetes cluster, managed PostgreSQL and Redis, two S3 buckets | Now, for staging. [DEPLOYMENT](DEPLOYMENT.md) lists the requirements |
 
 Work that does not depend on an item continues without it.

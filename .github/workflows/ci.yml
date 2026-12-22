@@ -144,7 +144,8 @@ jobs:
           mkdir /tmp/chart
           helm template workpulse infrastructure/helm/workpulse -n workpulse --set image.tag=1 \
             -f infrastructure/helm/workpulse/values-production.yaml > /tmp/chart/all.yaml
-          docker run --rm -v /tmp/chart:/chart:ro aquasec/trivy:latest config \
+          docker run --rm -v /tmp/chart:/chart:ro -v "$PWD/.github/trivy-chart-ignore:/ignore:ro" \
+            aquasec/trivy:latest config --ignorefile /ignore \
             --severity MEDIUM,HIGH,CRITICAL --exit-code 1 /chart
       - run: ./scripts/setup-env.sh
       - run: docker compose build

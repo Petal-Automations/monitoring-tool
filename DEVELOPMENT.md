@@ -102,6 +102,7 @@ These use the running system. The first two stop parts of it for some seconds, a
 docker compose up -d --wait
 uv run --no-project --with httpx --with pyjwt python scripts/failure_check.py  # about 80 seconds
 uv run --no-project --with httpx --with pyjwt python scripts/backup_check.py   # about a minute
+uv run --no-project --with httpx --with pyjwt python scripts/alert_check.py    # five minutes, needs compose.monitoring.yaml
 ```
 
 The load test needs a system of its own. Its commands are at the top of `scripts/load_test.py`.

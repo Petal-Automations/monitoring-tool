@@ -40,6 +40,10 @@
 - Retention times for activity and attendance, and deletion of former employees, organizations and accounts, each with time to
   change one's mind (Phase 12).
 - Backup and restore scripts, a check that compares both sides, and a check that takes parts of the system away (Phase 12).
+- A Helm chart for Kubernetes with network rules, scaling, a migration job, and a script that goes back if a version does not start (Phase 13).
+- Encrypted backups of the database every night, in a bucket of their own (Phase 13).
+- Numbers for Prometheus about the platform, a dashboard for Grafana, 16 alerts, and optional error tracking (Phase 13).
+- Images for each commit that passed all checks, deployment to staging, and to production after an approval (Phase 13).
 
 ### Changed
 - An impossible date from a computer is refused instead of causing a server error (Phase 12).
