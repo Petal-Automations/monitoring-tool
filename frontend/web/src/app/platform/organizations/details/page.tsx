@@ -69,9 +69,9 @@ function Details({ row }: { row: Detail }) {
       />
       <div className="grid grid-cols-1 gap-8">
         <Panel aria-label="Facts">
-          <dl className="grid gap-px overflow-hidden rounded-lg bg-line sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="grid overflow-hidden rounded-lg sm:grid-cols-2 lg:grid-cols-4">
             {facts.map(([label, value]) => (
-              <div key={label} className="bg-surface px-5 py-3">
+              <div key={label} className="-mb-px -mr-px border-b border-r border-line px-5 py-3">
                 <dt className="text-sm text-muted">{label}</dt>
                 <dd className="mt-0.5 tabular-nums">{value}</dd>
               </div>
@@ -325,7 +325,7 @@ function Rows({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   if (rows.length === 0) return null;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left">
+      <table className="w-full min-w-xl text-left">
         <thead className="border-b border-line text-sm text-muted">
           <tr>
             {head.map((h) => (

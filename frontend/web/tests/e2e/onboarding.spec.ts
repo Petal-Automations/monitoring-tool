@@ -73,7 +73,7 @@ test("an owner registers, configures the organization and recovers the account",
     await dialog.getByRole("button", { name: "Create role" }).click();
     await expect(page.getByRole("heading", { name: "Auditor" })).toBeVisible();
 
-    await page.getByRole("link", { name: "Access" }).click();
+    await page.getByRole("link", { name: "Access", exact: true }).click();
     await page.getByRole("button", { name: "Manage Asha Rao" }).click();
     await page.getByRole("dialog").getByLabel("Role").selectOption({ label: "Auditor" });
     await page.getByRole("button", { name: "Change role" }).click();

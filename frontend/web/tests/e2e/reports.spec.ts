@@ -80,7 +80,10 @@ test("from recorded time to categories, analytics and a report", async ({ page, 
 
   await test.step("reports are made in the background and downloaded", async () => {
     await page.getByRole("link", { name: "Download a report" }).click();
-    await page.getByLabel("Report", { exact: true }).selectOption("Programs");
+    await page
+      .getByRole("region", { name: "New report" })
+      .getByLabel("Report", { exact: true })
+      .selectOption("Programs");
     await chooseToday("Reports");
     await page.getByRole("button", { name: "Make report" }).click();
     const download = page.waitForEvent("download");

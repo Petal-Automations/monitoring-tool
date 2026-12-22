@@ -207,7 +207,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex shrink-0 items-center gap-3 rounded-md px-3 py-2 font-medium lg:py-1.5",
+                  "flex shrink-0 items-center gap-3 rounded-md px-3 py-2 font-medium lg:py-1",
                   active
                     ? "bg-brand-soft text-brand-strong"
                     : "text-muted hover:bg-canvas hover:text-ink",
@@ -222,7 +222,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {isStaff && (
             <Link
               href="/platform"
-              className="flex shrink-0 items-center gap-3 rounded-md px-3 py-2 font-medium text-muted hover:bg-canvas hover:text-ink lg:py-1.5"
+              className="flex shrink-0 items-center gap-3 rounded-md px-3 py-2 font-medium text-muted hover:bg-canvas hover:text-ink lg:py-1"
             >
               <Wrench className="size-[1.125rem]" aria-hidden />
               Platform

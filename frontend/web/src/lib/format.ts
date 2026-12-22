@@ -128,6 +128,7 @@ function show(value: unknown): string {
   if (value === null || value === undefined || value === "") return "not set";
   if (value === true) return "yes";
   if (value === false) return "no";
+  if (typeof value === "string" && /^\d{4}-\d\d-\d\dT/.test(value)) return formatDateTime(value);
   return Array.isArray(value) ? value.join(", ") || "none" : String(value);
 }
 
@@ -135,6 +136,7 @@ function show(value: unknown): string {
 export function describeDetails(details: AuditLog["details"]): string[] {
   return Object.entries(details).map(([field, value]) => {
     const label = field.replaceAll("_", " ");
+    if (field === "page") return `page: ${show(value).replace("/api/v1/", "")}`;
     if (field === "days") return "working hours changed";
     if (["team_id", "department_id", "employee_id"].includes(field)) {
       return `one ${field.slice(0, -3)} only`;

@@ -8,8 +8,18 @@ import { SelectField } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/panel";
 import type { Page, Schemas } from "@/lib/api";
 import { describeDetails, formatDateTime } from "@/lib/format";
+import { formatMoney } from "@/lib/money";
 import { usePlatformQuery } from "@/lib/use-platform";
 import { describePlatformAction, PLATFORM_ACTIONS } from "../labels";
+
+/** Prices are stored in the smallest unit of the currency. */
+function readable({ amount, currency, ...details }: Schemas["ActionOut"]["details"]) {
+  const show = (value: unknown) =>
+    typeof value === "number" ? formatMoney(value, String(currency)) : null;
+  if (!amount || typeof amount !== "object") return details;
+  const { from, to } = amount as { from?: unknown; to?: unknown };
+  return { price: { from: show(from), to: show(to) }, ...details };
+}
 
 export default function HistoryPage() {
   const [page, setPage] = useState(1);
@@ -62,7 +72,7 @@ export default function HistoryPage() {
                 {describePlatformAction(row.action)}
                 {row.target_type === "plan" && `: ${row.target_id}`}
                 {row.reason && <span className="block text-sm">Reason: {row.reason}</span>}
-                {describeDetails(row.details).map((line) => (
+                {describeDetails(readable(row.details)).map((line) => (
                   <span key={line} className="block text-sm text-muted [overflow-wrap:anywhere]">
                     {line}
                   </span>

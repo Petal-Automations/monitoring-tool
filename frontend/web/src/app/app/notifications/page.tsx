@@ -1,13 +1,15 @@
 "use client";
 
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { LoadState } from "@/components/load-state";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Panel } from "@/components/ui/panel";
-import type { Notification, NotificationSetting } from "@/lib/api";
+import { api, type Notification, type NotificationSetting } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useSession } from "@/lib/session";
 import { useNews } from "@/lib/use-news";
 import { useOrgAction, useOrgQuery } from "@/lib/use-org";
 
@@ -57,6 +59,13 @@ export default function NotificationsPage() {
 }
 
 function Messages({ items }: { items: Notification[] }) {
+  const orgId = useSession().org.organization_id;
+  const queryClient = useQueryClient();
+  const open = useMutation({
+    mutationFn: (id: string) =>
+      api("/notifications/read", { method: "POST", orgId, body: { ids: [id] } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [orgId, "/notifications"] }),
+  });
   if (items.length === 0) {
     return <Panel className="px-5 py-10 text-center text-muted">Nothing has happened yet.</Panel>;
   }
@@ -70,7 +79,11 @@ function Messages({ items }: { items: Notification[] }) {
               className={cn("mt-2 size-2 shrink-0 rounded-full", !n.read_at && "bg-brand")}
             />
             <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-              <Link href={n.path} className={cn("hover:underline", !n.read_at && "font-semibold")}>
+              <Link
+                href={n.path}
+                onClick={() => !n.read_at && open.mutate(n.id)}
+                className={cn("hover:underline", !n.read_at && "font-semibold")}
+              >
                 {n.title}
                 {!n.read_at && <span className="sr-only"> (unread)</span>}
               </Link>

@@ -63,9 +63,12 @@ function Figures({ title, figures }: { title: string; figures: Figure[] }) {
     <section aria-label={title}>
       <h2 className="mb-3 text-lg font-semibold">{title}</h2>
       <Panel>
-        <dl className="grid gap-px overflow-hidden rounded-lg bg-line sm:grid-cols-2 lg:grid-cols-3">
+        <dl className="grid overflow-hidden rounded-lg sm:grid-cols-2 lg:grid-cols-3">
           {figures.map((figure) => (
-            <div key={figure.label} className="bg-surface px-5 py-4">
+            <div
+              key={figure.label}
+              className="-mb-px -mr-px border-b border-r border-line px-5 py-4"
+            >
               <dt className="text-sm text-muted">{figure.label}</dt>
               <dd className="mt-1 text-2xl font-semibold tabular-nums">{figure.value}</dd>
               {figure.note && <dd className="mt-0.5 text-sm text-muted">{figure.note}</dd>}

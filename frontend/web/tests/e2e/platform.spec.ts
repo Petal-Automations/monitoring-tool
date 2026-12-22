@@ -85,7 +85,7 @@ test("staff manage plans, and look into an organization only while it allows tha
       await owner.getByRole("link", { name: /WorkPulse staff ask/ }).click();
       await expect(owner.getByText("Ticket 42, a computer is missing")).toBeVisible();
       // Notifications leave once a minute.
-    const link = await emailedLink(request, ownerEmail, "WorkPulse staff ask", 80_000);
+      const link = await emailedLink(request, ownerEmail, "WorkPulse staff ask", 80_000);
       expect(link).toContain("/app/support-access");
     },
     { timeout: 90_000 },
