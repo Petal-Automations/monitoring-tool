@@ -3,7 +3,7 @@
 import { LoadState } from "@/components/load-state";
 import { PageHeader, Panel } from "@/components/ui/panel";
 import type { Schemas } from "@/lib/api";
-import { describeHours, formatDay, WEEKDAYS } from "@/lib/format";
+import { describeHours, formatDateTime, formatDay, WEEKDAYS } from "@/lib/format";
 import { useOrgQuery } from "@/lib/use-org";
 
 type Dashboard = Schemas["EmployeeDashboard"];
@@ -27,6 +27,14 @@ export default function MyWorkPage() {
                     Monitoring is {status.monitoring_active ? "on" : "off"}
                   </h2>
                   <p className="mt-1 max-w-prose">{status.explanation}</p>
+                  {status.data_collected.length > 0 && (
+                    <ul className="mt-2 list-disc pl-5">
+                      {status.data_collected.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  )}
+                  <OwnDevices />
                   {status.privacy_contact_email && (
                     <p className="mt-2">
                       Questions about monitoring?{" "}
@@ -87,6 +95,29 @@ export default function MyWorkPage() {
           </div>
         </>
       )}
+    </LoadState>
+  );
+}
+
+/** The computers behind the monitoring status. Shows nothing when there are none. */
+function OwnDevices() {
+  const devices = useOrgQuery<Schemas["OwnDevice"][]>("/employee/devices");
+  return (
+    <LoadState query={devices}>
+      {(rows) =>
+        rows.length > 0 && (
+          <ul className="mt-3 grid gap-1">
+            {rows.map((d) => (
+              <li key={d.name + d.enrolled_at}>
+                <strong>{d.name}</strong>:{" "}
+                {d.status === "online"
+                  ? "connected now"
+                  : `last connected ${formatDateTime(d.last_seen_at)}`}
+              </li>
+            ))}
+          </ul>
+        )
+      }
     </LoadState>
   );
 }

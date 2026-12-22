@@ -17,6 +17,9 @@ from app.core.integrity import flush_or_reject
 from app.core.pagination import Page, Pagination
 from app.core.ratelimit import Limit, enforce
 from app.core.security import hash_password
+from app.devices.models import Device
+from app.devices.schemas import OwnDevice
+from app.devices.service import DATA_COLLECTED, close_enrollments, is_online, revoke_devices
 from app.employees import service
 from app.employees.models import Employee, EmployeeInvitation, EmployeeStatus
 from app.employees.schemas import (
@@ -243,6 +246,8 @@ async def deactivate_employee(
             await db.delete(membership)
         employee.user_id = None
     await service.close_invitations(db, employee.id)
+    await close_enrollments(db, employee.id)
+    await revoke_devices(db, employee_id=employee.id)
     employee.status = EmployeeStatus.INACTIVE
     audit.record(
         db,
@@ -429,12 +434,48 @@ async def my_dashboard(db: DbSession, tenant: Member) -> EmployeeDashboard:
 
 @portal.get("/monitoring-status")
 async def my_monitoring_status(db: DbSession, tenant: Member) -> MonitoringStatus:
-    """No endpoint accepts monitoring data yet, so the truthful answer is always "off"."""
-    await service.own_employee(db, tenant)
+    employee = await service.own_employee(db, tenant)
     settings = await db.get_one(OrganizationSettings, tenant.org_id)
+    linked = len(await _own_devices(db, employee))
+    if linked:
+        explanation = (
+            "Your computer is linked and reports the items below."
+            if linked == 1
+            else f"{linked} of your computers are linked and report the items below."
+        )
+    else:
+        explanation = (
+            "No computer is linked to your record, so nothing about your work is recorded."
+        )
     return MonitoringStatus(
-        monitoring_active=False,
-        explanation="No computer is linked to your record, so nothing about your work is recorded.",
-        data_collected=[],
+        monitoring_active=linked > 0,
+        explanation=explanation,
+        data_collected=DATA_COLLECTED if linked else [],
         privacy_contact_email=settings.privacy_contact_email,
     )
+
+
+async def _own_devices(db: DbSession, employee: Employee) -> list[Device]:
+    return list(
+        await db.scalars(
+            select(Device)
+            .where(Device.employee_id == employee.id, Device.revoked_at.is_(None))
+            .order_by(Device.name, Device.id)
+        )
+    )
+
+
+@portal.get("/devices")
+async def my_devices(db: DbSession, tenant: Member) -> list[OwnDevice]:
+    employee = await service.own_employee(db, tenant)
+    now = datetime.now(UTC)
+    return [
+        OwnDevice(
+            name=device.name,
+            status="online" if is_online(device, now) else "offline",
+            last_seen_at=device.last_seen_at,
+            enrolled_at=device.enrolled_at,
+            agent_version=device.agent_version,
+        )
+        for device in await _own_devices(db, employee)
+    ]

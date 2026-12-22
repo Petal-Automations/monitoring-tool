@@ -5,13 +5,14 @@ import { z } from "zod";
 
 import { ApiForm } from "@/components/auth-form";
 import { DeleteButton } from "@/components/delete-button";
+import { EmployeeSearch } from "@/components/employee-search";
 import { LoadState } from "@/components/load-state";
 import { RequirePermission } from "@/components/require-permission";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { SelectField, TextField } from "@/components/ui/field";
 import { PageHeader, Panel } from "@/components/ui/panel";
-import type { Department, Employee, Location, Page, Team } from "@/lib/api";
+import type { Department, Location, Team } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { timeZones } from "@/lib/time-zones";
 import { blankToNull, useOrgChange, useOrgQuery } from "@/lib/use-org";
@@ -184,7 +185,6 @@ function TeamDialog(props: { team: Team | null; departments: Department[]; onClo
   const [leads, setLeads] = useState(
     team?.leads.map((l) => ({ id: l.employee_id, name: l.full_name })) ?? [],
   );
-  const [search, setSearch] = useState("");
 
   return (
     <Dialog
@@ -222,23 +222,11 @@ function TeamDialog(props: { team: Team | null; departments: Department[]; onClo
             </SelectField>
             {can("employees.read_all") && (
               <div className="grid gap-3">
-                <TextField
+                <EmployeeSearch
                   label="Team leads"
-                  type="search"
-                  placeholder="Search employees to add"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
+                  exclude={leads.map((l) => l.id)}
+                  onPick={(e) => setLeads([...leads, { id: e.id, name: e.full_name }])}
                 />
-                {search.trim() && (
-                  <LeadResults
-                    search={search.trim()}
-                    exclude={leads.map((l) => l.id)}
-                    onPick={(e) => {
-                      setLeads([...leads, { id: e.id, name: e.full_name }]);
-                      setSearch("");
-                    }}
-                  />
-                )}
                 {leads.length > 0 && (
                   <ul className="flex flex-wrap gap-2">
                     {leads.map((l) => (
@@ -261,34 +249,6 @@ function TeamDialog(props: { team: Team | null; departments: Department[]; onClo
         )}
       </ApiForm>
     </Dialog>
-  );
-}
-
-function LeadResults(props: {
-  search: string;
-  exclude: string[];
-  onPick: (employee: Employee) => void;
-}) {
-  const found = useOrgQuery<Page<Employee>>("/employees", { search: props.search, page_size: 6 });
-  const items = found.data?.items.filter((e) => !props.exclude.includes(e.id));
-  if (found.isError) return <p role="alert">{found.error.message}</p>;
-  if (!items) return <p role="status">Searching…</p>;
-  if (items.length === 0) return <p className="text-sm text-muted">Nobody matches.</p>;
-  return (
-    <ul className="grid gap-1">
-      {items.map((e) => (
-        <li key={e.id}>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="w-full justify-start"
-            onClick={() => props.onPick(e)}
-          >
-            Add {e.full_name}
-          </Button>
-        </li>
-      ))}
-    </ul>
   );
 }
 

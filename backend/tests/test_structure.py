@@ -129,6 +129,6 @@ def test_migration_upgrades_existing_organizations(
     finally:
         command.upgrade(config, "head")
     roles = {r["key"]: r["permissions"] for r in account.call("GET", "/roles").json()}
-    assert roles["supervisor"] == ["employees.read", "organization.read"]
+    assert roles["supervisor"] == ["devices.read", "employees.read", "organization.read"]
     assert "employees.manage" in roles["hr_manager"]
     assert len(account.call("GET", "/schedules").json()[0]["days"]) == 5

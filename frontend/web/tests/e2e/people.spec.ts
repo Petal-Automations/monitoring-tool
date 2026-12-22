@@ -51,7 +51,7 @@ test("an owner builds teams, and each invited person sees only their part", asyn
     await dialog.getByLabel("Name").fill("Tier 1");
     await dialog.getByLabel("Department").selectOption({ label: "Support" });
     await dialog.getByLabel("Team leads").fill("leela");
-    await dialog.getByRole("button", { name: "Add Leela Nair" }).click();
+    await dialog.getByRole("button", { name: "Leela Nair" }).click();
     await dialog.getByRole("button", { name: "Add team" }).click();
     await expect(page.getByText("Support · 0 people · led by Leela Nair")).toBeVisible();
   });

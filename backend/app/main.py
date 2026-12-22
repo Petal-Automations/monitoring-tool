@@ -14,6 +14,8 @@ from app.core.errors import ErrorResponse, install_error_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.middleware import RequestContextMiddleware
 from app.core.redis import get_redis
+from app.devices.router import agent as agent_router
+from app.devices.router import devices as devices_router
 from app.employees.router import employees, invitations, portal
 from app.health.router import router as health_router
 from app.organizations.router import members, organizations, roles
@@ -64,6 +66,8 @@ def create_app() -> FastAPI:
         employees,
         invitations,
         portal,
+        agent_router,
+        devices_router,
         audit_router,
     ):
         v1.include_router(router)

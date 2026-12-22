@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.deps import TenantContext
 from app.core.db import set_rls_context
 from app.core.errors import ApiError, not_found
-from app.core.security import hash_token
+from app.core.security import hash_token, tenant_of_token
 from app.employees.models import Employee, EmployeeInvitation, EmployeeStatus
 from app.organizations.models import Organization, OrganizationSettings, OrganizationStatus
 from app.organizations.permissions import Permission
@@ -77,24 +77,12 @@ async def close_invitations(db: AsyncSession, employee_id: uuid.UUID) -> None:
     )
 
 
-def split_invitation_token(token: str) -> uuid.UUID | None:
-    """The organization named by a token of the form ``organization.secret``."""
-    try:
-        return uuid.UUID(token.partition(".")[0])
-    except ValueError:
-        return None
-
-
 async def open_invitation(
     db: AsyncSession, token: str
 ) -> tuple[EmployeeInvitation, Employee, Organization]:
-    """Find the invitation for an emailed token, and enter its tenant context.
-
-    The token names its organization, so the lookup runs under that tenant's row-level security and
-    needs no exception from it. A forged organization finds nothing, because the secret must match.
-    """
+    """Find the invitation for an emailed token, and enter its tenant context."""
     invalid = ApiError(400, "invalid_token", "This invitation is invalid or has expired.")
-    org_id = split_invitation_token(token)
+    org_id = tenant_of_token(token)
     if org_id is None:
         raise invalid
     await set_rls_context(db, org_id=org_id)

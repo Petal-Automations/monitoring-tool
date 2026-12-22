@@ -15,6 +15,7 @@ export type Team = Schemas["TeamOut"];
 export type Location = Schemas["LocationOut"];
 export type Schedule = Schemas["ScheduleOut"];
 export type ScheduleDay = Schemas["ScheduleDay"];
+export type Device = Schemas["DeviceOut"];
 export type Holiday = Schemas["HolidayOut"];
 
 export type Page<T> = { items: T[]; total: number; page: number; page_size: number };

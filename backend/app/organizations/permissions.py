@@ -21,6 +21,8 @@ class Permission(StrEnum):
     EMPLOYEES_READ_ALL = "employees.read_all"
     EMPLOYEES_MANAGE = "employees.manage"
     STRUCTURE_MANAGE = "structure.manage"
+    DEVICES_READ = "devices.read"
+    DEVICES_MANAGE = "devices.manage"
 
 
 PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
@@ -36,6 +38,8 @@ PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
     Permission.EMPLOYEES_READ_ALL: "View employees in every team",
     Permission.EMPLOYEES_MANAGE: "Add, change and deactivate employees",
     Permission.STRUCTURE_MANAGE: "Manage departments, teams, locations, schedules and holidays",
+    Permission.DEVICES_READ: "View the computers of employees they can see",
+    Permission.DEVICES_MANAGE: "Link and revoke the computers of employees they can see",
 }
 
 ALL_PERMISSIONS = frozenset(Permission)
@@ -50,7 +54,9 @@ class RoleTemplate:
     permissions: frozenset[Permission]
 
 
-_TEAM_ACCESS = frozenset({Permission.ORGANIZATION_READ, Permission.EMPLOYEES_READ})
+_TEAM_ACCESS = frozenset(
+    {Permission.ORGANIZATION_READ, Permission.EMPLOYEES_READ, Permission.DEVICES_READ}
+)
 
 DEFAULT_ROLES = (
     RoleTemplate(OWNER_ROLE, "Organization Owner", ALL_PERMISSIONS),
@@ -66,6 +72,7 @@ DEFAULT_ROLES = (
             Permission.EMPLOYEES_READ_ALL,
             Permission.EMPLOYEES_MANAGE,
             Permission.STRUCTURE_MANAGE,
+            Permission.DEVICES_MANAGE,
         },
     ),
     # These two see only the teams they lead.

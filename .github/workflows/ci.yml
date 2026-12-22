@@ -79,6 +79,35 @@ jobs:
       - name: Check that the API schema and frontend types match the code
         run: ./scripts/export-openapi.sh && git diff --exit-code
 
+  agent:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: desktop-agent
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore WorkPulse.Agent.slnx --locked-mode
+      - run: dotnet format WorkPulse.Agent.slnx --verify-no-changes --no-restore
+      - run: dotnet build WorkPulse.Agent.slnx --no-restore
+      - run: dotnet test WorkPulse.Agent.slnx --no-build
+        env:
+          SCREENSHOT_DIR: ${{ github.workspace }}/desktop-agent/screenshots
+      - name: Build the installer
+        run: ./installer/build.ps1
+      - name: Install, start, update and remove the agent
+        run: ./installer/test.ps1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: workpulse-agent-unsigned
+          path: |
+            desktop-agent/artifacts/installer/*.exe
+            desktop-agent/screenshots/*.png
+
   stack:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -97,7 +126,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build desktop-agent/tests/WorkPulse.Agent.Harness -o /tmp/agent
       - run: npm ci && npx playwright install --with-deps chromium && npm run e2e
         working-directory: frontend/web
+        env:
+          E2E_AGENT: /tmp/agent/WorkPulse.Agent.Harness.dll
       - if: failure()
         run: docker compose logs --tail 200

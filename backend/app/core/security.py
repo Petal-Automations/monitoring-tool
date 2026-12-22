@@ -54,6 +54,23 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def new_tenant_token(org_id: uuid.UUID) -> tuple[str, str]:
+    """Like ``new_opaque_token``, for a token that names its organization.
+
+    The lookup can then run under that tenant's row-level security and needs no exception from it.
+    A forged organization finds nothing, because the digest covers the whole token.
+    """
+    token = f"{org_id}.{new_opaque_token()[0]}"
+    return token, hash_token(token)
+
+
+def tenant_of_token(token: str) -> uuid.UUID | None:
+    try:
+        return uuid.UUID(token.partition(".")[0])
+    except ValueError:
+        return None
+
+
 def next_refresh_token(token: str) -> str:
     """Derive the successor of a refresh token.
 

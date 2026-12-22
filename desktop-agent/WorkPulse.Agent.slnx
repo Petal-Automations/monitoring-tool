@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WorkPulse.Agent.Core/WorkPulse.Agent.Core.csproj" />
+    <Project Path="src/WorkPulse.Agent.Windows/WorkPulse.Agent.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WorkPulse.Agent.Core.Tests/WorkPulse.Agent.Core.Tests.csproj" />
+    <Project Path="tests/WorkPulse.Agent.Harness/WorkPulse.Agent.Harness.csproj" />
+    <Project Path="tests/WorkPulse.Agent.Windows.Tests/WorkPulse.Agent.Windows.Tests.csproj" />
+  </Folder>
+</Solution>

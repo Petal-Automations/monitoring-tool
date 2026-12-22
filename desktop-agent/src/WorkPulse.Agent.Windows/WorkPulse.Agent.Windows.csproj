@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>WorkPulseAgent</AssemblyName>
+    <AssemblyTitle>WorkPulse Agent</AssemblyTitle>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>workpulse.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../WorkPulse.Agent.Core/WorkPulse.Agent.Core.csproj" />
+    <InternalsVisibleTo Include="WorkPulse.Agent.Windows.Tests" />
+    <EmbeddedResource Include="workpulse.ico" LogicalName="workpulse.ico" />
+    <PackageReference Include="Serilog.Extensions.Logging" Version="10.0.*" />
+    <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.*" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.*" />
+    <PackageReference Include="System.Diagnostics.EventLog" Version="10.0.*" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.*" />
+  </ItemGroup>
+</Project>

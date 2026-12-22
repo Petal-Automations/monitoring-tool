@@ -10,7 +10,7 @@ from app.auth.service import create_user_token
 from app.core.config import get_settings
 from app.core.db import worker_session
 from app.core.logging import get_logger
-from app.core.security import hash_token, new_opaque_token
+from app.core.security import new_tenant_token
 from app.employees.models import Employee, EmployeeInvitation
 from app.notifications import email
 from app.notifications.queue import ACCOUNT_EMAIL_TASK, INVITATION_TASK, AccountEmail
@@ -95,8 +95,7 @@ def send_invitation(self: Any, org_id: str, invitation_id: str) -> str:
         if row is None:
             return "skipped"
         invitation, employee, organization = row
-        token = f"{organization.id}.{new_opaque_token()[0]}"
-        invitation.token_hash = hash_token(token)
+        token, invitation.token_hash = new_tenant_token(organization.id)
         address = invitation.email
         # A header cannot hold a line break, and the name comes from a customer.
         subject = " ".join(f"Join {organization.name} on WorkPulse AI".split())
