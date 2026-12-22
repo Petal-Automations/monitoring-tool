@@ -51,7 +51,9 @@ def running_app(owner_engine: Engine) -> Iterator[TestClient]:
 
 @pytest.fixture(autouse=True)
 def clean_state(owner_engine: Engine) -> None:
-    tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
+    # The price list comes from a migration and stays.
+    keep = {"subscription_plans", "plan_prices"}
+    tables = ", ".join(t.name for t in Base.metadata.sorted_tables if t.name not in keep)
     with owner_engine.begin() as conn:
         conn.execute(text(f"TRUNCATE {tables} CASCADE"))
     with Redis.from_url(os.environ["WP_REDIS_URL"]) as redis:

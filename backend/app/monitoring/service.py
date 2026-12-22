@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.attendance.calculation import DAY, Hours, shift_on
 from app.attendance.models import LeaveRecord
+from app.billing.entitlements import entitlements_of
+from app.billing.models import Feature
 from app.employees.models import Employee
 from app.employees.service import work_plan
 from app.monitoring.models import MonitoringPolicy, PolicyAssignment, UsageKind
@@ -48,6 +50,14 @@ async def policy_for(db: AsyncSession, employee: Employee) -> MonitoringPolicy:
     )
     if policy is None:
         raise RuntimeError(f"organization {employee.organization_id} has no default policy")
+    if policy.take_screenshots:
+        plan = await entitlements_of(db, employee.organization_id)
+        # While nothing is paid, nothing is recorded at all, so the notice can stay as it is.
+        if plan.has_access and Feature.SCREENSHOTS not in plan.features:
+            # The employee's notice must not name something that the plan does not contain. The
+            # organization's own setting stays, for the case that it changes its plan again.
+            db.expunge(policy)
+            policy.take_screenshots = False
     return policy
 
 
@@ -147,6 +157,8 @@ async def recording_windows(
     db: AsyncSession, employee: Employee, now: datetime
 ) -> list[tuple[datetime, datetime]]:
     """The coming shifts in which recording is allowed, without holidays and leave."""
+    if not (await entitlements_of(db, employee.organization_id)).has_access:
+        return []
     plan = await work_plan(db, employee, now)
     first = plan.today - DAY  # a night shift can have started yesterday
     days = [first + DAY * i for i in range(WINDOW_DAYS + 1)]
@@ -154,6 +166,16 @@ async def recording_windows(
     zone, hours = ZoneInfo(plan.timezone), hours_of(plan.schedule)
     shifts = (shift_on(day, hours, zone) for day in days if day not in holidays | leave)
     return [s for s in shifts if s and s[1] > now]
+
+
+async def windows_of(
+    db: AsyncSession, employee: Employee, policy: MonitoringPolicy, now: datetime
+) -> list[tuple[datetime, datetime]]:
+    """When the agent may record. Never, while the organization has no subscription."""
+    if policy.only_scheduled_hours:
+        return await recording_windows(db, employee, now)
+    has_access = (await entitlements_of(db, employee.organization_id)).has_access
+    return always(now) if has_access else []
 
 
 async def fingerprint(db: AsyncSession, employee: Employee, now: datetime) -> str:
@@ -166,10 +188,11 @@ async def fingerprint(db: AsyncSession, employee: Employee, now: datetime) -> st
         *policy.excluded_websites,
         *(
             f"{start:%s}-{end:%s}"
-            for start, end in (
-                await recording_windows(db, employee, now) if policy.only_scheduled_hours else ()
-            )
+            for start, end in await windows_of(db, employee, policy, now)
+            # Without working hours the window moves on all the time, and only its end matters.
+            if policy.only_scheduled_hours
         ),
+        str((await entitlements_of(db, employee.organization_id)).has_access),
         # Windows reach a week ahead, so a device refreshes them at least every day.
         f"{now:%Y-%m-%d}",
     ]

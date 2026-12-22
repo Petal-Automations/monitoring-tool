@@ -14,6 +14,8 @@ from app.attendance import service as attendance
 from app.attendance.calculation import DAY, day_start
 from app.audit import service as audit
 from app.auth.deps import DbSession, TenantContext, tenant_with
+from app.billing.entitlements import assert_feature, entitlements_of
+from app.billing.models import Feature
 from app.core import storage
 from app.core.errors import ApiError, forbidden, not_found
 from app.core.integrity import flush_or_reject
@@ -160,6 +162,8 @@ async def create_policy(
         id=uuid.uuid4(), organization_id=tenant.org_id, is_default=False, **body.model_dump()
     )
     _check(policy)
+    if policy.take_screenshots:
+        await assert_feature(db, tenant.org_id, Feature.SCREENSHOTS)
     db.add(policy)
     await flush_or_reject(db, DUPLICATE)
     _audit(db, request, tenant, "policy.created", policy.id, body.model_dump(mode="json"))
@@ -180,6 +184,8 @@ async def update_policy(
             setattr(policy, field, value)
     if changes:
         _check(policy)
+        if policy.take_screenshots and "take_screenshots" in changes:
+            await assert_feature(db, tenant.org_id, Feature.SCREENSHOTS)
         await flush_or_reject(db, DUPLICATE)
         if "screenshot_keep_days" in changes:
             await db.execute(
@@ -253,11 +259,7 @@ async def device_policy(db: DbSession, current: CurrentDevice) -> DevicePolicy:
     policy = await service.policy_for(db, employee)
     lines = service.describe(policy)
     version = service.notice_version(lines)
-    windows = (
-        await service.recording_windows(db, employee, now)
-        if policy.only_scheduled_hours
-        else service.always(now)
-    )
+    windows = await service.windows_of(db, employee, policy, now)
     return DevicePolicy(
         notice_version=version,
         data_collected=lines,
@@ -326,8 +328,11 @@ async def store_activity(body: ActivityBatch, db: DbSession, current: CurrentDev
             "ended_at": min(span.ended_at - correction, now),
         }
 
+    # Late records from paid time still count.
+    until = (await entitlements_of(db, device.organization_id)).ended_at or now
+
     def past(span: SpanIn) -> bool:
-        return span.started_at - correction < now
+        return span.started_at - correction < until
 
     spans = [
         {**common, "id": s.id, "kind": s.kind, **times(s)}

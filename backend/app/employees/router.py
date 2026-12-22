@@ -12,6 +12,7 @@ from app.auth.models import User
 from app.auth.router import TOKEN_PER_IP
 from app.auth.schemas import MessageOut
 from app.auth.service import revoke_sessions
+from app.billing.entitlements import assert_free_seat
 from app.core.db import set_rls_context
 from app.core.errors import ApiError, forbidden
 from app.core.integrity import flush_or_reject
@@ -171,6 +172,7 @@ async def list_employees(
 async def create_employee(
     body: EmployeeIn, request: Request, db: DbSession, tenant: Manager
 ) -> EmployeeOut:
+    await assert_free_seat(db, tenant.org_id)
     employee = Employee(
         organization_id=tenant.org_id, status=EmployeeStatus.ACTIVE, **body.model_dump()
     )
@@ -198,6 +200,8 @@ async def update_employee(
     employee_id: uuid.UUID, body: EmployeePatch, request: Request, db: DbSession, tenant: Manager
 ) -> EmployeeOut:
     employee = await service.get_employee(db, tenant, employee_id, lock=True)
+    if body.status == "active" and employee.status != EmployeeStatus.ACTIVE:
+        await assert_free_seat(db, tenant.org_id)
     changed = [f for f, value in body.changes().items() if getattr(employee, f) != value]
     for field in changed:
         setattr(employee, field, getattr(body, field))

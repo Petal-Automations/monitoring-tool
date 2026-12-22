@@ -9,6 +9,7 @@ from app.attendance.service import check_range
 from app.audit import service as audit
 from app.auth.deps import DbSession, TenantContext, tenant_with
 from app.auth.models import User
+from app.billing.entitlements import entitlements_of
 from app.core.errors import not_found
 from app.core.integrity import flush_or_reject
 from app.core.pagination import PageParams, Pagination
@@ -58,7 +59,10 @@ async def authorize_upload(body: ScreenshotIn, db: DbSession, current: CurrentDe
     allowed = set(monitoring.recorded_kinds(policy)) & set(device.accepted_kinds)
     taken_at = min(body.taken_at - clock_correction(body.sent_at, now), now)
     expires_at = service.expiry(taken_at, policy.screenshot_keep_days)
-    if monitoring.SCREENSHOT not in allowed or expires_at <= now:
+    plan = await entitlements_of(db, device.organization_id)
+    unpaid = plan.ended_at is not None and taken_at >= plan.ended_at
+    full = await service.storage_is_full(db, device.organization_id, plan.storage_bytes)
+    if monitoring.SCREENSHOT not in allowed or expires_at <= now or unpaid or full:
         return UploadOut(status="discard")
     if known is None:
         known = Screenshot(

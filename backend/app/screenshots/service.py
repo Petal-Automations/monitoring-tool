@@ -9,7 +9,9 @@ from PIL import Image
 from sqlalchemy import ColumnElement
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.billing.entitlements import storage_query
 from app.core.logging import get_logger
+from app.core.redis import get_redis
 from app.core.storage import StorageError, get_storage, is_configured, unavailable
 from app.screenshots.models import Screenshot, ScreenshotStatus, ScreenshotView
 from app.screenshots.schemas import (
@@ -37,6 +39,18 @@ async def in_storage[T](action: Callable[[], T]) -> T:
     except StorageError as error:
         log.error("storage_failed", error=type(error).__name__)
         raise unavailable() from error
+
+
+async def storage_is_full(db: AsyncSession, org_id: uuid.UUID, limit: int | None) -> bool:
+    """Counted every five minutes at most, because each computer asks for each picture."""
+    if limit is None:
+        return False
+    key = f"storage-used:{org_id}"
+    known = await get_redis().get(key)
+    if known is None:
+        known = await db.scalar(storage_query(org_id))
+        await get_redis().set(key, int(known), ex=300)
+    return int(known) >= limit
 
 
 def is_intact(content: bytes, screenshot: Screenshot) -> bool:

@@ -12,6 +12,7 @@ dependencies = [
   "email-validator>=2.4",
   "fastapi>=0.168",
   "fpdf2>=2.8",
+  "httpx2>=2.18",
   "pillow>=13.0.0",
   "prometheus-client>=0.27",
   "psycopg[binary,pool]>=3.3",
@@ -27,7 +28,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx2",
     "mypy>=2.5",
     "pip-audit",
     "pytest>=9.2",
@@ -42,7 +42,7 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "../scripts"]
 addopts = "-ra --strict-markers"
 
 [tool.ruff]

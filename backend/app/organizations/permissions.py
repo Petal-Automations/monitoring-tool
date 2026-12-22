@@ -34,6 +34,8 @@ class Permission(StrEnum):
     CATEGORIES_MANAGE = "categories.manage"
     AI_USE = "ai.use"
     AI_MANAGE = "ai.manage"
+    BILLING_READ = "billing.read"
+    BILLING_MANAGE = "billing.manage"
 
 
 PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
@@ -62,6 +64,8 @@ PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
     Permission.CATEGORIES_MANAGE: "Decide which programs and websites count as work",
     Permission.AI_USE: "Ask the AI about the data they can see",
     Permission.AI_MANAGE: "Decide whether numbers are sent to an AI provider",
+    Permission.BILLING_READ: "View the subscription, its usage and invoices",
+    Permission.BILLING_MANAGE: "Choose the plan, pay for it and cancel it",
 }
 
 ALL_PERMISSIONS = frozenset(Permission)

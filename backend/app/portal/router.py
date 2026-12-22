@@ -12,6 +12,7 @@ from app.attendance import service as attendance
 from app.attendance.schemas import AttendanceDay
 from app.auth.deps import DbSession, TenantContext, tenant_with
 from app.auth.models import User
+from app.billing.entitlements import entitlements_of
 from app.core.errors import ApiError, not_found
 from app.core.pagination import Pagination
 from app.core.ratelimit import Limit, enforce
@@ -94,6 +95,10 @@ async def my_monitoring_status(db: DbSession, tenant: Member) -> MonitoringStatu
     else:
         explanation = (
             "No computer is linked to your record, so nothing about your work is recorded."
+        )
+    if not (await entitlements_of(db, tenant.org_id)).has_access:
+        explanation = (
+            "Your organization has no active subscription, so your activity is not recorded now."
         )
     return MonitoringStatus(
         monitoring_active=linked > 0,

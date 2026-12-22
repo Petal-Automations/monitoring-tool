@@ -12,6 +12,7 @@ from app.analytics.router import analytics, categories
 from app.attendance.router import attendance, leave
 from app.audit.router import router as audit_router
 from app.auth.router import router as auth_router
+from app.billing.router import router as billing_router
 from app.core.config import get_settings
 from app.core.db import assert_unprivileged_role, get_engine
 from app.core.errors import ErrorResponse, install_error_handlers
@@ -95,6 +96,7 @@ def create_app() -> FastAPI:
         categories,
         reports_router,
         ai_router,
+        billing_router,
     ):
         v1.include_router(router)
     app.include_router(v1)

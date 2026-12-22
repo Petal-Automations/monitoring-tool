@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session
 from app.ai.models import AiSettings, AiUsage
 from app.ai.provider import PROVIDERS, Tokens, configured
 from app.auth.deps import TenantContext
+from app.billing.entitlements import Entitlements, assert_feature
+from app.billing.models import Feature
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.organizations.models import OrganizationSettings
@@ -29,9 +31,16 @@ async def assert_enabled(db: AsyncSession, tenant: TenantContext) -> AiSettings:
     settings = await db.get(AiSettings, tenant.org_id)
     if settings is None or settings.allowed_provider != provider:
         raise ApiError(403, "ai_disabled", "Your organization has not turned AI on.")
-    if await tokens_used(db, tenant.org_id) >= get_settings().ai_tokens_per_month:
+    allowed = tokens_allowed(await assert_feature(db, tenant.org_id, Feature.AI))
+    if await tokens_used(db, tenant.org_id) >= allowed:
         raise ApiError(429, "ai_limit", "The AI allowance of your organization is used up.")
     return settings
+
+
+def tokens_allowed(plan: Entitlements) -> int:
+    """The allowance of the plan, up to the limit of this server."""
+    most = get_settings().ai_tokens_per_month
+    return most if plan.ai_tokens is None else min(most, plan.ai_tokens)
 
 
 async def agreed_provider(db: AsyncSession, org_id: uuid.UUID) -> str | None:

@@ -19,6 +19,7 @@ class ReportKind(StrEnum):
     DEPARTMENTS = "departments"
     SCREENSHOTS = "screenshots"
     DEVICES = "devices"
+    SUBSCRIPTION = "subscription"
 
 
 Format = Literal["csv", "pdf"]

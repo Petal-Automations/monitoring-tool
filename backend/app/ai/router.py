@@ -20,6 +20,7 @@ from app.ai.schemas import (
 from app.ai.tasks import finish
 from app.audit import service as audit
 from app.auth.deps import DbSession, TenantContext, tenant_with
+from app.billing.entitlements import entitlements_of
 from app.core.config import get_settings
 from app.core.errors import ApiError, forbidden, not_found
 from app.core.logging import get_logger
@@ -56,7 +57,7 @@ async def _settings_out(db: DbSession, tenant: TenantContext) -> AiSettingsOut:
         enabled=provider is not None and row is not None and row.allowed_provider == provider,
         share_usage_names=row is not None and row.share_usage_names,
         tokens_this_month=await service.tokens_used(db, tenant.org_id),
-        tokens_per_month=settings.ai_tokens_per_month,
+        tokens_per_month=service.tokens_allowed(await entitlements_of(db, tenant.org_id)),
     )
 
 

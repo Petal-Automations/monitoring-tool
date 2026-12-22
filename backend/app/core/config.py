@@ -77,6 +77,15 @@ class Settings(BaseSettings):
     # Read and written tokens that each organization can use in a calendar month.
     ai_tokens_per_month: int = Field(default=2_000_000, ge=0)
 
+    # Without a payment provider, nothing is limited and nobody can pay. See docs/BILLING.md.
+    billing_provider: Literal["razorpay"] | None = None
+    billing_key_id: str | None = None
+    billing_key_secret: SecretStr | None = None
+    billing_webhook_secret: SecretStr | None = None
+    # Only for the stand-in in tests.
+    billing_base_url: str | None = None
+    trial_days: int = Field(default=14, ge=0, le=365)
+
     @property
     def is_deployed(self) -> bool:
         return self.environment in (Environment.STAGING, Environment.PRODUCTION)
@@ -96,6 +105,12 @@ class Settings(BaseSettings):
             raise ValueError("Set both WP_S3_ACCESS_KEY and WP_S3_SECRET_KEY, or neither")
         if self.ai_provider and not self.ai_api_key:
             raise ValueError("WP_AI_PROVIDER needs WP_AI_API_KEY")
+        keys = (self.billing_key_id, self.billing_key_secret, self.billing_webhook_secret)
+        if self.billing_provider and not all(keys):
+            raise ValueError(
+                "WP_BILLING_PROVIDER needs WP_BILLING_KEY_ID, WP_BILLING_KEY_SECRET and "
+                "WP_BILLING_WEBHOOK_SECRET"
+            )
         if "*" in self.cors_origins:
             raise ValueError("WP_CORS_ORIGINS must list explicit origins")
         if not self.is_deployed:
@@ -111,6 +126,8 @@ class Settings(BaseSettings):
             raise ValueError("The address of the object storage for clients must use https")
         if (self.ai_base_url or "https:").startswith("http:"):
             raise ValueError("WP_AI_BASE_URL must use https when deployed")
+        if self.billing_base_url:
+            raise ValueError("WP_BILLING_BASE_URL is only for tests")
         if not self.smtp_starttls:
             raise ValueError("WP_SMTP_STARTTLS must be true when deployed")
         return self

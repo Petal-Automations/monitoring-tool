@@ -1664,6 +1664,7 @@ dependencies = [
     { name = "email-validator" },
     { name = "fastapi" },
     { name = "fpdf2" },
+    { name = "httpx2" },
     { name = "pillow" },
     { name = "prometheus-client" },
     { name = "psycopg", extra = ["binary", "pool"] },
@@ -1681,7 +1682,6 @@ dependencies = [
 dev = [
     { name = "boto3-stubs-lite", extra = ["s3"] },
     { name = "celery-types" },
-    { name = "httpx2" },
     { name = "mypy" },
     { name = "pip-audit" },
     { name = "pytest" },
@@ -1699,6 +1699,7 @@ requires-dist = [
     { name = "email-validator", specifier = ">=2.4" },
     { name = "fastapi", specifier = ">=0.168" },
     { name = "fpdf2", specifier = ">=2.8" },
+    { name = "httpx2", specifier = ">=2.18" },
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "prometheus-client", specifier = ">=0.27" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3" },
@@ -1716,7 +1717,6 @@ requires-dist = [
 dev = [
     { name = "boto3-stubs-lite", extras = ["s3"] },
     { name = "celery-types" },
-    { name = "httpx2" },
     { name = "mypy", specifier = ">=2.5" },
     { name = "pip-audit" },
     { name = "pytest", specifier = ">=9.2" },

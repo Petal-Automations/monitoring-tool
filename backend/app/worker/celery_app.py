@@ -12,6 +12,7 @@ celery_app = Celery(
     "workpulse",
     include=[
         "app.ai.tasks",
+        "app.billing.tasks",
         "app.notifications.tasks",
         "app.reports.tasks",
         "app.worker.maintenance",
@@ -43,6 +44,14 @@ celery_app.conf.update(
         "purge-screenshots": {
             "task": "maintenance.purge_screenshots",
             "schedule": 900.0,
+        },
+        "reconcile-billing": {
+            "task": "billing.reconcile",
+            "schedule": 600.0,
+        },
+        "record-usage": {
+            "task": "billing.record_usage",
+            "schedule": 3600.0,
         },
         "purge-insights": {
             "task": "maintenance.purge_insights",

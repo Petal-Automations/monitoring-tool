@@ -5,6 +5,15 @@ from app.analytics.models import CategoryRule, DailyUsage, UsageCategory
 from app.attendance.models import AttendanceAdjustment, AttendanceRecord, LeaveRecord
 from app.audit.models import AuditLog
 from app.auth.models import RefreshToken, User, UserSession, UserToken
+from app.billing.models import (
+    Invoice,
+    PlanPrice,
+    ProviderPrice,
+    Subscription,
+    SubscriptionPlan,
+    UsageRecord,
+    WebhookEvent,
+)
 from app.core.db import Base
 from app.devices.models import (
     Device,
@@ -53,25 +62,32 @@ __all__ = [
     "Employee",
     "EmployeeInvitation",
     "Holiday",
+    "Invoice",
     "LeaveRecord",
     "Location",
     "MonitoringPolicy",
     "Organization",
     "OrganizationMembership",
     "OrganizationSettings",
+    "PlanPrice",
     "PolicyAssignment",
+    "ProviderPrice",
     "RefreshToken",
     "ReportJob",
     "Role",
     "Screenshot",
     "ScreenshotView",
+    "Subscription",
+    "SubscriptionPlan",
     "Team",
     "TeamLead",
     "UsageCategory",
+    "UsageRecord",
     "UsageSpan",
     "User",
     "UserSession",
     "UserToken",
+    "WebhookEvent",
     "WorkSchedule",
     "WorkScheduleDay",
 ]

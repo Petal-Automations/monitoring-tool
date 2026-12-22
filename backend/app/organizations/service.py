@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.analytics.defaults import standard_categories
 from app.auth.deps import TenantContext
 from app.auth.models import User
+from app.billing.service import start_trial
 from app.core.db import set_rls_context
 from app.core.errors import ApiError, forbidden, not_found
 from app.monitoring.defaults import standard_policy
@@ -57,6 +58,7 @@ async def create_organization(
         ]
     )
     await db.flush()
+    await start_trial(db, org_id)
     owner_role = next(r for r in roles if r.key == OWNER_ROLE)
     db.add(OrganizationMembership(organization_id=org_id, user_id=owner.id, role_id=owner_role.id))
     await db.flush()

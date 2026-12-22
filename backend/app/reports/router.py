@@ -9,6 +9,8 @@ from starlette.concurrency import run_in_threadpool
 
 from app.audit import service as audit
 from app.auth.deps import DbSession, TenantContext, tenant_with
+from app.billing.entitlements import assert_feature
+from app.billing.models import Feature
 from app.core.errors import ApiError, not_found
 from app.core.logging import get_logger
 from app.core.ratelimit import Limit, enforce
@@ -52,6 +54,7 @@ async def request_report(
     if not is_configured():
         raise unavailable()
     service.assert_may(tenant, body.kind)
+    await assert_feature(db, tenant.org_id, Feature.REPORTS)
     body_filters = Filters(**body.model_dump(exclude={"kind", "format"}))
     body_filters.scope()  # Refuses an impossible range.
     await enforce(NEW_REPORTS, f"{tenant.org_id}:{tenant.user.id}")

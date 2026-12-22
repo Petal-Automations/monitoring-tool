@@ -14,6 +14,7 @@ from app.analytics import service as analytics
 from app.analytics.calculation import Metrics, rule_for
 from app.analytics.service import Scope
 from app.auth.deps import TenantContext
+from app.billing.models import UsageRecord
 from app.devices.models import Device
 from app.devices.service import issues_of, status_of
 from app.employees.models import Employee
@@ -396,6 +397,40 @@ async def _devices(source: Source) -> Table:
     )
 
 
+async def _subscription(source: Source) -> Table:
+    query = (
+        select(UsageRecord)
+        .where(
+            UsageRecord.organization_id == source.tenant.org_id,
+            UsageRecord.day.between(source.scope.first_day, source.scope.last_day),
+        )
+        .order_by(UsageRecord.day.desc())
+    )
+
+    async def rows() -> AsyncIterator[Row]:
+        for record in await source.db.scalars(query):
+            yield [
+                record.day,
+                record.plan_name or "",
+                record.employees,
+                record.seats,
+                round(record.storage_bytes / 1_000_000),
+            ]
+
+    return Table(
+        "Subscription usage",
+        [
+            Column("Day", "day", 11),
+            Column("Plan", width=18),
+            Column("Active employees", "count", 14),
+            Column("Seats", "count"),
+            Column("Storage in MB", "count", 14),
+        ],
+        rows(),
+        ["The highest numbers of each day in UTC, for the whole organization."],
+    )
+
+
 # The permission that opens the same data in the application, and the function that reads it.
 REPORTS: dict[ReportKind, tuple[Permission, Callable[[Source], Awaitable[Table]]]] = {
     ReportKind.ATTENDANCE: (Permission.ATTENDANCE_READ, _attendance),
@@ -460,6 +495,7 @@ REPORTS: dict[ReportKind, tuple[Permission, Callable[[Source], Awaitable[Table]]
     ),
     ReportKind.SCREENSHOTS: (Permission.SCREENSHOTS_READ, _screenshots),
     ReportKind.DEVICES: (Permission.DEVICES_READ, _devices),
+    ReportKind.SUBSCRIPTION: (Permission.BILLING_READ, _subscription),
 }
 
 

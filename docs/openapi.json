@@ -14698,6 +14698,773 @@
     }
    }
   },
+  "/api/v1/billing/plans": {
+   "get": {
+    "tags": [
+     "billing"
+    ],
+    "summary": "List Plans",
+    "description": "The public price list. It needs no account.",
+    "operationId": "list_plans_api_v1_billing_plans_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PlanOut"
+         },
+         "type": "array",
+         "title": "Response List Plans Api V1 Billing Plans Get"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflict",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Content",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too Many Requests",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/billing/subscription": {
+   "get": {
+    "tags": [
+     "billing"
+    ],
+    "summary": "Get Subscription",
+    "description": "The plan in use, how much of it is used, and what comes next.",
+    "operationId": "get_subscription_api_v1_billing_subscription_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "X-Organization-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SubscriptionOut"
+        }
+       }
+      }
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Content"
+     },
+     "429": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Too Many Requests"
+     }
+    }
+   }
+  },
+  "/api/v1/billing/quote": {
+   "post": {
+    "tags": [
+     "billing"
+    ],
+    "summary": "Get Quote",
+    "description": "What a change would cost now and later. It changes nothing.",
+    "operationId": "get_quote_api_v1_billing_quote_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "X-Organization-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChangeIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QuoteOut"
+        }
+       }
+      }
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Content"
+     },
+     "429": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Too Many Requests"
+     }
+    }
+   }
+  },
+  "/api/v1/billing/checkout": {
+   "post": {
+    "tags": [
+     "billing"
+    ],
+    "summary": "Start Checkout",
+    "description": "Get a payment page. The plan changes when the provider confirms the payment, not before.",
+    "operationId": "start_checkout_api_v1_billing_checkout_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "X-Organization-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChangeIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CheckoutOut"
+        }
+       }
+      }
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Content"
+     },
+     "429": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Too Many Requests"
+     }
+    }
+   }
+  },
+  "/api/v1/billing/cancel": {
+   "post": {
+    "tags": [
+     "billing"
+    ],
+    "summary": "Cancel Subscription",
+    "description": "Stop the renewal. What is paid stays usable until its end.",
+    "operationId": "cancel_subscription_api_v1_billing_cancel_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "X-Organization-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SubscriptionOut"
+        }
+       }
+      }
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Content"
+     },
+     "429": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Too Many Requests"
+     }
+    }
+   }
+  },
+  "/api/v1/billing/invoices": {
+   "get": {
+    "tags": [
+     "billing"
+    ],
+    "summary": "List Invoices",
+    "operationId": "list_invoices_api_v1_billing_invoices_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "X-Organization-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/InvoiceOut"
+         },
+         "title": "Response List Invoices Api V1 Billing Invoices Get"
+        }
+       }
+      }
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Content"
+     },
+     "429": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Too Many Requests"
+     }
+    }
+   }
+  },
+  "/api/v1/billing/webhooks/{provider}": {
+   "post": {
+    "tags": [
+     "billing"
+    ],
+    "summary": "Receive Event",
+    "description": "Messages of the payment provider. Only their signature proves where they come from.",
+    "operationId": "receive_event_api_v1_billing_webhooks__provider__post",
+    "parameters": [
+     {
+      "name": "provider",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Provider"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReceivedOut"
+        }
+       }
+      }
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Content"
+     },
+     "429": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Too Many Requests"
+     }
+    }
+   }
+  },
   "/health/live": {
    "get": {
     "tags": [
@@ -15531,6 +16298,32 @@
     "title": "CategoryTotal",
     "description": "Active time in one category. Without an ID, what is in no category."
    },
+   "ChangeIn": {
+    "properties": {
+     "plan": {
+      "type": "string",
+      "maxLength": 40,
+      "title": "Plan"
+     },
+     "interval": {
+      "$ref": "#/components/schemas/Interval"
+     },
+     "seats": {
+      "type": "integer",
+      "maximum": 100000.0,
+      "minimum": 1.0,
+      "title": "Seats"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "plan",
+     "interval",
+     "seats"
+    ],
+    "title": "ChangeIn"
+   },
    "ChangePasswordIn": {
     "properties": {
      "current_password": {
@@ -15552,6 +16345,19 @@
      "new_password"
     ],
     "title": "ChangePasswordIn"
+   },
+   "CheckoutOut": {
+    "properties": {
+     "url": {
+      "type": "string",
+      "title": "Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "url"
+    ],
+    "title": "CheckoutOut"
    },
    "CredentialOut": {
     "properties": {
@@ -16876,6 +17682,16 @@
     ],
     "title": "FactOut"
    },
+   "Feature": {
+    "type": "string",
+    "enum": [
+     "reports",
+     "screenshots",
+     "ai"
+    ],
+    "title": "Feature",
+    "description": "What a plan can contain. Everything else in WorkPulse belongs to every plan."
+   },
    "Filters": {
     "properties": {
      "first_day": {
@@ -17425,6 +18241,14 @@
     ],
     "title": "InsightOut"
    },
+   "Interval": {
+    "type": "string",
+    "enum": [
+     "month",
+     "year"
+    ],
+    "title": "Interval"
+   },
    "InvitationIn": {
     "properties": {
      "employee_id": {
@@ -17523,6 +18347,66 @@
      "token"
     ],
     "title": "InvitationTokenIn"
+   },
+   "InvoiceOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "amount": {
+      "type": "integer",
+      "title": "Amount"
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "issued_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Issued At"
+     },
+     "paid_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Paid At"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "amount",
+     "currency",
+     "issued_at",
+     "paid_at",
+     "url"
+    ],
+    "title": "InvoiceOut"
    },
    "LeaveIn": {
     "properties": {
@@ -18186,6 +19070,68 @@
     ],
     "title": "MonitoringStatus"
    },
+   "NextOut": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "checkout",
+       "scheduled"
+      ],
+      "title": "Status"
+     },
+     "plan": {
+      "type": "string",
+      "title": "Plan"
+     },
+     "plan_name": {
+      "type": "string",
+      "title": "Plan Name"
+     },
+     "seats": {
+      "type": "integer",
+      "title": "Seats"
+     },
+     "interval": {
+      "$ref": "#/components/schemas/Interval"
+     },
+     "starts_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Starts At"
+     },
+     "checkout_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checkout Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "plan",
+     "plan_name",
+     "seats",
+     "interval",
+     "starts_at",
+     "checkout_url"
+    ],
+    "title": "NextOut",
+    "description": "A checkout that waits for its payment, or a plan that starts later."
+   },
    "NowIn": {
     "properties": {
      "activity": {
@@ -18779,7 +19725,9 @@
      "reports.create",
      "categories.manage",
      "ai.use",
-     "ai.manage"
+     "ai.manage",
+     "billing.read",
+     "billing.manage"
     ],
     "title": "Permission"
    },
@@ -18799,6 +19747,67 @@
      "description"
     ],
     "title": "PermissionOut"
+   },
+   "PlanOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "features": {
+      "items": {
+       "$ref": "#/components/schemas/Feature"
+      },
+      "type": "array",
+      "title": "Features"
+     },
+     "max_seats": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Seats"
+     },
+     "storage_mb_per_seat": {
+      "type": "integer",
+      "title": "Storage Mb Per Seat"
+     },
+     "ai_tokens_per_seat": {
+      "type": "integer",
+      "title": "Ai Tokens Per Seat"
+     },
+     "prices": {
+      "items": {
+       "$ref": "#/components/schemas/PriceOut"
+      },
+      "type": "array",
+      "title": "Prices"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "name",
+     "description",
+     "features",
+     "max_seats",
+     "storage_mb_per_seat",
+     "ai_tokens_per_seat",
+     "prices"
+    ],
+    "title": "PlanOut"
    },
    "PolicyIn": {
     "properties": {
@@ -19139,6 +20148,73 @@
     "type": "object",
     "title": "PolicyPatch"
    },
+   "PriceOut": {
+    "properties": {
+     "interval": {
+      "$ref": "#/components/schemas/Interval"
+     },
+     "amount": {
+      "type": "integer",
+      "title": "Amount"
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     }
+    },
+    "type": "object",
+    "required": [
+     "interval",
+     "amount",
+     "currency"
+    ],
+    "title": "PriceOut"
+   },
+   "QuoteOut": {
+    "properties": {
+     "due_now": {
+      "type": "integer",
+      "title": "Due Now"
+     },
+     "recurring": {
+      "type": "integer",
+      "title": "Recurring"
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "interval": {
+      "$ref": "#/components/schemas/Interval"
+     },
+     "starts_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Starts At"
+     },
+     "immediate": {
+      "type": "boolean",
+      "title": "Immediate"
+     }
+    },
+    "type": "object",
+    "required": [
+     "due_now",
+     "recurring",
+     "currency",
+     "interval",
+     "starts_at",
+     "immediate"
+    ],
+    "title": "QuoteOut"
+   },
    "Rating": {
     "type": "string",
     "enum": [
@@ -19183,6 +20259,18 @@
      "redis"
     ],
     "title": "Readiness"
+   },
+   "ReceivedOut": {
+    "properties": {
+     "received": {
+      "type": "boolean",
+      "const": true,
+      "title": "Received",
+      "default": true
+     }
+    },
+    "type": "object",
+    "title": "ReceivedOut"
    },
    "RegisterIn": {
     "properties": {
@@ -19307,7 +20395,8 @@
      "teams",
      "departments",
      "screenshots",
-     "devices"
+     "devices",
+     "subscription"
     ],
     "title": "ReportKind"
    },
@@ -20255,6 +21344,159 @@
     "title": "StoredOut",
     "description": "``upload`` means that no image arrived, so the device has to ask for an address again."
    },
+   "SubscriptionOut": {
+    "properties": {
+     "provider_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider Name"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "unlimited",
+       "trial",
+       "active",
+       "past_due",
+       "ended"
+      ],
+      "title": "Status"
+     },
+     "plan": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plan"
+     },
+     "plan_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plan Name"
+     },
+     "interval": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Interval"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "recurring": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recurring"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Currency"
+     },
+     "access_until": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Access Until"
+     },
+     "grace_until": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grace Until"
+     },
+     "cancel_at_end": {
+      "type": "boolean",
+      "title": "Cancel At End"
+     },
+     "features": {
+      "items": {
+       "$ref": "#/components/schemas/Feature"
+      },
+      "type": "array",
+      "title": "Features"
+     },
+     "seats": {
+      "$ref": "#/components/schemas/Usage"
+     },
+     "storage_bytes": {
+      "$ref": "#/components/schemas/Usage"
+     },
+     "ai_tokens": {
+      "$ref": "#/components/schemas/Usage"
+     },
+     "next": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NextOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "provider_name",
+     "status",
+     "plan",
+     "plan_name",
+     "interval",
+     "recurring",
+     "currency",
+     "access_until",
+     "grace_until",
+     "cancel_at_end",
+     "features",
+     "seats",
+     "storage_bytes",
+     "ai_tokens",
+     "next"
+    ],
+    "title": "SubscriptionOut"
+   },
    "Target": {
     "properties": {
      "id": {
@@ -20578,6 +21820,31 @@
     ],
     "title": "UploadOut",
     "description": "``upload``: send the image to ``url`` with ``headers``, then confirm it.\n\n``stored``: it is already here. ``discard``: the policy does not allow it, so delete it."
+   },
+   "Usage": {
+    "properties": {
+     "used": {
+      "type": "integer",
+      "title": "Used"
+     },
+     "limit": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Limit"
+     }
+    },
+    "type": "object",
+    "required": [
+     "used",
+     "limit"
+    ],
+    "title": "Usage"
    },
    "UsageAnalytics": {
     "properties": {
