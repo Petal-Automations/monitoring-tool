@@ -4,6 +4,7 @@ from datetime import timedelta
 from typing import Any
 
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 
 from app.auth.models import TokenPurpose, User
 from app.auth.service import create_user_token
@@ -21,7 +22,7 @@ log = get_logger(__name__)
 
 
 _RETRY: dict[str, Any] = {
-    "autoretry_for": (OSError, smtplib.SMTPException),
+    "autoretry_for": (OSError, smtplib.SMTPException, OperationalError),
     "retry_backoff": 5,
     "retry_backoff_max": 600,
     "max_retries": 6,

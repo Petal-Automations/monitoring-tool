@@ -1,6 +1,6 @@
 """Measure how many computers one API process serves, and how fast pages are with much data.
 
-export WP_PORT=8090 COMPOSE_PROJECT_NAME=workpulse-load COMPOSE_FILE=compose.yaml:compose.load.yaml
+export WP_PORT=8090 COMPOSE_PROJECT_NAME=workpulse-load COMPOSE_FILE=compose.yaml:compose.second.yaml
 docker compose up -d --wait
 uv run --no-project --with httpx --with pyjwt python scripts/load_test.py
 docker compose down --volumes

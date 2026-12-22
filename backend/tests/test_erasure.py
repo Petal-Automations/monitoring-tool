@@ -1,10 +1,15 @@
+import uuid
 from datetime import timedelta
+from io import BytesIO
+from pathlib import Path
 from typing import Any
 
 import pytest
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import DBAPIError
 
+from app.core.file_backup import export, restore
+from app.core.storage import get_storage
 from app.worker.erasure import erase, purge_recorded_data
 from tests.conftest import PASSWORD, Account, Mailbox, login
 from tests.test_devices import Agent
@@ -247,3 +252,16 @@ def test_the_application_cannot_delete_recorded_data(app_engine: Engine) -> None
     for table in ("usage_spans", "activity_spans", "device_events", "audit_logs", "organizations"):
         with app_engine.connect() as conn, pytest.raises(DBAPIError, match="permission denied"):
             conn.execute(text(f"DELETE FROM {table}"))
+
+
+def test_files_survive_a_backup(tmp_path: Path) -> None:
+    storage, key = get_storage(), f"{uuid.uuid4()}/picture"
+    storage.put(key, BytesIO(b"content"), content_type="image/jpeg")
+    archive = tmp_path / "files.tar"
+    with archive.open("wb") as target:
+        assert export(target) == len(objects(""))
+    storage.delete([key])
+    with archive.open("rb") as source:
+        restore(source)
+    restored = next(file for file in storage.every_file() if file.key == key)
+    assert (restored.body.read(), restored.content_type) == (b"content", "image/jpeg")

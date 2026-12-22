@@ -78,7 +78,7 @@ def mailbox(monkeypatch: pytest.MonkeyPatch) -> Mailbox:
     monkeypatch.setattr(email, "deliver", lambda *message: box.messages.append(message))
 
     def run_now(name: str, args: list[Any], **_: Any) -> None:
-        celery_app.tasks[name].apply(args=args, throw=True)
+        celery_app.tasks[name].apply(args=args).get()  # Also tries again, without the wait.
 
     monkeypatch.setattr(celery_app, "send_task", run_now)
     return box

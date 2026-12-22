@@ -128,7 +128,7 @@ jobs:
 
   security:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       # With the stand-ins, so that payments and AI are tried as well.
       COMPOSE_FILE: compose.yaml:compose.e2e.yaml
@@ -146,8 +146,12 @@ jobs:
         run: >
           uv run --no-project --with httpx --with pyjwt --with "schemathesis>=4.36"
           python scripts/security_check.py --throwaway
+      - name: Take parts of the system away while a computer sends
+        run: uv run --no-project --with httpx --with pyjwt python scripts/failure_check.py
+      - name: Make a backup, restore it into a second system, and compare
+        run: uv run --no-project --with httpx --with pyjwt python scripts/backup_check.py
       - if: failure()
-        run: docker compose logs --tail 200 api
+        run: docker compose logs --tail 200 api report-worker
 
   stack:
     runs-on: ubuntu-latest

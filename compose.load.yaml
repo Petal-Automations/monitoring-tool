@@ -1,4 +1,0 @@
-# A second, separate system for scripts/load_test.py, next to the one you work with.
-services:
-  mailpit:
-    ports: !override ["127.0.0.1:8026:8025"]

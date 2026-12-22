@@ -3,6 +3,7 @@ import tempfile
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from billiard.exceptions import SoftTimeLimitExceeded
 
@@ -16,7 +17,7 @@ from app.reports.files import WRITERS
 from app.reports.models import ReportJob, ReportStatus
 from app.reports.schemas import Filters, ReportKind
 from app.reports.tables import describe_days, make_table
-from app.worker.celery_app import celery_app
+from app.worker.celery_app import RETRY_WHEN_UNAVAILABLE, celery_app
 from app.worker.tenant import acting_for
 
 log = get_logger(__name__)
@@ -33,12 +34,18 @@ def fail(org_id: uuid.UUID, job_id: uuid.UUID, error: str) -> None:
             service.tell(db, job)
 
 
-@celery_app.task(name=service.REPORT_TASK, soft_time_limit=SOFT_LIMIT, time_limit=SOFT_LIMIT + 60)
-def make_report(organization_id: str, report_id: str) -> None:
+@celery_app.task(
+    name=service.REPORT_TASK,
+    bind=True,
+    soft_time_limit=SOFT_LIMIT,
+    time_limit=SOFT_LIMIT + 60,
+    **RETRY_WHEN_UNAVAILABLE,
+)
+def make_report(self: Any, organization_id: str, report_id: str) -> None:
     org_id, job_id = uuid.UUID(organization_id), uuid.UUID(report_id)
     with worker_session(org_id) as db:
         job = db.get(ReportJob, job_id)
-        # A running one is here again only if its worker crashed.
+        # A running one is here again if its worker crashed or could not store the file.
         if job is None or job.status not in (ReportStatus.WAITING, ReportStatus.RUNNING):
             return
         job.status = ReportStatus.RUNNING
@@ -55,6 +62,10 @@ def make_report(organization_id: str, report_id: str) -> None:
     except SoftTimeLimitExceeded:
         fail(org_id, job_id, "took_too_long")
         return
+    except RETRY_WHEN_UNAVAILABLE["autoretry_for"]:
+        if self.request.called_directly or self.request.retries >= self.max_retries:
+            fail(org_id, job_id, "internal_error")
+        raise
     except Exception:
         fail(org_id, job_id, "internal_error")
         raise

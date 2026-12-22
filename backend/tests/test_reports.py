@@ -4,10 +4,11 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
+from botocore.exceptions import EndpointConnectionError
 from kombu.exceptions import OperationalError
 from sqlalchemy import Engine, text
 
-from app.core.storage import get_storage
+from app.core.storage import Storage, get_storage
 from app.reports import files
 from app.worker.celery_app import celery_app
 from app.worker.maintenance import purge_reports
@@ -238,3 +239,20 @@ def test_downloads_are_logged_and_requests_limited(
     monkeypatch.setattr(celery_app, "send_task", lambda *_, **__: None)
     codes = {ask(owner, "teams").status_code for _ in range(30)}
     assert codes == {202, 429}
+
+
+@pytest.mark.parametrize(("times", "status"), [(2, "ready"), (99, "failed")])
+def test_a_report_waits_for_the_storage(
+    filled: Org, monkeypatch: pytest.MonkeyPatch, times: int, status: str
+) -> None:
+    store, tried = Storage.put_file, []
+
+    def sometimes(*args: Any, **more: Any) -> None:
+        tried.append(1)
+        if len(tried) <= times:
+            raise EndpointConnectionError(endpoint_url="http://storage.example")
+        store(*args, **more)
+
+    monkeypatch.setattr(Storage, "put_file", sometimes)
+    assert make(filled.owner, "attendance")["status"] == status
+    assert len(tried) == min(times + 1, 7)

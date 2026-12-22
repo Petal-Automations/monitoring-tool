@@ -1,10 +1,12 @@
 """Private S3-compatible object storage. Nobody reaches an object without a signed address."""
 
 import base64
+from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import IO, TYPE_CHECKING
 
 import boto3
 from boto3.exceptions import S3UploadFailedError
@@ -15,6 +17,7 @@ from app.core.config import get_settings
 from app.core.errors import ApiError
 
 if TYPE_CHECKING:
+    from botocore.response import StreamingBody
     from mypy_boto3_s3 import S3Client
 
 # Every folder is named after an ID with 36 characters.
@@ -32,6 +35,15 @@ class SignedUpload:
     url: str
     # The client has to send exactly these, because they are part of the signature.
     headers: dict[str, str]
+
+
+@dataclass(frozen=True)
+class StoredFile:
+    key: str
+    size: int
+    changed_at: datetime
+    content_type: str
+    body: "StreamingBody"
 
 
 class Storage:
@@ -87,6 +99,27 @@ class Storage:
         self._client.upload_file(
             str(path), self._bucket, key, ExtraArgs={"ContentType": content_type}
         )
+
+    def put(self, key: str, content: IO[bytes], *, content_type: str) -> None:
+        self._client.upload_fileobj(
+            content, self._bucket, key, ExtraArgs={"ContentType": content_type}
+        )
+
+    def every_file(self) -> Iterator[StoredFile]:
+        """For the backup. A file that is deleted in the meantime is left out."""
+        pages = self._client.get_paginator("list_objects_v2").paginate(Bucket=self._bucket)
+        for found in (found for page in pages for found in page.get("Contents", [])):
+            try:
+                answer = self._client.get_object(Bucket=self._bucket, Key=found["Key"])
+            except self._client.exceptions.NoSuchKey:
+                continue
+            yield StoredFile(
+                key=found["Key"],
+                size=answer["ContentLength"],
+                changed_at=answer["LastModified"],
+                content_type=answer["ContentType"],
+                body=answer["Body"],
+            )
 
     def sign_download(self, key: str, *, seconds: int, file_name: str | None = None) -> str:
         """With a file name, a browser saves the object instead of opening it."""
