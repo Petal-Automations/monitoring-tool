@@ -19,7 +19,7 @@ public sealed class EventOutbox
     private readonly string _path;
     private readonly byte[] _key;
     private readonly int _capacity;
-    private readonly List<AgentEvent> _events = [];
+    private readonly List<Recorded> _events = [];
 
     /// <summary>Opens the queue. <see cref="Damaged"/> counts lines that could not be read.</summary>
     public EventOutbox(string directory, byte[] key, int capacity = DefaultCapacity)
@@ -62,7 +62,7 @@ public sealed class EventOutbox
     }
 
     /// <summary>Add an event. Returns how many of the oldest events had to go to make room.</summary>
-    public int Add(AgentEvent item)
+    public int Add(Recorded item)
     {
         lock (_gate)
         {
@@ -84,7 +84,7 @@ public sealed class EventOutbox
         }
     }
 
-    public IReadOnlyList<AgentEvent> Peek(int count)
+    public IReadOnlyList<Recorded> Peek(int count)
     {
         lock (_gate)
         {
@@ -92,7 +92,7 @@ public sealed class EventOutbox
         }
     }
 
-    public void Remove(IEnumerable<AgentEvent> confirmed)
+    public void Remove(IEnumerable<Recorded> confirmed)
     {
         lock (_gate)
         {
@@ -121,9 +121,9 @@ public sealed class EventOutbox
         AtomicFile.Write(_path, Encoding.ASCII.GetBytes(text.ToString()));
     }
 
-    private string Encrypt(AgentEvent item)
+    private string Encrypt(Recorded item)
     {
-        var plain = JsonSerializer.SerializeToUtf8Bytes(item, Json.Options);
+        var plain = JsonSerializer.SerializeToUtf8Bytes<Recorded>(item, Json.Options);
         var sealedBytes = new byte[NonceSize + TagSize + plain.Length];
         var nonce = sealedBytes.AsSpan(0, NonceSize);
         RandomNumberGenerator.Fill(nonce);
@@ -136,7 +136,7 @@ public sealed class EventOutbox
         return Convert.ToBase64String(sealedBytes);
     }
 
-    private AgentEvent? Decrypt(string line)
+    private Recorded? Decrypt(string line)
     {
         try
         {
@@ -152,9 +152,10 @@ public sealed class EventOutbox
                 sealedBytes.AsSpan(NonceSize + TagSize),
                 sealedBytes.AsSpan(NonceSize, TagSize),
                 plain);
-            return JsonSerializer.Deserialize<AgentEvent>(plain, Json.Options);
+            return JsonSerializer.Deserialize<Recorded>(plain, Json.Options);
         }
-        catch (Exception exception) when (exception is FormatException or CryptographicException or JsonException)
+        catch (Exception exception) when (exception is FormatException or CryptographicException or JsonException
+            or NotSupportedException)
         {
             return null;
         }

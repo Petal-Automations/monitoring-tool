@@ -29,6 +29,21 @@ public enum ConnectionState
     Rejected,
 }
 
+/// <summary>Whether the use of the computer is recorded right now, and if not, why.</summary>
+public enum ActivityState
+{
+    /// <summary>The organization does not record activity, or this computer has no policy yet.</summary>
+    Off,
+
+    /// <summary>The employee has not accepted the current notice, so nothing about activity is recorded.</summary>
+    NoticeNotAccepted,
+
+    /// <summary>It is not a working hour.</summary>
+    OutsideHours,
+    Recording,
+    OnBreak,
+}
+
 /// <summary>What the employee can see about the agent at any time.</summary>
 public sealed record AgentStatus(
     ConnectionState State,
@@ -36,12 +51,17 @@ public sealed record AgentStatus(
     Uri? Server = null,
     DateTimeOffset? LastContact = null,
     int PendingEvents = 0,
-    string? Problem = null);
+    string? Problem = null,
+    DevicePolicy? Policy = null,
+    ActivityState Activity = ActivityState.Off);
 
 /// <summary>Links the computer, records events, and keeps the server informed.</summary>
 public sealed partial class AgentRuntime : IDisposable
 {
     public const int BatchSize = 200;
+
+    /// <summary>How often the agent looks at what the computer is used for.</summary>
+    public static readonly TimeSpan ObserveEvery = TimeSpan.FromSeconds(5);
 
     private static readonly TimeSpan MinimumRetry = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan MaximumRetry = TimeSpan.FromMinutes(5);
@@ -60,6 +80,7 @@ public sealed partial class AgentRuntime : IDisposable
     private readonly Lock _gate = new();
     private readonly SemaphoreSlim _syncing = new(1, 1);
     private readonly SemaphoreSlim _wake = new(0, 1);
+    private readonly ActivityTracker _tracker;
 
     private AgentState? _state;
     private EventOutbox? _queue;
@@ -67,6 +88,8 @@ public sealed partial class AgentRuntime : IDisposable
     private int _failures;
     private string? _lastError;
     private bool _stopped;
+    private bool _onBreak;
+    private DateTimeOffset _windowEnd;
 
     public AgentRuntime(
         string directory,
@@ -82,6 +105,7 @@ public sealed partial class AgentRuntime : IDisposable
         _connect = connect;
         _clock = clock;
         _log = log;
+        _tracker = new ActivityTracker(Record);
         Status = new AgentStatus(ConnectionState.NotLinked);
     }
 
@@ -140,6 +164,98 @@ public sealed partial class AgentRuntime : IDisposable
         }
     }
 
+    /// <summary>Observe the use of the computer until cancelled, as far as the policy allows.</summary>
+    public async Task ObserveAsync(IActivitySource source, CancellationToken cancel)
+    {
+        using var timer = new PeriodicTimer(ObserveEvery, _clock);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancel).ConfigureAwait(false))
+            {
+                Observe(source);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Asked to stop.
+        }
+    }
+
+    public void Observe(IActivitySource source)
+    {
+        DevicePolicy? policy;
+        lock (_gate)
+        {
+            policy = CurrentActivity() == ActivityState.Recording ? _state!.Policy : null;
+        }
+        // Outside the lock, because the operating system can take a while to answer.
+        var sample = policy is null ? null : source.Read(policy.RecordApplications, policy.RecordWebsites);
+        lock (_gate)
+        {
+            Track(policy, sample);
+        }
+        RefreshActivity();
+    }
+
+    /// <summary>Start or end a break. Returns false when nothing is recorded now, so a break means nothing.</summary>
+    public bool SetBreak(bool onBreak)
+    {
+        lock (_gate)
+        {
+            if (CurrentActivity() is not (ActivityState.Recording or ActivityState.OnBreak))
+            {
+                return false;
+            }
+            var now = _clock.GetUtcNow();
+            if (onBreak != _onBreak)
+            {
+                // The span before ends exactly now. The next observation starts the span after a break.
+                Track(null, null);
+                _tracker.End(now, _windowEnd);
+                _onBreak = onBreak;
+                Track(null, null);
+            }
+        }
+        RefreshActivity();
+        return true;
+    }
+
+    /// <summary>The employee has read the notice in <paramref name="shown"/> and accepted it.</summary>
+    public async Task AcceptNoticeAsync(DevicePolicy shown, CancellationToken cancel)
+    {
+        await _syncing.WaitAsync(cancel).ConfigureAwait(false);
+        try
+        {
+            if (_state is not { } state)
+            {
+                return;
+            }
+            var policy = await _api!
+                .AcceptNoticeAsync(state.DeviceId, state.Credential, shown.NoticeVersion, cancel)
+                .ConfigureAwait(false);
+            lock (_gate)
+            {
+                Save(_state with { Policy = policy });
+            }
+            LogNoticeAccepted(policy.NoticeVersion);
+        }
+        catch (ApiRefusedException refusal) when (refusal.Code == "notice_changed")
+        {
+            // The next contact brings the current notice.
+            lock (_gate)
+            {
+                Save(_state! with { PolicyVersion = null });
+            }
+            Wake();
+            throw;
+        }
+        finally
+        {
+            _syncing.Release();
+        }
+        RefreshActivity(always: true);
+    }
+
     public async Task<EnrollmentPreview> PreviewAsync(EnrollmentLink link, CancellationToken cancel)
     {
         using var api = _connect(link.Server);
@@ -194,6 +310,7 @@ public sealed partial class AgentRuntime : IDisposable
             {
                 return;
             }
+            _tracker.End(_clock.GetUtcNow(), _windowEnd);
             Record(reason, _clock.GetUtcNow());
             Save(_state with { LastAlive = null });
         }
@@ -262,10 +379,12 @@ public sealed partial class AgentRuntime : IDisposable
     {
         while (_state is { } state && _queue is { Count: > 0 } queue)
         {
-            var batch = queue.Peek(BatchSize);
+            // Events and spans go to different places, so a batch holds only one of the two.
+            var waiting = queue.Peek(BatchSize);
+            var batch = waiting.Where(item => item is AgentEvent == waiting[0] is AgentEvent).ToList();
             try
             {
-                await _api!.SendEventsAsync(state.DeviceId, state.Credential, batch, cancel).ConfigureAwait(false);
+                await SendAsync(state, batch, cancel).ConfigureAwait(false);
             }
             catch (ApiRefusedException refusal) when (refusal.Status is 413 or 422)
             {
@@ -276,19 +395,29 @@ public sealed partial class AgentRuntime : IDisposable
         }
     }
 
+    private Task SendAsync(AgentState state, List<Recorded> batch, CancellationToken cancel) =>
+        batch[0] is AgentEvent
+            ? _api!.SendEventsAsync(state.DeviceId, state.Credential, [.. batch.Cast<AgentEvent>()], cancel)
+            : _api!.SendActivityAsync(
+                state.DeviceId,
+                state.Credential,
+                [.. batch.OfType<ActivitySpan>()],
+                [.. batch.OfType<UsageSpan>()],
+                cancel);
+
     /// <summary>One event that the server cannot accept must not hold back all the others.</summary>
     private async Task SendOneByOneAsync(
-        AgentState state, EventOutbox queue, IReadOnlyList<AgentEvent> batch, CancellationToken cancel)
+        AgentState state, EventOutbox queue, List<Recorded> batch, CancellationToken cancel)
     {
         foreach (var item in batch)
         {
             try
             {
-                await _api!.SendEventsAsync(state.DeviceId, state.Credential, [item], cancel).ConfigureAwait(false);
+                await SendAsync(state, [item], cancel).ConfigureAwait(false);
             }
             catch (ApiRefusedException refusal) when (refusal.Status is 413 or 422)
             {
-                LogEventRefused(item.Kind, item.Id, refusal.Code);
+                LogEventRefused(item.GetType().Name, item.Id, refusal.Code);
                 _lastError = "event_refused";
                 CountLost(1);
             }
@@ -321,7 +450,66 @@ public sealed partial class AgentRuntime : IDisposable
             }
             LogRotated();
         }
+        if (reply.PolicyVersion != _state!.PolicyVersion)
+        {
+            await FetchPolicyAsync(reply.PolicyVersion, cancel).ConfigureAwait(false);
+        }
         return reply;
+    }
+
+    private async Task FetchPolicyAsync(string version, CancellationToken cancel)
+    {
+        var state = _state!;
+        var policy = await _api!.PolicyAsync(state.DeviceId, state.Credential, cancel).ConfigureAwait(false);
+        lock (_gate)
+        {
+            Save(_state! with { Policy = policy, PolicyVersion = version });
+        }
+        LogPolicy(policy.NoticeVersion, policy.Accepted);
+    }
+
+    private ActivityState CurrentActivity()
+    {
+        if (_stopped || _state?.Policy is not { RecordActivity: true } policy)
+        {
+            return ActivityState.Off;
+        }
+        return !policy.Accepted ? ActivityState.NoticeNotAccepted
+            : policy.WindowAt(_clock.GetUtcNow()) is null ? ActivityState.OutsideHours
+            : _onBreak ? ActivityState.OnBreak
+            : ActivityState.Recording;
+    }
+
+    /// <summary>Record this moment under the current policy, which can have changed since the sample.</summary>
+    private void Track(DevicePolicy? sampledUnder, ActivitySample? sample)
+    {
+        var now = _clock.GetUtcNow();
+        var activity = CurrentActivity();
+        if (activity is ActivityState.Recording or ActivityState.OnBreak)
+        {
+            var policy = _state!.Policy!;
+            var window = policy.WindowAt(now)!;
+            _windowEnd = window.End;
+            if (activity == ActivityState.OnBreak)
+            {
+                _tracker.ObserveBreak(now, window);
+            }
+            else if (sample is not null && ReferenceEquals(policy, sampledUnder))
+            {
+                _tracker.Observe(now, sample, policy, window);
+            }
+            return;
+        }
+        _onBreak = false;
+        _tracker.End(now, _windowEnd);
+    }
+
+    private void RefreshActivity(bool always = false)
+    {
+        if (_state is not null && (always || CurrentActivity() != Status.Activity))
+        {
+            SetStatus(Linked(Status.State) with { Problem = Status.Problem });
+        }
     }
 
     private TimeSpan Refused(ApiRefusedException refusal)
@@ -374,6 +562,8 @@ public sealed partial class AgentRuntime : IDisposable
     /// <summary>Remove the credential and all events from this computer.</summary>
     private void Forget()
     {
+        _tracker.Discard();
+        _onBreak = false;
         _queue?.Delete();
         _file.Delete();
         _api?.Dispose();
@@ -397,11 +587,14 @@ public sealed partial class AgentRuntime : IDisposable
         Save(_state with { LastBoot = boot });
     }
 
-    private void Record(EventKind kind, DateTimeOffset at, Guid? id = null)
+    private void Record(EventKind kind, DateTimeOffset at, Guid? id = null) =>
+        Record(new AgentEvent(id ?? Guid.NewGuid(), kind, at));
+
+    private void Record(Recorded item)
     {
         try
         {
-            var dropped = _queue!.Add(new AgentEvent(id ?? Guid.NewGuid(), kind, at));
+            var dropped = _queue!.Add(item);
             if (dropped > 0)
             {
                 LogQueueFull(dropped);
@@ -415,7 +608,7 @@ public sealed partial class AgentRuntime : IDisposable
         }
     }
 
-    private void Confirm(EventOutbox queue, IReadOnlyList<AgentEvent> sent)
+    private void Confirm(EventOutbox queue, IReadOnlyList<Recorded> sent)
     {
         try
         {
@@ -469,7 +662,13 @@ public sealed partial class AgentRuntime : IDisposable
     }
 
     private AgentStatus Linked(ConnectionState state) => new(
-        state, _state?.Notice, _state?.Server, Status.LastContact, _queue?.Count ?? 0);
+        state,
+        _state?.Notice,
+        _state?.Server,
+        Status.LastContact,
+        _queue?.Count ?? 0,
+        Policy: _state?.Policy,
+        Activity: CurrentActivity());
 
     private void SetStatus(AgentStatus status)
     {
@@ -500,6 +699,12 @@ public sealed partial class AgentRuntime : IDisposable
     [LoggerMessage(LogLevel.Information, "Last events not sent, they stay in the queue: {Problem}")]
     private partial void LogNotSent(string problem);
 
+    [LoggerMessage(LogLevel.Information, "Policy with notice {NoticeVersion} received, accepted: {Accepted}")]
+    private partial void LogPolicy(string noticeVersion, bool accepted);
+
+    [LoggerMessage(LogLevel.Information, "The employee accepted notice {NoticeVersion}")]
+    private partial void LogNoticeAccepted(string noticeVersion);
+
     [LoggerMessage(LogLevel.Information, "Device credential renewed")]
     private partial void LogRotated();
 
@@ -510,7 +715,7 @@ public sealed partial class AgentRuntime : IDisposable
     private partial void LogRefused(int status, string code);
 
     [LoggerMessage(LogLevel.Warning, "Server refused event {Kind} {Id}: {Code}")]
-    private partial void LogEventRefused(EventKind kind, Guid id, string code);
+    private partial void LogEventRefused(string kind, Guid id, string code);
 
     [LoggerMessage(LogLevel.Warning, "Queue is full, {Count} of the oldest events were dropped")]
     private partial void LogQueueFull(int count);

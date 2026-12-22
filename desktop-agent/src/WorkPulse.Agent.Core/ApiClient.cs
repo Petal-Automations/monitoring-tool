@@ -21,13 +21,25 @@ public interface IAgentApi : IDisposable
     Task<EnrollmentPreview> PreviewAsync(string token, CancellationToken cancel);
 
     Task<Enrollment> EnrollAsync(
-        string token, int acceptedNoticeVersion, ComputerInfo computer, CancellationToken cancel);
+        string token, string acceptedNoticeVersion, ComputerInfo computer, CancellationToken cancel);
 
     Task<HeartbeatReply> HeartbeatAsync(
         Guid deviceId, string credential, ComputerInfo computer, AgentHealth health, CancellationToken cancel);
 
     Task SendEventsAsync(
         Guid deviceId, string credential, IReadOnlyList<AgentEvent> events, CancellationToken cancel);
+
+    Task SendActivityAsync(
+        Guid deviceId,
+        string credential,
+        IReadOnlyList<ActivitySpan> activity,
+        IReadOnlyList<UsageSpan> usage,
+        CancellationToken cancel);
+
+    Task<DevicePolicy> PolicyAsync(Guid deviceId, string credential, CancellationToken cancel);
+
+    Task<DevicePolicy> AcceptNoticeAsync(
+        Guid deviceId, string credential, string noticeVersion, CancellationToken cancel);
 
     Task<string> RotateCredentialAsync(Guid deviceId, string credential, CancellationToken cancel);
 }
@@ -62,7 +74,7 @@ public sealed class ApiClient : IAgentApi
         PostAsync<EnrollmentPreview>("enroll/preview", null, new { token }, cancel);
 
     public Task<Enrollment> EnrollAsync(
-        string token, int acceptedNoticeVersion, ComputerInfo computer, CancellationToken cancel) =>
+        string token, string acceptedNoticeVersion, ComputerInfo computer, CancellationToken cancel) =>
         PostAsync<Enrollment>(
             "enroll",
             null,
@@ -90,17 +102,37 @@ public sealed class ApiClient : IAgentApi
         PostAsync<JsonElement>(
             $"{deviceId}/events", credential, new { SentAt = _clock.GetUtcNow(), events }, cancel);
 
+    public Task SendActivityAsync(
+        Guid deviceId,
+        string credential,
+        IReadOnlyList<ActivitySpan> activity,
+        IReadOnlyList<UsageSpan> usage,
+        CancellationToken cancel) =>
+        PostAsync<JsonElement>(
+            $"{deviceId}/activity", credential, new { SentAt = _clock.GetUtcNow(), activity, usage }, cancel);
+
+    public Task<DevicePolicy> PolicyAsync(Guid deviceId, string credential, CancellationToken cancel) =>
+        SendAsync<DevicePolicy>(HttpMethod.Get, $"{deviceId}/policy", credential, null, cancel);
+
+    public Task<DevicePolicy> AcceptNoticeAsync(
+        Guid deviceId, string credential, string noticeVersion, CancellationToken cancel) =>
+        PostAsync<DevicePolicy>($"{deviceId}/notice", credential, new { noticeVersion }, cancel);
+
     public async Task<string> RotateCredentialAsync(Guid deviceId, string credential, CancellationToken cancel) =>
         (await PostAsync<NewCredential>($"{deviceId}/credentials", credential, new { }, cancel)
             .ConfigureAwait(false)).Credential;
 
     public void Dispose() => _http.Dispose();
 
-    private async Task<T> PostAsync<T>(string path, string? credential, object body, CancellationToken cancel)
+    private Task<T> PostAsync<T>(string path, string? credential, object body, CancellationToken cancel) =>
+        SendAsync<T>(HttpMethod.Post, path, credential, body, cancel);
+
+    private async Task<T> SendAsync<T>(
+        HttpMethod method, string path, string? credential, object? body, CancellationToken cancel)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, path)
+        using var request = new HttpRequestMessage(method, path)
         {
-            Content = JsonContent.Create(body, options: Json.Options),
+            Content = body is null ? null : JsonContent.Create(body, options: Json.Options),
         };
         if (credential is not null)
         {

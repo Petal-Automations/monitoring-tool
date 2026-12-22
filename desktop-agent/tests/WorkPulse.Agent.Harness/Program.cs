@@ -2,7 +2,10 @@
 // server. It is a test tool: it keeps its secrets unprotected and must never be given to anyone.
 //
 // Usage: WorkPulse.Agent.Harness <folder> [link]
-// Prints one line for each change of state. Reads "quit" from standard input to stop.
+// Prints one line for each change of state. Reads commands from standard input:
+//   work <program file> [website]   what is in front, with someone at the keyboard
+//   idle                            nobody at the keyboard
+//   break, back, accept, quit
 using Microsoft.Extensions.Logging.Abstractions;
 using WorkPulse.Agent.Core;
 
@@ -10,10 +13,11 @@ using var runtime = new AgentRuntime(
     args[0],
     new Unprotected(),
     new ThisComputer(),
-    server => new ApiClient(server, "0.4.0", TimeProvider.System),
+    server => new ApiClient(server, "0.5.0", TimeProvider.System),
     TimeProvider.System,
     NullLogger<AgentRuntime>.Instance);
-runtime.StatusChanged += (_, _) => Console.WriteLine($"state: {runtime.Status.State} {runtime.Status.Problem}");
+runtime.StatusChanged += (_, _) => Console.WriteLine(
+    $"state: {runtime.Status.State} {runtime.Status.Activity} {runtime.Status.Problem}");
 runtime.Start();
 if (args.Length > 1)
 {
@@ -24,6 +28,7 @@ if (args.Length > 1)
     }
     await runtime.LinkAsync(link, await runtime.PreviewAsync(link, default), default);
 }
+var desk = new Desk();
 using var cancel = new CancellationTokenSource();
 var loop = Task.Run(async () =>
 {
@@ -31,20 +36,48 @@ var loop = Task.Run(async () =>
     while (!cancel.IsCancellationRequested)
     {
         await runtime.SyncAsync(default);
-        await Task.Delay(TimeSpan.FromSeconds(2), cancel.Token).ContinueWith(_ => { }, TaskScheduler.Default);
+        runtime.Observe(desk);
+        await Task.Delay(TimeSpan.FromSeconds(1), cancel.Token).ContinueWith(_ => { }, TaskScheduler.Default);
     }
 });
 while (await Console.In.ReadLineAsync() is { } line && line != "quit")
 {
+    var words = line.Split(' ');
+    switch (words[0])
+    {
+        case "work":
+            desk.Now = new ActivitySample(TimeSpan.Zero, false, words[1], null, words.ElementAtOrDefault(2));
+            break;
+        case "idle":
+            desk.Now = new ActivitySample(TimeSpan.FromHours(1));
+            break;
+        case "break" or "back":
+            Console.WriteLine($"{line}: {runtime.SetBreak(line == "break")}");
+            break;
+        case "accept":
+            await runtime.AcceptNoticeAsync(runtime.Status.Policy!, default);
+            break;
+        default:
+            Console.Error.WriteLine($"Unknown command: {line}");
+            return 1;
+    }
+    runtime.Observe(desk);
 }
 await cancel.CancelAsync();
 await loop;
 await runtime.StopAsync(EventKind.ComputerStopping, TimeSpan.FromSeconds(3));
 return 0;
 
+internal sealed class Desk : IActivitySource
+{
+    public ActivitySample Now { get; set; } = new(TimeSpan.FromHours(1));
+
+    public ActivitySample Read(bool programs, bool websites) => Now;
+}
+
 internal sealed class ThisComputer : IComputer
 {
-    public ComputerInfo Info { get; } = new("TEST-PC", "Windows 11 24H2", "0.4.0");
+    public ComputerInfo Info { get; } = new("TEST-PC", "Windows 11 24H2", "0.5.0");
 
     public DateTimeOffset BootTime { get; } = DateTimeOffset.UtcNow.AddMilliseconds(-Environment.TickCount64);
 }

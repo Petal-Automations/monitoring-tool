@@ -12,12 +12,30 @@ public sealed class WindowsTests
         "Lotus Support",
         "Ravi Kumar",
         "privacy@lotus.example",
-        1,
+        "v1",
         [
             "When this computer starts and shuts down, and when you sign out of Windows",
             "When the WorkPulse agent starts, stops and is connected",
             "The computer's name, its Windows version and the agent's version",
         ]);
+
+    private static readonly DevicePolicy Policy = new(
+        "v2",
+        [
+            .. Notice.DataCollected,
+            "Whether you use the computer, during your working hours. After 5 minutes without keyboard or mouse "
+                + "use, the time counts as idle. Keys and clicks themselves are never recorded",
+            "The breaks that you start and end in the agent. Nothing else is recorded during a break",
+            "Which program is in front, by its name. Window titles are never recorded",
+        ],
+        true,
+        true,
+        true,
+        false,
+        300,
+        [],
+        [],
+        []);
 
     [Fact]
     public void Data_protection_hides_and_restores()
@@ -60,6 +78,20 @@ public sealed class WindowsTests
         watcher.DestroyHandle();
     });
 
+    [Fact]
+    public void Knows_programs_and_idle_time() => OnUiThread(() =>
+    {
+        Assert.InRange(ForegroundWatcher.IdleTime(), TimeSpan.Zero, TimeSpan.FromDays(50));
+        using var form = new Form();
+        form.Show();
+        Assert.Equal(Environment.ProcessPath, ForegroundWatcher.ProgramOf(form.Handle), ignoreCase: true);
+        using var watcher = new ForegroundWatcher();
+        var notepad = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+        Assert.Equal("Notepad", watcher.NameOf(notepad));
+        var sample = watcher.Read(programs: false, websites: false);
+        Assert.Equal((null, null, null), (sample.Program, sample.ProgramName, sample.Website));
+    });
+
     /// <summary>Draws every window. CI keeps the pictures, so that a person can look at them.</summary>
     [Fact]
     public void Windows_can_be_drawn() => OnUiThread(() =>
@@ -72,8 +104,12 @@ public sealed class WindowsTests
             ["status-connected"] = new(ConnectionState.Connected, Notice, link, now),
             ["status-offline"] = new(
                 ConnectionState.Disconnected, Notice, link, now.AddHours(-1), 3, "The server cannot be reached."),
+            ["status-recording"] = Status(ActivityState.Recording),
+            ["status-break"] = Status(ActivityState.OnBreak),
+            ["status-outside-hours"] = Status(ActivityState.OutsideHours),
+            ["status-new-notice"] = Status(ActivityState.NoticeNotAccepted),
         };
-        using var status = new StatusForm("0.4.0");
+        using var status = new StatusForm("0.5.0");
         foreach (var (name, state) in states)
         {
             status.Display(state);
@@ -91,7 +127,17 @@ public sealed class WindowsTests
         Draw(form, "link-1");
         form.ShowNotice(Notice);
         Draw(form, "link-2");
+        using var notice = new NoticeForm(runtime, Notice, Policy);
+        Draw(notice, "notice");
     });
+
+    private static AgentStatus Status(ActivityState activity) => new(
+        ConnectionState.Connected,
+        Notice,
+        new Uri("https://app.workpulse.example"),
+        DateTimeOffset.UtcNow,
+        Policy: Policy with { Accepted = activity != ActivityState.NoticeNotAccepted },
+        Activity: activity);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);

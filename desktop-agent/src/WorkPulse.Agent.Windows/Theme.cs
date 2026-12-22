@@ -20,12 +20,21 @@ internal static class Theme
 
     public static (string Title, bool Good) Describe(AgentStatus status) => status.State switch
     {
+        ConnectionState.Connected or ConnectionState.Connecting or ConnectionState.Disconnected
+            when status.Activity == ActivityState.NoticeNotAccepted => ("Read what has changed", false),
+        ConnectionState.Connected or ConnectionState.Connecting
+            when status.Activity == ActivityState.OnBreak => ("You are on a break", true),
+        ConnectionState.Connected or ConnectionState.Connecting
+            when status.Activity == ActivityState.OutsideHours => ("Activity is not recorded now", true),
         ConnectionState.Connected => ("Recording is on", true),
         ConnectionState.Connecting => ("Recording is on, connecting", true),
         ConnectionState.Disconnected => ("Recording is on, not connected", false),
         ConnectionState.Rejected => ("This computer must be linked again", false),
         _ => ("Recording is off", status.Problem is null),
     };
+
+    public static string BreakAction(AgentStatus status) =>
+        status.Activity == ActivityState.OnBreak ? "End the break" : "Start a break";
 
     /// <summary>Text that wraps at the given width and grows downwards.</summary>
     public static Label Text(string text = "", Font? font = null, Color? color = null, int width = 400) => new()

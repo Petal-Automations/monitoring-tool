@@ -27,6 +27,11 @@ public sealed record AgentState(
 
     public int LostEvents { get; init; }
 
+    /// <summary>The last policy from the server. It also applies while there is no connection.</summary>
+    public DevicePolicy? Policy { get; init; }
+
+    public string? PolicyVersion { get; init; }
+
     // The generated ToString would print the credential, for example in a log.
     public override string ToString() => $"AgentState {{ DeviceId = {DeviceId} }}";
 }

@@ -1,0 +1,148 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Windows.Automation;
+
+namespace WorkPulse.Agent.Windows.Tests;
+
+/// <summary>Reads the address bar of the real browsers. The page comes from this test, not the internet.</summary>
+public sealed class BrowserTests : IDisposable
+{
+    private const string PageTitle = "Page of the shop";
+
+    private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+    private readonly string _profile = Directory.CreateTempSubdirectory("workpulse-browser-").FullName;
+
+    public BrowserTests()
+    {
+        _listener.Start();
+        _ = ServeAsync();
+    }
+
+    public static TheoryData<string, string> Browsers => new()
+    {
+        { @"Microsoft\Edge\Application\msedge.exe", "--inprivate" },
+        { @"Google\Chrome\Application\chrome.exe", "--incognito" },
+    };
+
+    public void Dispose()
+    {
+        _listener.Stop();
+        try
+        {
+            Directory.Delete(_profile, recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // The browser can take a moment to let go of its files. The folder is a temporary one.
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Browsers))]
+    public void Reads_the_domain_in_an_ordinary_window(string program, string _)
+    {
+        using var browser = Open(program);
+        var window = WaitForPage(browser);
+        var address = new BrowserAddress();
+        Assert.True(
+            Eventually(() => address.DomainIn(window, Path.GetFileName(program)) == "shop.example"),
+            Describe(window));
+        Assert.Null(address.DomainIn(window, "winword.exe"));
+        browser.Kill(entireProcessTree: true);
+    }
+
+    [Theory]
+    [MemberData(nameof(Browsers))]
+    public void Reads_nothing_in_a_private_window(string program, string privateOption)
+    {
+        using var browser = Open(program, privateOption);
+        var window = WaitForPage(browser);
+        var element = AutomationElement.FromHandle(window);
+        // The address bar is there and has the expected name, so only the check for privacy hides it.
+        Assert.True(Eventually(() => AddressBar(element) is not null), Describe(window));
+        Assert.Null(BrowserAddress.FindAddressBar(element));
+        Assert.Null(new BrowserAddress().DomainIn(window, Path.GetFileName(program)));
+        browser.Kill(entireProcessTree: true);
+    }
+
+    private static AutomationElement? AddressBar(AutomationElement window) => window.FindFirst(
+        TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, "Address and search bar"));
+
+    private static string Describe(nint window) => string.Join(
+        " | ",
+        AutomationElement.FromHandle(window)
+            .FindAll(TreeScope.Subtree, Condition.TrueCondition)
+            .Cast<AutomationElement>()
+            .Take(80)
+            .Select(item => $"{item.Current.ControlType.ProgrammaticName}: {item.Current.Name}"));
+
+    private static bool Eventually(Func<bool> condition)
+    {
+        for (var clock = Stopwatch.StartNew(); clock.Elapsed < TimeSpan.FromSeconds(30);)
+        {
+            if (condition())
+            {
+                return true;
+            }
+            Thread.Sleep(250);
+        }
+        return false;
+    }
+
+    private static nint WaitForPage(Process browser)
+    {
+        Assert.True(
+            Eventually(() =>
+            {
+                browser.Refresh();
+                return browser.MainWindowTitle.Contains(PageTitle, StringComparison.Ordinal);
+            }),
+            $"The page did not open. Exited: {browser.HasExited}");
+        return browser.MainWindowHandle;
+    }
+
+    private Process Open(string program, params string[] options)
+    {
+        var path = new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }
+            .Select(folder => Path.Combine(Environment.GetFolderPath(folder), program))
+            .FirstOrDefault(File.Exists);
+        Assert.True(path is not null, $"This test needs {program}.");
+        var port = ((IPEndPoint)_listener.LocalEndpoint).Port;
+        return Process.Start(path!, [
+            .. options,
+            $"--user-data-dir={_profile}",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--lang=en-US",
+            "--host-resolver-rules=MAP shop.example 127.0.0.1",
+            $"http://shop.example:{port}/cart?user=ravi",
+        ]);
+    }
+
+    private async Task ServeAsync()
+    {
+        var body = $"<!doctype html><title>{PageTitle}</title><p>Shop</p>";
+        var answer = Encoding.ASCII.GetBytes(
+            $"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n{body}");
+        while (true)
+        {
+            try
+            {
+                using var client = await _listener.AcceptTcpClientAsync();
+                var stream = client.GetStream();
+                _ = await stream.ReadAsync(new byte[8192]);
+                await stream.WriteAsync(answer);
+            }
+            catch (IOException)
+            {
+                // The browser closed a connection that it opened in advance.
+            }
+            catch (Exception exception) when (exception is SocketException or ObjectDisposedException)
+            {
+                return;
+            }
+        }
+    }
+}

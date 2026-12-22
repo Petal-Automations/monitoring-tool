@@ -12,6 +12,8 @@ internal sealed class StatusForm : Form
     private readonly Label _notice = Theme.Text();
     private readonly Label _contact = Theme.Text(color: Theme.Muted);
     private readonly Button _link = Theme.Button("Link this computer…", primary: true);
+    private readonly Button _break = Theme.Button("Start a break", primary: true);
+    private readonly Button _read = Theme.Button("Read and decide…", primary: true);
     private readonly Button _myPage = Theme.Button("Open my page");
     private AgentStatus _status = new(ConnectionState.NotLinked);
 
@@ -31,17 +33,23 @@ internal sealed class StatusForm : Form
         var buttons = new FlowLayoutPanel { AutoSize = true, Margin = Padding.Empty };
         var close = Theme.Button("Close");
         close.Click += (_, _) => Hide();
-        buttons.Controls.AddRange([_link, _myPage, close]);
+        buttons.Controls.AddRange([_link, _read, _break, _myPage, close]);
         CancelButton = close;
         column.Controls.AddRange(
             [_banner, _notice, _contact, Theme.Text($"Version {version}", color: Theme.Muted), buttons]);
 
         _link.Click += (_, _) => LinkRequested?.Invoke(this, EventArgs.Empty);
+        _break.Click += (_, _) => BreakRequested?.Invoke(this, EventArgs.Empty);
+        _read.Click += (_, _) => NoticeRequested?.Invoke(this, EventArgs.Empty);
         _myPage.Click += (_, _) => OpenMyPage();
         Display(_status);
     }
 
     public event EventHandler? LinkRequested;
+
+    public event EventHandler? BreakRequested;
+
+    public event EventHandler? NoticeRequested;
 
     public void Display(AgentStatus status)
     {
@@ -54,13 +62,16 @@ internal sealed class StatusForm : Form
         _detail.Text = Detail(status);
         _notice.Text = status.Notice is { } notice
             ? $"{notice.OrganizationName} records this about {notice.EmployeeName}:"
-                + Environment.NewLine + Environment.NewLine + Theme.Bullets(notice.DataCollected)
+                + Environment.NewLine + Environment.NewLine + Theme.Bullets(AcceptedLines(status, notice))
             : "Nothing is recorded until this computer is linked. Your administrator gives you a link for that.";
         _contact.Text = status.Notice?.PrivacyContactEmail is { } email
             ? $"Questions about monitoring: {email}"
             : "";
         _contact.Visible = _contact.Text.Length > 0;
         _link.Visible = status.State is ConnectionState.NotLinked or ConnectionState.Rejected;
+        _read.Visible = status.Activity == ActivityState.NoticeNotAccepted;
+        _break.Visible = status.Activity is ActivityState.Recording or ActivityState.OnBreak;
+        _break.Text = Theme.BreakAction(status);
         _myPage.Visible = status.Server is not null;
         ResumeLayout(performLayout: true);
     }
@@ -76,9 +87,26 @@ internal sealed class StatusForm : Form
         base.OnFormClosing(e);
     }
 
+    /// <summary>What is recorded now. A changed notice only counts after it was accepted.</summary>
+    private static IReadOnlyList<string> AcceptedLines(AgentStatus status, EnrollmentPreview notice) =>
+        status.Policy is { Accepted: true } policy ? policy.DataCollected : notice.DataCollected;
+
+    private static string? Explain(ActivityState activity) => activity switch
+    {
+        ActivityState.NoticeNotAccepted =>
+            "Your organization changed what is recorded. Your activity is not recorded until you accept that.",
+        ActivityState.OutsideHours => "These are not your working hours.",
+        ActivityState.OnBreak => "Only the length of your break is recorded.",
+        _ => null,
+    };
+
     private static string Detail(AgentStatus status)
     {
         var parts = new List<string>();
+        if (Explain(status.Activity) is { } explanation)
+        {
+            parts.Add(explanation);
+        }
         if (status.Problem is not null)
         {
             parts.Add(status.Problem);

@@ -13,6 +13,8 @@
   <ItemGroup>
     <ProjectReference Include="../WorkPulse.Agent.Core/WorkPulse.Agent.Core.csproj" />
     <InternalsVisibleTo Include="WorkPulse.Agent.Windows.Tests" />
+    <!-- UI Automation, the accessibility interface that shows the address bar of a browser. -->
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
     <EmbeddedResource Include="workpulse.ico" LogicalName="workpulse.ico" />
     <PackageReference Include="Serilog.Extensions.Logging" Version="10.0.*" />
     <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.*" />

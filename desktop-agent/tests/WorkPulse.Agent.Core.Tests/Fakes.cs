@@ -27,15 +27,50 @@ internal sealed class MemoryProtector : ISecretProtector
 
 internal sealed class FakeComputer(TimeProvider clock) : IComputer
 {
-    public ComputerInfo Info { get; } = new("DESK-7", "Windows 11 24H2", "0.4.0");
+    public ComputerInfo Info { get; } = new("DESK-7", "Windows 11 24H2", "0.5.0");
 
     public DateTimeOffset BootTime { get; set; } = clock.GetUtcNow().AddMinutes(-10);
+}
+
+internal static class Policies
+{
+    public static readonly DevicePolicy Nothing = new("v1", ["Starts"], true, false, false, false, 300, [], [], []);
+
+    /// <summary>Everything is recorded, from 04:00 to 13:00 UTC on the day of the tests.</summary>
+    public static readonly DevicePolicy Everything = new(
+        "v2",
+        ["Starts", "Activity"],
+        true,
+        true,
+        true,
+        true,
+        300,
+        ["keepass.exe"],
+        ["bank.example"],
+        [new RecordingWindow(Bench.Morning, Bench.Morning.AddHours(9))]);
+}
+
+/// <summary>A person at a computer. It fails when the agent looks at something it may not look at.</summary>
+internal sealed class FakeDesk : IActivitySource
+{
+    public ActivitySample Now { get; set; } = new(TimeSpan.Zero);
+
+    public int Looks { get; private set; }
+
+    public (bool Programs, bool Websites) Asked { get; private set; }
+
+    public ActivitySample Read(bool programs, bool websites)
+    {
+        Looks++;
+        Asked = (programs, websites);
+        return Now;
+    }
 }
 
 /// <summary>A server that keeps what it receives. <c>Fail</c> decides whether a call is refused.</summary>
 internal sealed class FakeServer : IAgentApi
 {
-    public static readonly EnrollmentPreview Notice = new("Lotus", "Ravi Kumar", null, 1, ["Starts"]);
+    public static readonly EnrollmentPreview Notice = new("Lotus", "Ravi Kumar", null, "v1", ["Starts"]);
 
     public Guid DeviceId { get; } = Guid.NewGuid();
 
@@ -49,6 +84,17 @@ internal sealed class FakeServer : IAgentApi
 
     public bool AskForRotation { get; set; }
 
+    public DevicePolicy Policy { get; set; } = Policies.Nothing;
+
+    /// <summary>The real server changes this together with the policy.</summary>
+    public string PolicyVersion { get; set; } = "p1";
+
+    public int PolicyRequests { get; private set; }
+
+    public List<ActivitySpan> Activity { get; } = [];
+
+    public List<UsageSpan> Usage { get; } = [];
+
     public Func<IReadOnlyList<AgentEvent>?, Exception?> Fail { get; set; } = _ => null;
 
     public IEnumerable<EventKind> Kinds => Events.Select(item => item.Kind);
@@ -56,14 +102,14 @@ internal sealed class FakeServer : IAgentApi
     public Task<EnrollmentPreview> PreviewAsync(string token, CancellationToken cancel) => Task.FromResult(Notice);
 
     public Task<Enrollment> EnrollAsync(
-        string token, int acceptedNoticeVersion, ComputerInfo computer, CancellationToken cancel) =>
+        string token, string acceptedNoticeVersion, ComputerInfo computer, CancellationToken cancel) =>
         Answer(new Enrollment(DeviceId, Credential, 60));
 
     public Task<HeartbeatReply> HeartbeatAsync(
         Guid deviceId, string credential, ComputerInfo computer, AgentHealth health, CancellationToken cancel)
     {
         Assert.Equal((DeviceId, Credential), (deviceId, credential));
-        var reply = Answer(new HeartbeatReply(60, AskForRotation));
+        var reply = Answer(new HeartbeatReply(60, AskForRotation, PolicyVersion));
         Heartbeats.Add(health);
         return reply;
     }
@@ -79,6 +125,40 @@ internal sealed class FakeServer : IAgentApi
         BatchSizes.Add(events.Count);
         Events.AddRange(events);
         return Task.CompletedTask;
+    }
+
+    public Task SendActivityAsync(
+        Guid deviceId,
+        string credential,
+        IReadOnlyList<ActivitySpan> activity,
+        IReadOnlyList<UsageSpan> usage,
+        CancellationToken cancel)
+    {
+        Assert.Equal((DeviceId, Credential), (deviceId, credential));
+        if (Fail(null) is { } exception)
+        {
+            throw exception;
+        }
+        BatchSizes.Add(activity.Count + usage.Count);
+        Activity.AddRange(activity);
+        Usage.AddRange(usage);
+        return Task.CompletedTask;
+    }
+
+    public Task<DevicePolicy> PolicyAsync(Guid deviceId, string credential, CancellationToken cancel)
+    {
+        PolicyRequests++;
+        return Answer(Policy);
+    }
+
+    public Task<DevicePolicy> AcceptNoticeAsync(
+        Guid deviceId, string credential, string noticeVersion, CancellationToken cancel)
+    {
+        if (noticeVersion != Policy.NoticeVersion)
+        {
+            throw new ApiRefusedException(409, "notice_changed", "The notice has changed.");
+        }
+        return Answer(Policy = Policy with { Accepted = true });
     }
 
     public Task<string> RotateCredentialAsync(Guid deviceId, string credential, CancellationToken cancel)
@@ -104,7 +184,11 @@ internal sealed class Bench : IDisposable
 
     public string Folder { get; } = Directory.CreateTempSubdirectory("workpulse-").FullName;
 
-    public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 22, 4, 0, 0, TimeSpan.Zero));
+    public static readonly DateTimeOffset Morning = new(2026, 12, 22, 4, 0, 0, TimeSpan.Zero);
+
+    public FakeTimeProvider Clock { get; } = new(Morning);
+
+    public FakeDesk Desk { get; } = new();
 
     public MemoryProtector Protector { get; set; } = new();
 
@@ -126,6 +210,16 @@ internal sealed class Bench : IDisposable
         await runtime.LinkAsync(Link, FakeServer.Notice, default);
         await runtime.SyncAsync(default);
         return runtime;
+    }
+
+    /// <summary>Let time pass while the agent observes, as its timer does.</summary>
+    public void Work(AgentRuntime runtime, double minutes)
+    {
+        for (var end = Clock.GetUtcNow().AddMinutes(minutes); Clock.GetUtcNow() < end;)
+        {
+            Clock.Advance(AgentRuntime.ObserveEvery);
+            runtime.Observe(Desk);
+        }
     }
 
     public void Dispose() => Directory.Delete(Folder, recursive: true);

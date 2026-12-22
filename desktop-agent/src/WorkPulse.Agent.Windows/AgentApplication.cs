@@ -19,7 +19,12 @@ internal sealed partial class AgentApplication : ApplicationContext
     private readonly RegisteredWaitHandle _showRequests;
     private readonly RegisteredWaitHandle _quitRequests;
     private readonly Task _running;
-    private ConnectionState? _shown;
+    private readonly ForegroundWatcher _watcher = new();
+    private readonly ToolStripMenuItem _break = new("Start a break") { Visible = false };
+    private readonly System.Windows.Forms.Timer _breakReminder = new() { Interval = 60_000 };
+    private DateTime _nextReminder;
+    private AgentStatus? _shown;
+    private NoticeForm? _noticeForm;
 
     public AgentApplication(
         AgentRuntime runtime, IComputer computer, WaitHandle showRequest, WaitHandle quitRequest, ILogger log, bool startedByWindows)
@@ -31,8 +36,15 @@ internal sealed partial class AgentApplication : ApplicationContext
         _status = new StatusForm(computer.Info.AgentVersion);
         _status.LinkRequested += (_, _) => ShowLinkForm();
 
+        _status.BreakRequested += (_, _) => ToggleBreak();
+        _status.NoticeRequested += (_, _) => ShowNotice();
+        _break.Click += (_, _) => ToggleBreak();
+        _breakReminder.Tick += (_, _) => RemindOfBreak();
+        _breakReminder.Start();
+
         var menu = new ContextMenuStrip();
         menu.Items.Add("Show status", null, (_, _) => ShowStatus());
+        menu.Items.Add(_break);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Quit", null, (_, _) => Quit());
         _icon = new NotifyIcon
@@ -57,7 +69,9 @@ internal sealed partial class AgentApplication : ApplicationContext
 
         _runtime.Start();
         Refresh();
-        _running = Task.Run(() => _runtime.RunAsync(_cancel.Token));
+        _running = Task.WhenAny(
+            Task.Run(() => _runtime.RunAsync(_cancel.Token)),
+            Task.Run(() => _runtime.ObserveAsync(_watcher, _cancel.Token))).Unwrap();
         _ = _running.ContinueWith(
             task => _uiThread.BeginInvoke(() => Crash(task.Exception!)),
             CancellationToken.None,
@@ -81,6 +95,8 @@ internal sealed partial class AgentApplication : ApplicationContext
     {
         if (disposing)
         {
+            _breakReminder.Dispose();
+            _watcher.Dispose();
             _session.DestroyHandle();
             _showRequests.Unregister(null);
             _quitRequests.Unregister(null);
@@ -103,11 +119,19 @@ internal sealed partial class AgentApplication : ApplicationContext
         var (title, _) = Theme.Describe(status);
         _icon.Text = $"WorkPulse: {title}";
         _status.Display(status);
-        if (_shown == ConnectionState.Connected && status.State == ConnectionState.NotLinked)
+        _break.Visible = status.Activity is ActivityState.Recording or ActivityState.OnBreak;
+        _break.Text = Theme.BreakAction(status);
+        if (_shown?.State == ConnectionState.Connected && status.State == ConnectionState.NotLinked)
         {
             _icon.ShowBalloonTip(5000, "WorkPulse", status.Problem ?? title, ToolTipIcon.Warning);
         }
-        _shown = status.State;
+        var before = _shown;
+        _shown = status;
+        if (status.Activity == ActivityState.NoticeNotAccepted
+            && (before?.Activity != status.Activity || before.Policy?.NoticeVersion != status.Policy?.NoticeVersion))
+        {
+            ShowNotice();
+        }
     }
 
     private void ShowStatus()
@@ -115,6 +139,37 @@ internal sealed partial class AgentApplication : ApplicationContext
         _status.Show();
         _status.WindowState = FormWindowState.Normal;
         _status.Activate();
+    }
+
+    private void ShowNotice()
+    {
+        if (_runtime.Status is not { Activity: ActivityState.NoticeNotAccepted, Notice: { } notice, Policy: { } policy })
+        {
+            return;
+        }
+        _noticeForm?.Close();
+        _noticeForm = new NoticeForm(_runtime, notice, policy);
+        _noticeForm.Show();
+        _noticeForm.Activate();
+    }
+
+    private void ToggleBreak()
+    {
+        _runtime.SetBreak(_runtime.Status.Activity != ActivityState.OnBreak);
+        _nextReminder = DateTime.UtcNow.AddMinutes(1);
+    }
+
+    /// <summary>People forget to end a break, and then their work does not count.</summary>
+    private void RemindOfBreak()
+    {
+        if (_runtime.Status.Activity == ActivityState.OnBreak
+            && DateTime.UtcNow >= _nextReminder
+            && ForegroundWatcher.IdleTime() < TimeSpan.FromMinutes(1))
+        {
+            _nextReminder = DateTime.UtcNow.AddMinutes(15);
+            _icon.ShowBalloonTip(
+                5000, "You are still on a break", "If you are back at work, end the break here.", ToolTipIcon.Info);
+        }
     }
 
     private void ShowLinkForm()

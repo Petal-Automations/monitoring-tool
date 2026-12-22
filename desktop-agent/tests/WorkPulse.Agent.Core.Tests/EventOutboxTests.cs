@@ -55,11 +55,26 @@ public sealed class EventOutboxTests : IDisposable
         Assert.Equal(outbox.Peek(100), new EventOutbox(_folder, _key).Peek(100));
     }
 
+    [Fact]
+    public void Keeps_every_kind_of_record()
+    {
+        var now = DateTimeOffset.UtcNow;
+        Recorded[] items =
+        [
+            NewEvent(),
+            new ActivitySpan(Guid.NewGuid(), ActivityKind.Idle, now, now.AddMinutes(5)),
+            new UsageSpan(Guid.NewGuid(), UsageKind.Website, "example.com", now, now.AddMinutes(5)),
+        ];
+        var outbox = new EventOutbox(_folder, _key);
+        Assert.All(items, item => Assert.Equal(0, outbox.Add(item)));
+        Assert.Equal(items, new EventOutbox(_folder, _key).Peek(10));
+    }
+
     private static AgentEvent NewEvent() => new(Guid.NewGuid(), EventKind.AgentStarted, DateTimeOffset.UtcNow);
 
-    private static AgentEvent[] Fill(EventOutbox outbox, int count)
+    private static Recorded[] Fill(EventOutbox outbox, int count)
     {
-        var events = Enumerable.Range(0, count).Select(_ => NewEvent()).ToArray();
+        var events = Enumerable.Range(0, count).Select(Recorded (_) => NewEvent()).ToArray();
         foreach (var item in events)
         {
             Assert.Equal(0, outbox.Add(item));
