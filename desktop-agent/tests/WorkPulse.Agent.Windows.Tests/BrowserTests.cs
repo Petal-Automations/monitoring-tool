@@ -210,26 +210,37 @@ public sealed class BrowserTests : IDisposable
 
     private async Task ServeAsync()
     {
-        var body = $"<!doctype html><title>{PageTitle}</title><p>Shop</p>";
-        var answer = Encoding.ASCII.GetBytes(
-            $"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n{body}");
         while (true)
         {
             try
             {
-                using var client = await _listener.AcceptTcpClientAsync();
-                var stream = client.GetStream();
-                _ = await stream.ReadAsync(new byte[8192]);
-                await stream.WriteAsync(answer);
-            }
-            catch (IOException)
-            {
-                // The browser closed a connection that it opened in advance.
+                // Browsers open spare connections that stay silent, so one must not hold up the next.
+                _ = AnswerAsync(await _listener.AcceptTcpClientAsync());
             }
             catch (Exception exception) when (exception is SocketException or ObjectDisposedException)
             {
                 return;
             }
+        }
+    }
+
+    private static async Task AnswerAsync(TcpClient connection)
+    {
+        var body = $"<!doctype html><title>{PageTitle}</title><p>Shop</p>";
+        var answer = Encoding.ASCII.GetBytes(
+            $"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n{body}");
+        using var client = connection;
+        try
+        {
+            var stream = client.GetStream();
+            if (await stream.ReadAsync(new byte[8192]) > 0)
+            {
+                await stream.WriteAsync(answer);
+            }
+        }
+        catch (IOException)
+        {
+            // The browser closed a connection that it opened in advance.
         }
     }
 }
