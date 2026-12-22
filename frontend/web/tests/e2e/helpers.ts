@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -41,8 +41,20 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 
+/**
+ * An address can register ten organizations an hour, and all tests together need more. The limit stays as
+ * it is, only its counter starts again. The backend tests check the limit itself.
+ */
+function forgetRegistrations() {
+  const script =
+    "for _, k in ipairs(redis.call('KEYS', 'rl:register-ip:*')) do redis.call('DEL', k) end";
+  const command = "compose exec -T redis redis-cli EVAL".split(" ");
+  execFileSync("docker", [...command, script, "0"], { cwd: "../..", stdio: "pipe" });
+}
+
 /** Registers through the API. The onboarding test covers the same steps in the browser. */
 export async function registerOwner(request: APIRequestContext, email: string, org: string) {
+  forgetRegistrations();
   const registered = await request.post("/api/v1/auth/register", {
     data: { full_name: "Asha Rao", email, password: PASSWORD, organization_name: org },
   });
