@@ -125,7 +125,7 @@ jobs:
           path: |
             desktop-agent/artifacts/installer/*.exe
             desktop-agent/screenshots/*.png
-      - uses: astral-sh/setup-uv@v8
+      - uses: astral-sh/setup-uv@v7
       - name: Use the agent as an employee does, with the real server
         timeout-minutes: 12
         working-directory: .

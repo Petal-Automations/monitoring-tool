@@ -45,8 +45,8 @@ New-Key 'stranger' | Out-Null
 $server = Start-Process python '-m', 'http.server', '8099', '--bind', '127.0.0.1', '--directory', $site -PassThru -WindowStyle Hidden
 try {
     New-Installer '0.90.2'
-    # A version that lacks a part of itself. The installer works, and the program does not.
-    Remove-Item "$root\artifacts\publish\WorkPulse.Agent.Core.dll"
+    # A version with a damaged part. The installer works, and the program does not.
+    Set-Content "$root\artifacts\publish\WorkPulse.Agent.Core.dll" 'damaged'
     & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp /DAppVersion=0.90.3 /DUpdates "$PSScriptRoot\workpulse.iss"
     if ($LASTEXITCODE) { throw 'The installer did not compile' }
     Copy-Item "$root\artifacts\installer\WorkPulseAgent-0.90.3.exe" $site
@@ -77,7 +77,7 @@ try {
 
     New-Offer '0.90.3'
     Assert (Invoke-UpdateTask 'does not work') 'a broken version is noticed'
-    Assert ((Get-Installed) -eq '0.90.2' -and (Test-Path "$env:ProgramFiles\WorkPulse\WorkPulse.Agent.Core.dll")) 'the version before it is back'
+    Assert ((Get-Installed) -eq '0.90.2' -and (Get-Item "$env:ProgramFiles\WorkPulse\WorkPulse.Agent.Core.dll").Length -gt 10000) 'the version before it is back'
     Get-Agent | Stop-Process -Force
     Assert (Invoke-UpdateTask 'did not work on this computer') 'the broken version is not tried again'
 
