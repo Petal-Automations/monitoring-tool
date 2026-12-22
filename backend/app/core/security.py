@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
+from cryptography.fernet import Fernet, InvalidToken, MultiFernet
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
@@ -80,6 +81,32 @@ def next_refresh_token(token: str) -> str:
     key = get_settings().jwt_secret.get_secret_value().encode()
     digest = hmac.new(key, b"refresh-successor|" + token.encode(), hashlib.sha256).digest()
     return base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
+
+
+def _cipher() -> MultiFernet:
+    s = get_settings()
+    # Only development runs without a key of its own. The settings refuse that when deployed.
+    keys = [s.encryption_key or s.jwt_secret, s.encryption_previous_key]
+    return MultiFernet(
+        [
+            Fernet(
+                base64.urlsafe_b64encode(hashlib.sha256(key.get_secret_value().encode()).digest())
+            )
+            for key in keys
+            if key
+        ]
+    )
+
+
+def encrypt(text: str) -> str:
+    return _cipher().encrypt(text.encode()).decode()
+
+
+def decrypt(stored: str) -> str:
+    try:
+        return _cipher().decrypt(stored.encode()).decode()
+    except InvalidToken as exc:
+        raise RuntimeError("the encryption key does not fit the stored data") from exc
 
 
 @dataclass(frozen=True)

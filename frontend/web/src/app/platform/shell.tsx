@@ -51,7 +51,7 @@ function Shell({ me, signOut, children }: Props) {
   const entry = useQuery({
     queryKey: ["platform", "/overview", undefined],
     queryFn: () => api<Schemas["Overview"]>("/admin/overview"),
-    enabled: me.is_platform_admin,
+    enabled: me.is_platform_admin && me.second_factor,
     retry: false,
   });
   const leave = () => signOut().catch((error: Error) => toast.error(error.message));
@@ -71,6 +71,19 @@ function Shell({ me, signOut, children }: Props) {
         <p className="mt-2 text-muted">This area asks for your password every 12 hours.</p>
         <Button className="mt-4" onClick={leave}>
           Sign out
+        </Button>
+      </Message>
+    );
+  }
+  if (!me.second_factor) {
+    return (
+      <Message title="Turn on the second step for sign-in">
+        <p className="mt-2 text-muted">
+          This area reaches every organization, so a password alone does not open it. You need an
+          authenticator app on your phone.
+        </p>
+        <Button asChild className="mt-4">
+          <Link href="/app/account">Go to your account</Link>
         </Button>
       </Message>
     );

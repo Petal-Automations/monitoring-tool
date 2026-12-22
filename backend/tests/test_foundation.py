@@ -69,6 +69,8 @@ def test_log_redaction() -> None:
         {"jwt_secret": "short"},
         {"s3_public_url": "http://files.example.com"},
         {"s3_secret_key": None},
+        {"encryption_key": None},
+        {"encryption_key": "short"},
     ],
 )
 def test_production_refuses_unsafe_settings(override: dict[str, Any]) -> None:
@@ -76,6 +78,7 @@ def test_production_refuses_unsafe_settings(override: dict[str, Any]) -> None:
         "environment": "production",
         "public_web_url": "https://app.example.com",
         "jwt_secret": "k" * 40,
+        "encryption_key": "e" * 40,
         "smtp_starttls": True,
         "s3_public_url": "https://files.example.com",
         "s3_access_key": "access",

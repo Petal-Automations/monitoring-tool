@@ -6,7 +6,7 @@ from fastapi import Depends, Request
 
 from app.admin.models import AdminAction, PlatformAdmin
 from app.audit import service as audit
-from app.auth.deps import DbSession, SignedIn
+from app.auth.deps import DbSession, SignedIn, require_second_factor
 from app.auth.models import User, UserSession
 from app.core.errors import ApiError, not_found
 from app.core.logging import get_logger
@@ -22,6 +22,7 @@ async def _staff(request: Request, db: DbSession, current: SignedIn) -> User:
         log.warning("platform_area_refused", user_id=str(current.user.id))
         # The same answer as for an address that does not exist.
         raise not_found("The page")
+    require_second_factor(current)
     session = await db.get_one(UserSession, current.session_id)
     if session.created_at < datetime.now(UTC) - FRESH:
         raise ApiError(

@@ -36,6 +36,7 @@
 - Notifications in the application and by email, which each person can choose, with retries for emails (Phase 11).
 - Reports and AI summaries for each day, week or month (Phase 11).
 - An email after a password change, and when a session was ended because an old key was used again (Phase 11).
+- A second step for sign-in with an authenticator app and recovery codes. The staff of the platform needs it (Phase 12).
 
 ### Changed
 - Days before an employee was added or hired no longer count as absent (Phase 8).

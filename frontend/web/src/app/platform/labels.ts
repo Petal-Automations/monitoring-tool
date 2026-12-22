@@ -22,6 +22,7 @@ export const SUBSCRIPTION_STATUS: Record<string, string> = {
 
 const ACTIONS: Record<string, string> = {
   staff_added: "Added someone to the staff",
+  second_factor_reset: "Turned off the second step of an account",
   staff_removed: "Removed someone from the staff",
   organization_suspended: "Suspended an organization",
   organization_restored: "Ended a suspension",

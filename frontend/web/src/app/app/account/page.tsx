@@ -13,6 +13,7 @@ import { api, type SessionInfo } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { newPassword } from "@/lib/password";
 import { useSession } from "@/lib/session";
+import { SecondFactor } from "./second-factor";
 
 const schema = z.object({
   current_password: z.string().min(1, "Enter your current password"),
@@ -73,6 +74,7 @@ export default function AccountPage() {
             )}
           </ApiForm>
         </Panel>
+        <SecondFactor />
         <section>
           <h2 className="mb-3 text-lg font-semibold">Where you are signed in</h2>
           {sessions.isError && <Notice tone="danger">{sessions.error.message}</Notice>}

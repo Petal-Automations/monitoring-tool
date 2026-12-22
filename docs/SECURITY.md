@@ -40,6 +40,9 @@ This describes what is built today. No external penetration test has been done.
 | Open connections as an attack | Limits per address and person, 10 seconds for the first message, messages of at most 16 KB, a separate Redis pool | Yes, except the message size |
 | Hidden changes to attendance | Measured spans cannot be changed; corrections need a reason and an audit entry | Yes |
 | Password guessing | Limits per address, per account, and per account and address; Argon2id | Yes |
+| A stolen password | An optional second step with an app (RFC 6238) or single-use recovery codes. Each code works once, and 10 wrong ones an hour stop further tries. Turning it on ends the sessions opened without it. Turning it off needs the password and a code | Yes |
+| A stolen password of the platform's staff | The second step is required for the platform area and for support access | Yes |
+| A stolen database reveals the keys of the apps | They are encrypted with `WP_ENCRYPTION_KEY`, which is not in the database. Recovery codes are stored as digests | Yes |
 | Finding out who has an account | Same answer and similar timing for known and unknown addresses | Answers only |
 | Stolen access token | 10-minute life, held in memory, dies with its session | Yes |
 | Stolen refresh token | HttpOnly cookie, rotation, reuse ends the session | Yes |
@@ -65,7 +68,9 @@ session until either side refreshes later, and that reuse ends it.
   something happened in the organization.
 - The wording of AI texts is not checked, only numbers and people. The page says so and shows the facts.
 - A nickname or a misspelled name in a question goes to the AI provider as it was typed.
-- Accounts of the platform's staff have no second factor yet. Phase 12 adds it.
+- A code from an app can be entered on a false page that passes it on at once. Only passkeys prevent that, and they are not built.
+- An organization cannot require the second step from its members yet.
+- The answer to a correct password shows whether an account uses the second step.
 - The staff can find every account by name and email address, because it has to help people who cannot sign in.
 - An address in the audit log, such as `/employees`, says what support opened, and not each name on the page.
 - Whoever has the password of the database owner can add staff. That is written to the history, which this account could change.
@@ -83,11 +88,14 @@ session until either side refreshes later, and that reuse ends it.
 
 ## Not built yet
 
-Multi-factor authentication, signing and automatic updates of the agent, encryption at rest (a deployment setting) and secret management for Kubernetes.
+Signing and automatic updates of the agent, encryption at rest (a deployment setting) and secret management for Kubernetes.
 
 ## Operations
 
 - Create secrets with `scripts/setup-env` or a secret manager. Never commit `.env`.
 - Rotate `WP_JWT_SECRET` by moving the old value to `WP_JWT_PREVIOUS_SECRET` and clearing it after
   the access-token lifetime. A refresh token repeated across the change ends that session.
+- Rotate `WP_ENCRYPTION_KEY` by moving the old value to `WP_ENCRYPTION_PREVIOUS_KEY`. Keep both, because existing
+  entries are not encrypted again. Without the right key, nobody can use their app to sign in, so store a copy away from the
+  server.
 - Set `FORWARDED_ALLOW_IPS` to the ingress addresses. Use `*` only if nothing else can reach the API.

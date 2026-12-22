@@ -72,6 +72,28 @@ def send_account_email(self: Any, kind: AccountEmail, address: str) -> str:
                 "just now, and your other devices were signed out.\n\nIf this was not you, choose "
                 f"a new password at once: {base}/forgot-password"
             )
+        elif kind == "second_factor_on":
+            subject = "Sign-in now needs a second step"
+            text = (
+                f"Hello {user.full_name},\n\nFrom now on, signing in to WorkPulse AI needs your "
+                "password and a code from your app. Your other devices were signed out. Keep your "
+                "recovery codes in a safe place.\n\nIf this was not you, contact your "
+                "administrator at once."
+            )
+        elif kind == "second_factor_off":
+            subject = "The second step of signing in was turned off"
+            text = (
+                f"Hello {user.full_name},\n\nYour password alone signs in to WorkPulse AI "
+                "again.\n\n"
+                f"If this was not you, choose a new password at once: {base}/forgot-password"
+            )
+        elif kind == "recovery_code_used":
+            subject = "A recovery code was used"
+            text = (
+                f"Hello {user.full_name},\n\nSomeone used one of your recovery codes and your "
+                "password for WorkPulse AI just now. Each code works once.\n\n"
+                f"If this was not you, choose a new password at once: {base}/forgot-password"
+            )
         elif kind == "session_reused":
             subject = "We ended a session of your account"
             text = (

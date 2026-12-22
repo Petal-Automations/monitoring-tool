@@ -8,6 +8,7 @@ PostgreSQL 17. Primary keys are UUIDs and all timestamps are stored in UTC with 
 |---|---|---|
 | `users` | Accounts, shared by all organizations | No, not tenant data |
 | `user_sessions`, `refresh_tokens` | Signed-in sessions and their rotation chain | No, per user |
+| `second_factors`, `recovery_codes` | Encrypted key of an authenticator app, and digests of recovery codes | No, per user |
 | `user_tokens` | Single-use email verification and reset tokens | No, per user |
 | `organizations`, `organization_settings` | Tenants and their settings | Yes |
 | `roles` | Permission sets, built-in and custom | Yes |

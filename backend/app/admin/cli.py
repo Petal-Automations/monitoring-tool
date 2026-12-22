@@ -6,18 +6,18 @@ docker compose run --rm migrate python -m app.admin.cli add someone@example.com
 import argparse
 import sys
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import Connection, create_engine, text
 
 from app.core.config import get_settings
 
 
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="app.admin.cli", description=__doc__)
-    parser.add_argument("command", choices=["add", "remove", "list"])
+    parser.add_argument("command", choices=["add", "remove", "list", "reset-second-factor"])
     parser.add_argument("email", nargs="?")
     given = parser.parse_args(arguments)
     if (given.command == "list") != (given.email is None):
-        parser.error("add and remove need an email address, and list needs none")
+        parser.error("list needs no email address, and every other command needs one")
     url = get_settings().migration_database_url
     if url is None:
         print("Set WP_MIGRATION_DATABASE_URL, for the owner of the database.", file=sys.stderr)
@@ -43,6 +43,9 @@ def main(arguments: list[str] | None = None) -> int:
         if user_id is None:
             print("There is no active account with this verified email address.", file=sys.stderr)
             return 1
+        if given.command == "reset-second-factor":
+            _reset_second_factor(conn, str(user_id))
+            return 0
         change = (
             "INSERT INTO platform_admins (user_id) VALUES (:id) ON CONFLICT DO NOTHING"
             if given.command == "add"
@@ -62,6 +65,32 @@ def main(arguments: list[str] | None = None) -> int:
             )
         print("Done." if changed else "Nothing to change.")
     return 0
+
+
+def _reset_second_factor(conn: Connection, user_id: str) -> None:
+    """For a person who lost both the app and the recovery codes. Check first who is asking."""
+    found = conn.execute(
+        text("DELETE FROM second_factors WHERE user_id = :id"), {"id": user_id}
+    ).rowcount
+    if not found:
+        print("Nothing to change.")
+        return
+    conn.execute(text("DELETE FROM recovery_codes WHERE user_id = :id"), {"id": user_id})
+    conn.execute(
+        text(
+            "UPDATE user_sessions SET revoked_at = now(), revoked_reason = 'second_factor_reset' "
+            "WHERE user_id = :id AND revoked_at IS NULL"
+        ),
+        {"id": user_id},
+    )
+    conn.execute(
+        text(
+            "INSERT INTO admin_actions (id, action, target_type, target_id, details) "
+            "VALUES (gen_random_uuid(), 'second_factor_reset', 'user', :id, '{}')"
+        ),
+        {"id": user_id},
+    )
+    print("Done. The password alone signs in now, so the person should turn it on again at once.")
 
 
 if __name__ == "__main__":

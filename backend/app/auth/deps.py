@@ -34,6 +34,7 @@ _bearer = HTTPBearer(auto_error=False, description="Access token from /auth/logi
 class CurrentUser:
     user: User
     session_id: uuid.UUID
+    second_factor: bool
 
 
 async def get_current_user(
@@ -48,24 +49,35 @@ async def authenticate(db: AsyncSession, token: str | None) -> CurrentUser:
     if claims is None:
         raise unauthorized()
     # The session is checked on every request, so revocation does not wait for token expiry.
-    user = await db.scalar(
-        select(User)
-        .join(UserSession, UserSession.user_id == User.id)
-        .where(
-            User.id == claims.user_id,
-            User.disabled_at.is_(None),
-            UserSession.id == claims.session_id,
-            UserSession.revoked_at.is_(None),
-            UserSession.expires_at > datetime.now(UTC),
+    row = (
+        await db.execute(
+            select(User, UserSession.second_factor_at)
+            .join(UserSession, UserSession.user_id == User.id)
+            .where(
+                User.id == claims.user_id,
+                User.disabled_at.is_(None),
+                UserSession.id == claims.session_id,
+                UserSession.revoked_at.is_(None),
+                UserSession.expires_at > datetime.now(UTC),
+            )
         )
-    )
-    if user is None:
+    ).one_or_none()
+    if row is None:
         raise unauthorized("Your session has ended. Sign in again.")
+    user, second_factor_at = row
     await set_rls_context(db, user_id=user.id)
-    return CurrentUser(user, claims.session_id)
+    return CurrentUser(user, claims.session_id, second_factor_at is not None)
 
 
 SignedIn = Annotated[CurrentUser, Depends(get_current_user)]
+
+
+def require_second_factor(current: CurrentUser) -> None:
+    """Staff of the platform can reach every organization, so a password alone is not enough."""
+    if not current.second_factor:
+        raise ApiError(
+            403, "second_factor_required", "Turn on the second step for sign-in in your account."
+        )
 
 
 @dataclass(frozen=True)
@@ -142,9 +154,10 @@ def support_role(access: SupportAccess) -> Role:
 
 
 async def _member_or_support(
-    request: Request, db: AsyncSession, user: User, org_id: uuid.UUID
+    request: Request, db: AsyncSession, current: CurrentUser, org_id: uuid.UUID
 ) -> TenantContext:
     """A member, or staff of the platform while the organization lets them look."""
+    user = current.user
     try:
         return await resolve_tenant(db, user, org_id)
     except ApiError as refused:
@@ -155,6 +168,7 @@ async def _member_or_support(
         )
         if access is None:
             raise
+    require_second_factor(current)
     if request.method != "GET":
         raise forbidden("Support can only look.")
     await set_rls_context(db, org_id=org_id)
@@ -180,13 +194,13 @@ async def _tenant_from_header(
     current: SignedIn,
     organization_id: Annotated[uuid.UUID, Header(alias="X-Organization-ID")],
 ) -> TenantContext:
-    return await _member_or_support(request, db, current.user, organization_id)
+    return await _member_or_support(request, db, current, organization_id)
 
 
 async def _tenant_from_path(
     request: Request, db: DbSession, current: SignedIn, organization_id: uuid.UUID
 ) -> TenantContext:
-    return await _member_or_support(request, db, current.user, organization_id)
+    return await _member_or_support(request, db, current, organization_id)
 
 
 def _require(

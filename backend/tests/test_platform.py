@@ -39,10 +39,15 @@ def price_list(owner_engine: Engine) -> Iterator[None]:
 
 
 @pytest.fixture
-def staff(make_account: MakeAccount, monkeypatch: pytest.MonkeyPatch) -> Account:
+def staff(
+    make_account: MakeAccount, owner_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> Account:
     account = make_account(org="Platform")
     monkeypatch.setattr(get_settings(), "migration_database_url", _Url())
     assert cli.main(["add", account.email]) == 0
+    # As if a code had been checked. The real way is in test_second_factor.py.
+    with owner_engine.begin() as conn:
+        conn.execute(text("UPDATE user_sessions SET second_factor_at = now()"))
     return account
 
 

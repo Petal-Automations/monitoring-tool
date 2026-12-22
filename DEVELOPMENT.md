@@ -95,6 +95,7 @@ CORS or SMTP without TLS.
 | `WP_REDIS_URL` | all | Rate limits and job queue |
 | `WP_PUBLIC_WEB_URL` | all | Origin of the web application |
 | `WP_JWT_SECRET` | all | Signs access tokens, at least 32 characters |
+| `WP_ENCRYPTION_KEY`, `WP_ENCRYPTION_PREVIOUS_KEY` | API | Encrypts the keys of authenticator apps. Required when deployed. Without it, development uses `WP_JWT_SECRET` |
 | `WP_SMTP_*`, `WP_EMAIL_FROM` | worker | Outgoing email |
 | `WP_AI_*` | API, AI worker | Optional AI provider, see [AI](docs/AI.md) |
 | `WP_BILLING_*`, `WP_TRIAL_DAYS` | API, worker | Optional payment provider, see [BILLING](docs/BILLING.md) |

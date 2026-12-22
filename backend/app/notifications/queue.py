@@ -13,7 +13,14 @@ from app.worker.celery_app import celery_app
 log = get_logger(__name__)
 
 AccountEmail = Literal[
-    "verify_email", "already_registered", "reset_password", "password_changed", "session_reused"
+    "verify_email",
+    "already_registered",
+    "reset_password",
+    "password_changed",
+    "session_reused",
+    "second_factor_on",
+    "second_factor_off",
+    "recovery_code_used",
 ]
 ACCOUNT_EMAIL_TASK = "notifications.account_email"
 INVITATION_TASK = "notifications.invitation"

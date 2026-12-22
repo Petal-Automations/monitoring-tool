@@ -15,7 +15,7 @@ technology stack is used as written, with the deviations listed in
 |---|---|
 | 0. Inspection and planning | Done |
 | 1. Foundation | Done |
-| 2. Sign-in and multi-tenancy | Done, except MFA |
+| 2. Sign-in and multi-tenancy | Done |
 | 3. Organization and employee management | Done, except items listed below |
 | 4. Windows agent foundation | Done, except signing and automatic updates |
 | 5. Attendance and activity | Done, except items listed below |
@@ -110,11 +110,12 @@ technology stack is used as written, with the deviations listed in
 | Signed installer and automatic updates | `NOT_STARTED`, need a certificate |
 | Public website: landing page, pricing | `VERIFIED` |
 | Public website: features, security, contact | `NOT_STARTED` |
-| Multi-factor authentication | `NOT_STARTED`, planned for Phase 12, first for the staff of the platform |
+| Second step for sign-in, required for the staff of the platform | `VERIFIED` |
+| An organization requires the second step from its members | `NOT_STARTED` |
 
-## Phase 12: next
+## Phase 12: in progress
 
-1. Multi-factor authentication, required for the staff of the platform.
+1. Done: a second step for sign-in, required for the staff of the platform.
 2. Security tests: the OWASP list against the running system, and scans of code, dependencies and images.
 3. A load test with realistic numbers of computers, and time partitions for activity data if it shows a need.
 4. Failure tests: database, Redis, storage and network lost while computers send data.

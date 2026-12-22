@@ -23,6 +23,7 @@ also shows it at `/api/docs`; staging and production do not.
 | `POST /auth/register`, `/auth/verify-email`, `/auth/resend-verification` | Public |
 | `POST /auth/login`, `/auth/refresh`, `/auth/forgot-password`, `/auth/reset-password` | Public |
 | `POST /auth/logout`, `/auth/change-password`, `GET /auth/me` | Signed in |
+| `GET /auth/second-factor`, `POST /auth/second-factor/setup`, `/confirm`, `/recovery-codes`, `/turn-off` | Signed in. `/auth/login` answers 401 `second_factor_needed` until the body has a `code` |
 | `GET /auth/sessions`, `DELETE /auth/sessions/{id}` | Signed in |
 | `GET, POST /organizations` | Signed in |
 | `GET /organizations/{id}`, `GET /organizations/{id}/settings` | `organization.read` |

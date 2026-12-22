@@ -11,7 +11,7 @@ from sqlalchemy.orm import joinedload
 
 from app.admin.models import PlatformAdmin
 from app.audit import service as audit
-from app.auth import service
+from app.auth import second_factor, service
 from app.auth.deps import DbSession, SignedIn, open_support, support_role
 from app.auth.models import TokenPurpose, User, UserSession
 from app.auth.schemas import (
@@ -170,8 +170,15 @@ async def login(body: LoginIn, request: Request, db: DbSession) -> JSONResponse:
 
     if needs_rehash(user.password_hash):
         user.password_hash = await hash_password(body.password)
+    needs_code = await second_factor.is_on(db, user.id)
+    if needs_code:
+        if body.code is None:
+            raise ApiError(401, "second_factor_needed", "Enter the code from your app.")
+        await second_factor.check(db, request, user, body.code)
     user.last_login_at = datetime.now(UTC)
-    issued = await service.start_session(db, user, ip, request.headers.get("user-agent"))
+    issued = await service.start_session(
+        db, user, ip, request.headers.get("user-agent"), second_factor=needs_code
+    )
     audit.record(
         db,
         request,
@@ -300,7 +307,11 @@ async def me(db: DbSession, current: SignedIn) -> MeOut:
     ]
     staff = await db.get(PlatformAdmin, current.user.id) is not None
     mine = {m.organization_id for m in memberships}
-    for access in (await db.scalars(open_support(current.user.id))).all() if staff else []:
+    for access in (
+        (await db.scalars(open_support(current.user.id))).all()
+        if staff and current.second_factor
+        else []
+    ):
         if access.organization_id in mine:
             continue
         mine.add(access.organization_id)
@@ -322,6 +333,7 @@ async def me(db: DbSession, current: SignedIn) -> MeOut:
     return MeOut(
         user=UserOut.model_validate(current.user),
         is_platform_admin=staff,
+        second_factor=current.second_factor,
         memberships=memberships,
     )
 
