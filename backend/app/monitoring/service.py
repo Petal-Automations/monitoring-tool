@@ -62,15 +62,16 @@ def describe(policy: MonitoringPolicy) -> list[str]:
     when = "during your working hours" if policy.only_scheduled_hours else "while the agent runs"
     lines += [
         f"Whether you use the computer, {when}. After {minutes} minutes without keyboard or mouse "
-        "use, the time counts as idle. Keys and clicks themselves are never recorded",
+        "use, or while it is locked, the time counts as idle. Keys and clicks themselves are never "
+        "recorded",
         "The breaks that you start and end in the agent. Nothing else is recorded during a break",
     ]
     if policy.record_applications:
         lines.append("Which program is in front, by its name. Window titles are never recorded")
     if policy.record_websites:
         lines.append(
-            "Which website is in front, by its domain, such as example.com. Pages, searches and "
-            "private browsing windows are never recorded"
+            "Which website is in front in Edge or Chrome, by its domain, such as example.com. "
+            "Pages, searches and private browsing windows are never recorded"
         )
     return lines
 

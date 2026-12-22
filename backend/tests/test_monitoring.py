@@ -81,10 +81,14 @@ def test_nothing_is_recorded_until_it_is_turned_on_and_accepted(
     assert (after["record_activity"], after["accepted"]) == (True, False)
     assert any("domain" in line for line in after["data_collected"])
     assert send(agent, spans, usage).json() == {"stored": 0, "ignored": 2}
+    agent.beat()
+    computer = org.owner.call("GET", "/devices").json()["items"][0]
+    assert computer["issues"] == ["notice_waiting"]
 
     stale = agent.call("notice", {"notice_version": before["notice_version"]})
     assert stale.status_code == 409
     accept(agent)
+    assert org.owner.call("GET", "/devices").json()["items"][0]["issues"] == []
     assert send(agent, spans, usage).json() == {"stored": 2, "ignored": 0}
     assert send(agent, spans, usage).json() == {"stored": 0, "ignored": 2}
     log = org.owner.call("GET", "/audit-logs?page_size=100").json()["items"]
@@ -279,13 +283,13 @@ def test_parallel_uploads_from_two_computers(
     allow_everything(org.owner)
     person = org.employee("Ravi Kumar")
     agents = [link(new_client, org.owner, person) for _ in range(2)]
-    starts = [yesterday("10:00") + timedelta(minutes=10 * i) for i in range(12)]
+    starts = [yesterday("10:00") + timedelta(minutes=2 * i) for i in range(60)]
 
     def upload(i: int) -> int:
-        return int(send(agents[i % 2], [span("active", starts[i], 10)]).status_code)
+        return int(send(agents[i % 2], [span("active", starts[i], 2)]).status_code)
 
     with ThreadPoolExecutor(6) as pool:
-        assert set(pool.map(upload, range(12))) == {200}
+        assert set(pool.map(upload, range(60))) == {200}
     entry = org.owner.call("GET", f"/attendance?day={day(-1)}").json()["items"][0]
     assert entry["active_seconds"] == 7200
 

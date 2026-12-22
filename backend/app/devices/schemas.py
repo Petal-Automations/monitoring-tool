@@ -13,7 +13,7 @@ Count = Annotated[int, Field(ge=0, le=2_000_000_000)]
 # A code and never free text, so that an agent cannot leak file names or window titles here.
 ErrorCode = Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,40}$")]
 
-Issue = Literal["clock_wrong", "events_waiting", "events_lost", "agent_error"]
+Issue = Literal["clock_wrong", "events_waiting", "events_lost", "agent_error", "notice_waiting"]
 
 
 class Strict(BaseModel):

@@ -152,6 +152,8 @@ async def heartbeat(body: HeartbeatIn, db: DbSession, current: CurrentDevice) ->
     for field in ("os_version", "agent_version", "pending_events", "lost_events", "last_error"):
         setattr(device, field, getattr(body, field))
     employee = await db.get_one(Employee, device.employee_id)
+    lines = monitoring.describe(await monitoring.policy_for(db, employee))
+    device.notice_waiting = device.notice_version != monitoring.notice_version(lines)
     return HeartbeatOut(
         server_time=now,
         heartbeat_seconds=int(service.HEARTBEAT.total_seconds()),

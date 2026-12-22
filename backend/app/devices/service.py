@@ -166,6 +166,7 @@ def issues_of(device: Device) -> list[Issue]:
         ("events_waiting", device.pending_events > WAITING_EVENTS_LIMIT),
         ("events_lost", device.lost_events > 0),
         ("agent_error", device.last_error is not None),
+        ("notice_waiting", device.notice_waiting),
     ]
     return [issue for issue, present in found if present and device.revoked_at is None]
 

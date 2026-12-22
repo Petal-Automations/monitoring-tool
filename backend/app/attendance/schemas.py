@@ -17,6 +17,8 @@ class AttendanceDay(BaseModel):
     employee_id: uuid.UUID
     employee_name: str
     day: date
+    # The employee's time zone, in which the times are meant to be shown.
+    timezone: str
     status: Status
     holiday: str | None
     first_in: datetime | None

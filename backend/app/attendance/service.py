@@ -39,8 +39,11 @@ async def recalculate(db: AsyncSession, employee: Employee, moments: Iterable[da
 
     The caller holds the lock of one device. Two devices of the same person can arrive together, so
     the employee's row is locked as well, and the later one sees the spans of the earlier one.
+    A full lock would deadlock, because both already hold a key share lock from storing their spans.
     """
-    await db.execute(select(Employee.id).where(Employee.id == employee.id).with_for_update())
+    await db.execute(
+        select(Employee.id).where(Employee.id == employee.id).with_for_update(key_share=True)
+    )
     plan = await work_plan(db, employee, max(moments := list(moments)))
     zone, hours = ZoneInfo(plan.timezone), monitoring.hours_of(plan.schedule)
     days = {working_day(moment, hours, zone) for moment in moments}
@@ -163,6 +166,7 @@ async def attendance_days(
                     day,
                     records.get((person.id, day)),
                     adjustments.get((person.id, day)),
+                    zone=zone,
                     holiday=holiday,
                     on_leave=on_leave,
                     shift=shift,
@@ -183,6 +187,7 @@ def _one_day(
     record: AttendanceRecord | None,
     adjustment: AttendanceAdjustment | None,
     *,
+    zone: ZoneInfo,
     holiday: str | None,
     on_leave: bool,
     shift: tuple[datetime, datetime] | None,
@@ -212,6 +217,7 @@ def _one_day(
         employee_id=person.id,
         employee_name=person.full_name,
         day=day,
+        timezone=zone.key,
         status=status,
         holiday=holiday,
         first_in=times.first_in if times else None,

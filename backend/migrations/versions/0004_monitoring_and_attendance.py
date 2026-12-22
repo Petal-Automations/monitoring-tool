@@ -383,6 +383,11 @@ def upgrade() -> None:
         postgresql_using="notice_version::text",
     )
     op.alter_column("devices", "accepted_kinds", server_default=None)
+    op.add_column(
+        "devices",
+        sa.Column("notice_waiting", sa.Boolean(), nullable=False, server_default=sa.false()),
+    )
+    op.alter_column("devices", "notice_waiting", server_default=None)
 
     app_role = get_settings().db_app_role
     for table, privileges in TABLES.items():
@@ -419,6 +424,7 @@ def downgrade() -> None:
         existing_nullable=False,
         postgresql_using="1",
     )
+    op.drop_column("devices", "notice_waiting")
     op.drop_column("devices", "accepted_kinds")
     op.drop_index(op.f("ix_usage_spans_organization_id"), table_name="usage_spans")
     op.drop_index(op.f("ix_usage_spans_employee_id_started_at"), table_name="usage_spans")

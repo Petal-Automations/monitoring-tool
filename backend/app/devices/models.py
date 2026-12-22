@@ -70,6 +70,8 @@ class Device(_TenantRow, IdMixin, Base):
     # Which description of the collected data the employee accepted when linking the computer.
     notice_version: Mapped[str] = mapped_column(String(40))
     accepted_kinds: Mapped[list[str]] = mapped_column(ARRAY(String(20)), default=list)
+    # The current policy has a notice that the user has not accepted yet. As of the last heartbeat.
+    notice_waiting: Mapped[bool] = mapped_column(default=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # The latest heartbeat. Only changes between online and offline are kept as history.

@@ -269,6 +269,7 @@ async def accept_notice(
     if device.notice_version != body.notice_version:
         device.notice_version = body.notice_version
         device.accepted_kinds = service.recorded_kinds(policy)
+        device.notice_waiting = False
         audit.record(
             db,
             request,
