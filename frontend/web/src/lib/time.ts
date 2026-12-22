@@ -20,6 +20,14 @@ export function formatDuration(seconds: number) {
   return `${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ""}`;
 }
 
+/** How long something lasts, such as "under a minute" or "2 days". */
+export function formatElapsed(from: string, to: string) {
+  const seconds = Math.max(0, (Date.parse(to) - Date.parse(from)) / 1000);
+  if (seconds < 60) return "under a minute";
+  const days = Math.floor(seconds / 86_400);
+  return days > 0 ? `${days} ${days === 1 ? "day" : "days"}` : formatDuration(seconds);
+}
+
 /** Local date and time in a time zone, in the form of a datetime-local field. */
 export function toLocal(iso: string, timeZone: string) {
   const parts = Object.fromEntries(

@@ -6649,6 +6649,244 @@
     }
    }
   },
+  "/api/v1/employee/live": {
+   "get": {
+    "tags": [
+     "employee portal"
+    ],
+    "summary": "My Live State",
+    "description": "Exactly what a manager sees at this moment.",
+    "operationId": "my_live_state_api_v1_employee_live_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "X-Organization-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LivePerson"
+        }
+       }
+      }
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Content"
+     },
+     "429": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Too Many Requests"
+     }
+    }
+   }
+  },
+  "/api/v1/employee/export": {
+   "get": {
+    "tags": [
+     "employee portal"
+    ],
+    "summary": "Export My Data",
+    "description": "Everything that was recorded about the caller in this time, except the images themselves.",
+    "operationId": "export_my_data_api_v1_employee_export_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "first_day",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "First Day"
+      }
+     },
+     {
+      "name": "last_day",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Last Day"
+      }
+     },
+     {
+      "name": "X-Organization-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OwnDataExport"
+        }
+       }
+      }
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Content"
+     },
+     "429": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Too Many Requests"
+     }
+    }
+   }
+  },
   "/api/v1/employee/screenshots": {
    "get": {
     "tags": [
@@ -11623,6 +11861,196 @@
     }
    }
   },
+  "/api/v1/live": {
+   "get": {
+    "tags": [
+     "live"
+    ],
+    "summary": "Live",
+    "description": "What each employee does now, as far as it is recorded.",
+    "operationId": "live_api_v1_live_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "team_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Team Id"
+      }
+     },
+     {
+      "name": "department_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Department Id"
+      }
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "active",
+          "idle",
+          "break",
+          "connected",
+          "offline"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "State"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 10000,
+       "minimum": 1,
+       "default": 1,
+       "title": "Page"
+      }
+     },
+     {
+      "name": "page_size",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 25,
+       "title": "Page Size"
+      }
+     },
+     {
+      "name": "X-Organization-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LiveOut"
+        }
+       }
+      }
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Content"
+     },
+     "429": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Too Many Requests"
+     }
+    }
+   }
+  },
   "/health/live": {
    "get": {
     "tags": [
@@ -13436,6 +13864,38 @@
     ],
     "title": "EventsOut"
    },
+   "ExportedView": {
+    "properties": {
+     "viewer_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Viewer Name"
+     },
+     "viewed_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Viewed At"
+     },
+     "screenshot_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Screenshot Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "viewer_name",
+     "viewed_at",
+     "screenshot_id"
+    ],
+    "title": "ExportedView"
+   },
    "HeartbeatIn": {
     "properties": {
      "sent_at": {
@@ -13479,6 +13939,16 @@
        }
       ],
       "title": "Last Error"
+     },
+     "now": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NowIn"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "additionalProperties": false,
@@ -13803,6 +14273,183 @@
     ],
     "title": "LeaveOut"
    },
+   "LiveCounts": {
+    "properties": {
+     "active": {
+      "type": "integer",
+      "title": "Active",
+      "default": 0
+     },
+     "idle": {
+      "type": "integer",
+      "title": "Idle",
+      "default": 0
+     },
+     "on_break": {
+      "type": "integer",
+      "title": "On Break",
+      "default": 0
+     },
+     "connected": {
+      "type": "integer",
+      "title": "Connected",
+      "default": 0
+     },
+     "offline": {
+      "type": "integer",
+      "title": "Offline",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "title": "LiveCounts"
+   },
+   "LiveOut": {
+    "properties": {
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At"
+     },
+     "counts": {
+      "$ref": "#/components/schemas/LiveCounts"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/LivePerson"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "page": {
+      "type": "integer",
+      "title": "Page"
+     },
+     "page_size": {
+      "type": "integer",
+      "title": "Page Size"
+     }
+    },
+    "type": "object",
+    "required": [
+     "at",
+     "counts",
+     "items",
+     "total",
+     "page",
+     "page_size"
+    ],
+    "title": "LiveOut",
+    "description": "People in one state, or all. ``counts`` always covers every state."
+   },
+   "LivePerson": {
+    "properties": {
+     "employee_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Employee Id"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "team_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Team Name"
+     },
+     "department_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Name"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "active",
+       "idle",
+       "break",
+       "connected",
+       "offline"
+      ],
+      "title": "State"
+     },
+     "since": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Since"
+     },
+     "program": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Program"
+     },
+     "website": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Website"
+     },
+     "device_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Device Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "employee_name",
+     "team_name",
+     "department_name",
+     "state",
+     "since",
+     "program",
+     "website",
+     "device_name"
+    ],
+    "title": "LivePerson"
+   },
    "LocationIn": {
     "properties": {
      "name": {
@@ -14093,6 +14740,50 @@
     ],
     "title": "MonitoringStatus"
    },
+   "NowIn": {
+    "properties": {
+     "activity": {
+      "$ref": "#/components/schemas/ActivityKind"
+     },
+     "since": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Since"
+     },
+     "program": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 253,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Program"
+     },
+     "website": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Website"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "activity",
+     "since"
+    ],
+    "title": "NowIn",
+    "description": "What is recorded at this moment."
+   },
    "OpenIn": {
     "properties": {
      "ids": {
@@ -14224,6 +14915,115 @@
      "name"
     ],
     "title": "OrganizationPatch"
+   },
+   "OwnDataExport": {
+    "properties": {
+     "exported_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Exported At"
+     },
+     "full_name": {
+      "type": "string",
+      "title": "Full Name"
+     },
+     "work_email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Work Email"
+     },
+     "employee_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Employee Code"
+     },
+     "first_day": {
+      "type": "string",
+      "format": "date",
+      "title": "First Day"
+     },
+     "last_day": {
+      "type": "string",
+      "format": "date",
+      "title": "Last Day"
+     },
+     "timezone": {
+      "type": "string",
+      "title": "Timezone"
+     },
+     "devices": {
+      "items": {
+       "$ref": "#/components/schemas/OwnDevice"
+      },
+      "type": "array",
+      "title": "Devices"
+     },
+     "attendance": {
+      "items": {
+       "$ref": "#/components/schemas/AttendanceDay"
+      },
+      "type": "array",
+      "title": "Attendance"
+     },
+     "activity": {
+      "items": {
+       "$ref": "#/components/schemas/TimelineEntry"
+      },
+      "type": "array",
+      "title": "Activity"
+     },
+     "usage": {
+      "items": {
+       "$ref": "#/components/schemas/TimelineEntry"
+      },
+      "type": "array",
+      "title": "Usage"
+     },
+     "screenshots": {
+      "items": {
+       "$ref": "#/components/schemas/ScreenshotOut"
+      },
+      "type": "array",
+      "title": "Screenshots"
+     },
+     "screenshot_views": {
+      "items": {
+       "$ref": "#/components/schemas/ExportedView"
+      },
+      "type": "array",
+      "title": "Screenshot Views"
+     }
+    },
+    "type": "object",
+    "required": [
+     "exported_at",
+     "full_name",
+     "work_email",
+     "employee_code",
+     "first_day",
+     "last_day",
+     "timezone",
+     "devices",
+     "attendance",
+     "activity",
+     "usage",
+     "screenshots",
+     "screenshot_views"
+    ],
+    "title": "OwnDataExport",
+    "description": "What was recorded about one person from ``first_day`` to ``last_day``, in ``timezone``."
    },
    "OwnDevice": {
     "properties": {

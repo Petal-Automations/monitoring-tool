@@ -22,6 +22,13 @@ If a monitoring policy turns it on, and only during working hours unless the pol
 
 It has no code that uses the camera or the microphone, or that reads the person's files.
 
+### The live page
+
+With each heartbeat, the agent also sends what it records at that moment: active, idle or on a break, since
+when, and the program and website in front. It sends nothing more than it records anyway. A change between
+active, idle and break goes to the server right away, and a new program or website with the next heartbeat,
+within a minute. The server keeps only the latest state.
+
 ### Websites
 
 The agent reads the address bar through UI Automation, the Windows interface for screen readers. It
@@ -90,8 +97,8 @@ that it was stopped. The same information is on the "My work" page.
 | `installer` | Inno Setup script, and scripts to build and test the installer |
 | `tests/WorkPulse.Agent.Harness` | Runs the core without Windows for the browser tests. Never give it to anyone. |
 
-- **Heartbeat.** Every 60 seconds. A computer without a heartbeat for 3 minutes counts as not
-  connected. The server chooses the interval.
+- **Heartbeat.** Every 60 seconds, and when activity, idle time or a break begins. A computer without a heartbeat for 3 minutes counts as not
+  connected, and one that shuts down does so at once. The server chooses the interval.
 - **Offline.** Events are encrypted on disk and sent later. Retries wait 5 seconds to 5 minutes. Each
   event has an ID, so the server stores it once even if it is sent twice. The queue holds 50,000
   events. If it is full, the oldest go first, and the Computers page shows that events were lost.

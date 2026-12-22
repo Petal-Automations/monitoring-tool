@@ -67,6 +67,7 @@ def describe(policy: MonitoringPolicy) -> list[str]:
         "use, or while it is locked, the time counts as idle. Keys and clicks themselves are never "
         "recorded",
         "The breaks that you start and end in the agent. Nothing else is recorded during a break",
+        "The people who may see these records also see them as they happen, on a live page",
     ]
     if policy.record_applications:
         lines.append("Which program is in front, by its name. Window titles are never recorded")
@@ -178,3 +179,7 @@ async def fingerprint(db: AsyncSession, employee: Employee, now: datetime) -> st
 def always(now: datetime) -> list[tuple[datetime, datetime]]:
     now = now.astimezone(UTC)
     return [(now - timedelta(hours=1), now + DAY * WINDOW_DAYS)]
+
+
+def is_excluded(domain: str, excluded: Sequence[str]) -> bool:
+    return any(domain == d or domain.endswith("." + d) for d in excluded)

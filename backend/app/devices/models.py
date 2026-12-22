@@ -80,6 +80,13 @@ class Device(_TenantRow, IdMixin, Base):
     pending_events: Mapped[int] = mapped_column(Integer, default=0)
     lost_events: Mapped[int] = mapped_column(Integer, default=0)
     last_error: Mapped[str | None] = mapped_column(String(40))
+    # The agent said goodbye, so the device is not connected although it was seen a moment ago.
+    stopped: Mapped[bool] = mapped_column(default=False)
+    # What is recorded at this moment, for the live page. It is replaced and never kept as history.
+    doing: Mapped[str | None] = mapped_column(String(10))
+    doing_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    program: Mapped[str | None] = mapped_column(String(253))
+    website: Mapped[str | None] = mapped_column(String(253))
 
 
 class DeviceCredential(_TenantRow, IdMixin, CreatedAtMixin, Base):

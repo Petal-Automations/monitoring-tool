@@ -50,7 +50,7 @@ test("an agent links, reports and is revoked", async ({ page, request }) => {
     await page.reload();
     const row = page.getByRole("row", { name: /Ravi Kumar/ });
     await expect(row).toContainText("TEST-PC");
-    await expect(row).toContainText("Connected");
+    await expect(row).toContainText("Not connected");
     await row.getByRole("button", { name: /Details/ }).click();
     await expect(page.getByRole("dialog")).toContainText("Agent started");
     await expect(page.getByRole("dialog")).toContainText("Computer shut down");

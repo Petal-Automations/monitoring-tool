@@ -719,6 +719,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employee/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Live State
+         * @description Exactly what a manager sees at this moment.
+         */
+        get: operations["my_live_state_api_v1_employee_live_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employee/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export My Data
+         * @description Everything that was recorded about the caller in this time, except the images themselves.
+         */
+        get: operations["export_my_data_api_v1_employee_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employee/screenshots": {
         parameters: {
             query?: never;
@@ -1345,6 +1385,26 @@ export interface paths {
         };
         /** List Audit Logs */
         get: operations["list_audit_logs_api_v1_audit_logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live
+         * @description What each employee does now, as far as it is recorded.
+         */
+        get: operations["live_api_v1_live_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2053,6 +2113,21 @@ export interface components {
             /** Duplicates */
             duplicates: number;
         };
+        /** ExportedView */
+        ExportedView: {
+            /** Viewer Name */
+            viewer_name: string | null;
+            /**
+             * Viewed At
+             * Format: date-time
+             */
+            viewed_at: string;
+            /**
+             * Screenshot Id
+             * Format: uuid
+             */
+            screenshot_id: string;
+        };
         /** HeartbeatIn */
         HeartbeatIn: {
             /**
@@ -2076,6 +2151,7 @@ export interface components {
             lost_events: number;
             /** Last Error */
             last_error?: string | null;
+            now?: components["schemas"]["NowIn"] | null;
         };
         /** HeartbeatOut */
         HeartbeatOut: {
@@ -2238,6 +2314,81 @@ export interface components {
             /** Employee Name */
             employee_name: string;
         };
+        /** LiveCounts */
+        LiveCounts: {
+            /**
+             * Active
+             * @default 0
+             */
+            active: number;
+            /**
+             * Idle
+             * @default 0
+             */
+            idle: number;
+            /**
+             * On Break
+             * @default 0
+             */
+            on_break: number;
+            /**
+             * Connected
+             * @default 0
+             */
+            connected: number;
+            /**
+             * Offline
+             * @default 0
+             */
+            offline: number;
+        };
+        /**
+         * LiveOut
+         * @description People in one state, or all. ``counts`` always covers every state.
+         */
+        LiveOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            counts: components["schemas"]["LiveCounts"];
+            /** Items */
+            items: components["schemas"]["LivePerson"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** LivePerson */
+        LivePerson: {
+            /**
+             * Employee Id
+             * Format: uuid
+             */
+            employee_id: string;
+            /** Employee Name */
+            employee_name: string;
+            /** Team Name */
+            team_name: string | null;
+            /** Department Name */
+            department_name: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "idle" | "break" | "connected" | "offline";
+            /** Since */
+            since: string | null;
+            /** Program */
+            program: string | null;
+            /** Website */
+            website: string | null;
+            /** Device Name */
+            device_name: string | null;
+        };
         /** LocationIn */
         LocationIn: {
             /** Name */
@@ -2355,6 +2506,22 @@ export interface components {
             /** Privacy Contact Email */
             privacy_contact_email: string | null;
         };
+        /**
+         * NowIn
+         * @description What is recorded at this moment.
+         */
+        NowIn: {
+            activity: components["schemas"]["ActivityKind"];
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Program */
+            program?: string | null;
+            /** Website */
+            website?: string | null;
+        };
         /** OpenIn */
         OpenIn: {
             /** Ids */
@@ -2413,6 +2580,47 @@ export interface components {
         OrganizationPatch: {
             /** Name */
             name: string;
+        };
+        /**
+         * OwnDataExport
+         * @description What was recorded about one person from ``first_day`` to ``last_day``, in ``timezone``.
+         */
+        OwnDataExport: {
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            /** Full Name */
+            full_name: string;
+            /** Work Email */
+            work_email: string | null;
+            /** Employee Code */
+            employee_code: string | null;
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /** Timezone */
+            timezone: string;
+            /** Devices */
+            devices: components["schemas"]["OwnDevice"][];
+            /** Attendance */
+            attendance: components["schemas"]["AttendanceDay"][];
+            /** Activity */
+            activity: components["schemas"]["TimelineEntry"][];
+            /** Usage */
+            usage: components["schemas"]["TimelineEntry"][];
+            /** Screenshots */
+            screenshots: components["schemas"]["ScreenshotOut"][];
+            /** Screenshot Views */
+            screenshot_views: components["schemas"]["ExportedView"][];
         };
         /** OwnDevice */
         OwnDevice: {
@@ -8236,6 +8444,179 @@ export interface operations {
             };
         };
     };
+    my_live_state_api_v1_employee_live_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LivePerson"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_my_data_api_v1_employee_export_get: {
+        parameters: {
+            query: {
+                first_day: string;
+                last_day: string;
+            };
+            header: {
+                "X-Organization-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnDataExport"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     my_screenshots_api_v1_employee_screenshots_get: {
         parameters: {
             query: {
@@ -11530,6 +11911,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AuditLogOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    live_api_v1_live_get: {
+        parameters: {
+            query?: {
+                team_id?: string | null;
+                department_id?: string | null;
+                state?: ("active" | "idle" | "break" | "connected" | "offline") | null;
+                page?: number;
+                page_size?: number;
+            };
+            header: {
+                "X-Organization-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveOut"];
                 };
             };
             /** @description Bad Request */

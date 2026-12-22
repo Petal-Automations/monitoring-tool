@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
 from app.devices.models import DeviceStatus, EventKind
+from app.monitoring.schemas import NowIn
 
 Token = Annotated[str, Field(min_length=40, max_length=200)]
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
@@ -64,6 +65,7 @@ class HeartbeatIn(Strict):
     pending_events: Count = 0
     lost_events: Count = 0
     last_error: ErrorCode | None = None
+    now: NowIn | None = None
 
 
 class HeartbeatOut(BaseModel):

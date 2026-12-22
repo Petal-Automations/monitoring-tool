@@ -159,3 +159,19 @@ async def work_plan(
         today_hours=next((d for d in chosen.days if d.weekday == today.weekday()), None),
         holidays=list(holidays),
     )
+
+
+def active_employees(
+    tenant: TenantContext, team_id: uuid.UUID | None, department_id: uuid.UUID | None
+) -> list[ColumnElement[bool]]:
+    """Conditions for the active employees that the caller may see."""
+    conditions = [
+        Employee.organization_id == tenant.org_id,
+        Employee.status == EmployeeStatus.ACTIVE,
+        visible_to(tenant),
+    ]
+    if team_id:
+        conditions.append(Employee.team_id == team_id)
+    if department_id:
+        conditions.append(Employee.department_id == department_id)
+    return conditions

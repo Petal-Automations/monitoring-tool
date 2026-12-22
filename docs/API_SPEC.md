@@ -46,15 +46,31 @@ also shows it at `/api/docs`; staging and production do not.
 | `GET /attendance`, `/attendance/summary`, `/attendance/{employee_id}`, `GET /leave` | `attendance.read` |
 | `POST /attendance/adjustments`, `POST /leave`, `DELETE /leave/{id}` | `attendance.manage` |
 | `GET /activity/timeline`, `/activity/applications`, `/activity/websites` | `activity.read` |
+| `GET /live`, WebSocket `/live/changes` | `activity.read` |
 | `GET /screenshots`, `GET /screenshots/{id}`, `POST /screenshots/open` | `screenshots.read` |
 | `DELETE /screenshots/{id}` | `screenshots.delete` |
 | `POST /devices/{id}/screenshots`, `POST /devices/{id}/screenshots/{id}/stored` | Device credential |
 | `GET /employee/screenshots`, `GET /employee/screenshots/{id}`, `POST /employee/screenshots/open` | Own employee record |
-| `GET /employee/dashboard`, `/employee/monitoring-status`, `/employee/devices`, `/employee/attendance`, `/employee/activity` | Own employee record |
+| `GET /employee/dashboard`, `/employee/monitoring-status`, `/employee/devices`, `/employee/attendance`, `/employee/activity`, `/employee/live`, `/employee/export` | Own employee record |
 
 Without `employees.read_all`, a caller sees only employees in the teams they lead, and any other
 employee answers 404. The same limit applies to their computers, attendance, leave,
-activity and screenshots. `DELETE /employees/{id}` deactivates: it ends access and keeps the record.
+activity, live state and screenshots. `DELETE /employees/{id}` deactivates: it ends access and keeps the record.
+
+### Live changes
+
+Browsers cannot send headers with a WebSocket, so the first message is
+`{"token": "<access token>", "organization_id": "<id>"}`. A token never belongs in the address. The server
+answers with these words, and none of them contains data:
+
+- `ready`: from now on, changes are reported. Load `GET /live` again.
+- `changed`: somebody in the organization started or stopped working. Load `GET /live` again.
+- `here`: nothing happened for 20 seconds. After 45 seconds without any word, the connection is dead.
+
+It closes with 4400 for a wrong first message, 4401 for a token that is no longer valid, 4403 or 4404 without
+access, 4429 after too many connections, and 1013 when the server is busy. The server checks the token and
+the permission again every minute. Load `GET /live` every 30 seconds as well: a computer that falls silent
+causes no change.
 
 `/health/live`, `/health/ready` and `/metrics` are outside `/api` and are not routed publicly.
 

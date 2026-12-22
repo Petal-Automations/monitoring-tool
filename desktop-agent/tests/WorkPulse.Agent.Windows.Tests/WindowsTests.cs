@@ -179,7 +179,7 @@ public sealed class WindowsTests
             ["status-outside-hours"] = Status(ActivityState.OutsideHours),
             ["status-new-notice"] = Status(ActivityState.NoticeNotAccepted),
         };
-        using var status = new StatusForm("0.6.0");
+        using var status = new StatusForm("0.7.0");
         foreach (var (name, state) in states)
         {
             status.Display(state);

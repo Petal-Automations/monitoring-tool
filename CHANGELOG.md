@@ -17,6 +17,9 @@
 - Attendance with lateness, corrections and leave, activity timeline, and the same view for employees (Phase 5).
 - Screenshots, off by default: visible on the computer, with exclusions, an encrypted queue, private storage,
   access history, own view for employees, and deletion after 1 to 365 days (Phase 6).
+- Live page with who is active, idle, on a break or not connected, updated within seconds (Phase 7).
+- Employees see their own live state and can download what was recorded about them (Phase 7).
 
 ### Changed
+- A computer that shuts down counts as not connected at once, and not after 3 minutes (Phase 7).
 - Team managers and supervisors see only the teams they lead, and no longer the member list (Phase 3).

@@ -28,7 +28,7 @@ internal sealed class MemoryProtector : ISecretProtector
 
 internal sealed class FakeComputer(TimeProvider clock) : IComputer
 {
-    public ComputerInfo Info { get; } = new("DESK-7", "Windows 11 24H2", "0.6.0");
+    public ComputerInfo Info { get; } = new("DESK-7", "Windows 11 24H2", "0.7.0");
 
     public DateTimeOffset BootTime { get; set; } = clock.GetUtcNow().AddMinutes(-10);
 
@@ -122,6 +122,11 @@ internal sealed class FakeServer : IAgentApi
 
     public List<AgentHealth> Heartbeats { get; } = [];
 
+    public List<CurrentState?> States { get; } = [];
+
+    /// <summary>Whether the server refuses heartbeats that say what is recorded now.</summary>
+    public bool RefuseStates { get; set; }
+
     public List<int> BatchSizes { get; } = [];
 
     public bool AskForRotation { get; set; }
@@ -148,11 +153,21 @@ internal sealed class FakeServer : IAgentApi
         Answer(new Enrollment(DeviceId, Credential, 60));
 
     public Task<HeartbeatReply> HeartbeatAsync(
-        Guid deviceId, string credential, ComputerInfo computer, AgentHealth health, CancellationToken cancel)
+        Guid deviceId,
+        string credential,
+        ComputerInfo computer,
+        AgentHealth health,
+        CurrentState? now,
+        CancellationToken cancel)
     {
         Assert.Equal((DeviceId, Credential), (deviceId, credential));
+        if (RefuseStates && now is not null)
+        {
+            throw new ApiRefusedException(422, "invalid_request", "refused");
+        }
         var reply = Answer(new HeartbeatReply(60, AskForRotation, PolicyVersion));
         Heartbeats.Add(health);
+        States.Add(now);
         return reply;
     }
 

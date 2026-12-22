@@ -1,7 +1,7 @@
 """The employee's own page. Everything here is limited to the signed-in person's own record."""
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -10,20 +10,26 @@ from sqlalchemy import Select, select
 from app.attendance import service as attendance
 from app.attendance.schemas import AttendanceDay
 from app.auth.deps import DbSession, TenantContext, tenant_with
-from app.core.errors import not_found
+from app.auth.models import User
+from app.core.errors import ApiError, not_found
 from app.core.pagination import Pagination
+from app.core.ratelimit import Limit, enforce
 from app.devices.models import Device
 from app.devices.schemas import OwnDevice
 from app.devices.service import is_online
 from app.employees import service
 from app.employees.models import Employee
 from app.employees.schemas import EmployeeDashboard, HolidayBrief, MonitoringStatus
+from app.live.router import people_now
+from app.live.schemas import LivePerson
 from app.monitoring import service as monitoring
-from app.monitoring.router import build_timeline
+from app.monitoring.models import ActivitySpan, UsageSpan
+from app.monitoring.router import build_timeline, recorded
 from app.monitoring.schemas import Timeline
 from app.organizations.models import OrganizationSettings
 from app.organizations.permissions import Permission
-from app.screenshots.models import Screenshot
+from app.portal.schemas import ExportedView, OwnDataExport
+from app.screenshots.models import Screenshot, ScreenshotView
 from app.screenshots.router import page_of, views_of
 from app.screenshots.schemas import OpenIn, OpenOut, ScreenshotDetail, ScreenshotPage
 from app.screenshots.service import open_images, out, visible
@@ -31,6 +37,10 @@ from app.structure.models import Department, Team, TeamLead
 from app.structure.schemas import ScheduleDay
 
 portal = APIRouter(prefix="/employee", tags=["employee portal"])
+
+# An export reads a lot, and nobody needs many of them.
+EXPORTS = Limit("own-export", 20, 3600)
+MAX_EXPORT_DAYS = 31
 
 Member = Annotated[TenantContext, Depends(tenant_with(Permission.ORGANIZATION_READ))]
 
@@ -132,6 +142,63 @@ async def my_attendance(
 async def my_activity(day: date, db: DbSession, tenant: Member) -> Timeline:
     """Exactly what a manager sees about this day."""
     return await build_timeline(db, await service.own_employee(db, tenant), day)
+
+
+@portal.get("/live")
+async def my_live_state(db: DbSession, tenant: Member) -> LivePerson:
+    """Exactly what a manager sees at this moment."""
+    employee = await service.own_employee(db, tenant)
+    return (await people_now(db, datetime.now(UTC), [Employee.id == employee.id]))[0]
+
+
+@portal.get("/export")
+async def export_my_data(
+    first_day: date, last_day: date, db: DbSession, tenant: Member
+) -> OwnDataExport:
+    """Everything that was recorded about the caller in this time, except the images themselves."""
+    employee = await service.own_employee(db, tenant)
+    zone = await attendance.check_range(db, tenant, first_day, last_day)
+    if (last_day - first_day).days >= MAX_EXPORT_DAYS:
+        raise ApiError(422, "invalid_range", f"Choose at most {MAX_EXPORT_DAYS} days.")
+    await enforce(EXPORTS, str(tenant.user.id))
+    now = datetime.now(UTC)
+    midnight = datetime.min.time()
+    begins = datetime.combine(first_day, midnight, zone)
+    ends = datetime.combine(last_day + timedelta(days=1), midnight, zone)
+    days = await attendance.attendance_days(db, [employee], first_day, last_day, now)
+    shots = await db.execute(
+        _own_screenshots(employee)
+        .where(Screenshot.taken_at >= begins, Screenshot.taken_at < ends)
+        .order_by(Screenshot.taken_at, Screenshot.id)
+    )
+    views = await db.execute(
+        select(ScreenshotView.screenshot_id, User.full_name, ScreenshotView.viewed_at)
+        .outerjoin(User, User.id == ScreenshotView.user_id)
+        .where(
+            ScreenshotView.employee_id == employee.id,
+            ScreenshotView.viewed_at >= begins,
+            ScreenshotView.viewed_at < ends,
+        )
+        .order_by(ScreenshotView.viewed_at)
+    )
+    return OwnDataExport(
+        exported_at=now,
+        full_name=employee.full_name,
+        work_email=employee.work_email,
+        employee_code=employee.employee_code,
+        first_day=first_day,
+        last_day=last_day,
+        timezone=zone.key,
+        devices=await my_devices(db, tenant),
+        attendance=days[employee.id],
+        activity=await recorded(db, employee, ActivitySpan, begins, ends),
+        usage=await recorded(db, employee, UsageSpan, begins, ends),
+        screenshots=[out(*row) for row in shots],
+        screenshot_views=[
+            ExportedView(screenshot_id=shot, viewer_name=name, viewed_at=at)
+            for shot, name, at in views
+        ],
+    )
 
 
 def _own_screenshots(employee: Employee) -> Select[Screenshot, str, str]:

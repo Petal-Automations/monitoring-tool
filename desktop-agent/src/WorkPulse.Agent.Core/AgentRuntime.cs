@@ -100,6 +100,7 @@ public sealed partial class AgentRuntime : IDisposable
     private string? _lastError;
     private bool _stopped;
     private bool _onBreak;
+    private ActivityKind? _doing;
     private DateTimeOffset _windowEnd;
     private DateTimeOffset? _nextPicture;
     private DateTimeOffset? _lastPicture;
@@ -212,6 +213,7 @@ public sealed partial class AgentRuntime : IDisposable
         lock (_gate)
         {
             Track(policy, sample);
+            ReportChange();
             pictureIsDue = PictureIsDue(policy, sample);
         }
         if (pictureIsDue)
@@ -239,6 +241,7 @@ public sealed partial class AgentRuntime : IDisposable
                 _onBreak = onBreak;
                 _nextPicture = null;
                 Track(null, null);
+                ReportChange();
             }
         }
         RefreshActivity();
@@ -544,9 +547,29 @@ public sealed partial class AgentRuntime : IDisposable
     {
         var state = _state!;
         var health = new AgentHealth(Waiting, state.LostEvents, _lastError);
-        var reply = await _api!
-            .HeartbeatAsync(state.DeviceId, state.Credential, _computer.Info, health, cancel)
-            .ConfigureAwait(false);
+        CurrentState? now;
+        lock (_gate)
+        {
+            now = CurrentActivity() is ActivityState.Recording or ActivityState.OnBreak
+                ? _tracker.StateAt(_clock.GetUtcNow())
+                : null;
+        }
+        HeartbeatReply reply;
+        try
+        {
+            reply = await _api!
+                .HeartbeatAsync(state.DeviceId, state.Credential, _computer.Info, health, now, cancel)
+                .ConfigureAwait(false);
+        }
+        catch (ApiRefusedException refusal) when (refusal.Status == 422 && now is not null)
+        {
+            // A name that the server does not accept must not make the computer look disconnected.
+            LogStateRefused(refusal.Code);
+            health = health with { LastError = "event_refused" };
+            reply = await _api!
+                .HeartbeatAsync(state.DeviceId, state.Credential, _computer.Info, health, null, cancel)
+                .ConfigureAwait(false);
+        }
         // The problem has been reported. If it is still there, it will be set again.
         _lastError = null;
         if (reply.RotateCredential)
@@ -617,6 +640,28 @@ public sealed partial class AgentRuntime : IDisposable
         }
         _onBreak = false;
         _tracker.End(now, _windowEnd);
+    }
+
+    /// <summary>
+    /// Tell the server right away when somebody starts or stops working, so that the live page is right
+    /// within seconds. Without a connection the usual pause between attempts stays.
+    /// </summary>
+    private void ReportChange()
+    {
+        var activity = CurrentActivity();
+        var doing = activity is ActivityState.Recording or ActivityState.OnBreak
+            ? _tracker.StateAt(_clock.GetUtcNow())?.Activity
+            : null;
+        // Right after a break nothing is observed yet. The next observation follows in a moment.
+        if (doing == _doing || (doing is null && activity == ActivityState.Recording))
+        {
+            return;
+        }
+        _doing = doing;
+        if (Status.State == ConnectionState.Connected)
+        {
+            Wake();
+        }
     }
 
     /// <summary>
@@ -772,6 +817,7 @@ public sealed partial class AgentRuntime : IDisposable
     {
         _tracker.Discard();
         _onBreak = false;
+        _doing = null;
         _nextPicture = null;
         _lastPicture = null;
         _queue?.Delete();
@@ -929,6 +975,9 @@ public sealed partial class AgentRuntime : IDisposable
 
     [LoggerMessage(LogLevel.Warning, "Server refused event {Kind} {Id}: {Code}")]
     private partial void LogEventRefused(string kind, Guid id, string code);
+
+    [LoggerMessage(LogLevel.Warning, "Server refused the current state: {Code}")]
+    private partial void LogStateRefused(string code);
 
     [LoggerMessage(LogLevel.Information, "No picture, because something excluded, private or unknown is visible")]
     private partial void LogPictureSkipped();

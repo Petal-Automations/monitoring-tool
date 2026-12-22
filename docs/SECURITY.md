@@ -19,6 +19,8 @@ This describes what is built today. No external penetration test has been done.
 | Someone opens screenshots without permission | Private bucket; `screenshots.read` is given only to owners and administrators at first; managers see only their teams; signed addresses last 60 seconds; each one is in the access history, which the application cannot change | Yes |
 | Harmful or false uploads | The signed address fixes size, type and SHA-256; the server decodes the whole JPEG before anyone can see it, and deletes anything else | Yes |
 | Screenshots kept too long | A job deletes expired pictures from storage and database every 15 minutes, and nobody can open one after its time; the agent also deletes expired pictures that wait on the computer | Yes |
+| A live page that stays open after access ended | The connection proves token, membership and permission every minute; it carries no data; the token is in a message, not in the address | Yes |
+| Open connections as an attack | Limits per address and person, 10 seconds for the first message, messages of at most 16 KB, a separate Redis pool | Yes, except the message size |
 | Hidden changes to attendance | Measured spans cannot be changed; corrections need a reason and an audit entry | Yes |
 | Password guessing | Limits per address, per account, and per account and address; Argon2id | Yes |
 | Finding out who has an account | Same answer and similar timing for known and unknown addresses | Answers only |
@@ -42,6 +44,9 @@ session until either side refreshes later, and that reuse ends it.
 - Working hours limit recording on the computer. The server does not check them again, because a late
   upload can belong to a schedule that has changed since.
 - Looking at a person's activity is not in the audit log. Each opened screenshot is in its access history.
+- Someone who loses access to a live page still hears "changed" for up to a minute. That word says only that
+  something happened in the organization.
+- An employee's export is not in the audit log.
 - A signed address works for anyone who has it, for 60 seconds. Uploads have 5 minutes.
 - A changed agent could upload the same picture again within 5 minutes after it was deleted. Nobody could
   open it, but it would stay in storage. Give the production bucket a lifecycle rule that deletes objects

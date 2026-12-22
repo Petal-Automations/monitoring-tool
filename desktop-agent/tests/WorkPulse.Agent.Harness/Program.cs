@@ -13,7 +13,7 @@ using var runtime = new AgentRuntime(
     args[0],
     new Unprotected(),
     new ThisComputer(),
-    server => new ApiClient(server, "0.6.0", TimeProvider.System),
+    server => new ApiClient(server, "0.7.0", TimeProvider.System),
     TimeProvider.System,
     NullLogger<AgentRuntime>.Instance);
 runtime.StatusChanged += (_, _) => Console.WriteLine(
@@ -86,7 +86,7 @@ internal sealed class Screen : IScreen
 
 internal sealed class ThisComputer : IComputer
 {
-    public ComputerInfo Info { get; } = new("TEST-PC", "Windows 11 24H2", "0.6.0");
+    public ComputerInfo Info { get; } = new("TEST-PC", "Windows 11 24H2", "0.7.0");
 
     public DateTimeOffset BootTime { get; } = DateTimeOffset.UtcNow.AddMilliseconds(-Environment.TickCount64);
 

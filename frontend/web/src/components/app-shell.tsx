@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Activity,
   BriefcaseBusiness,
   Building2,
   CalendarCheck,
@@ -42,6 +43,7 @@ type Item = {
 const ITEMS: Item[] = [
   { href: "/app", label: "Overview", icon: LayoutDashboard },
   { href: "/app/me", label: "My work", icon: BriefcaseBusiness, ownRecord: true },
+  { href: "/app/live", label: "Live", icon: Activity, permission: "activity.read" },
   {
     href: "/app/attendance",
     label: "Attendance",

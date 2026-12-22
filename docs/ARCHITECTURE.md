@@ -25,6 +25,7 @@ different commands, so they scale separately and always run the same code.
 | `monitoring` | Policies, the notice made from them, activity and usage | Phase 5 |
 | `attendance` | Working days, corrections, leave | Phase 5 |
 | `screenshots` | Upload, checks, access history and deletion of pictures | Phase 6 |
+| `live` | What people do now, and news about it | Phase 7 |
 | `portal` | What employees see about themselves | Phase 5 |
 
 Later phases add `analytics`, `ai`, `billing`, `reports` and `admin`.
@@ -56,6 +57,20 @@ A working day belongs to the date on which its shift starts, and begins 4 hours 
 Attendance runs from the first to the last activity or break. Active, idle and break time are parts of
 it, and overlapping spans of two computers count once. What remains is time without a report.
 
+## From a computer to the live page
+
+1. The agent sends what it records at the moment with each heartbeat, every minute. When someone starts
+   work, becomes idle or takes a break, it sends a heartbeat right away.
+2. The API keeps only what the current policy and the accepted notice cover, and overwrites the state before.
+   It publishes "changed" for that organization in Redis, after the commit.
+3. Each open live page has a WebSocket. It passes the word on, at most every 2 seconds, and the page loads
+   the list with an ordinary request. So the rules about who may see whom exist only once.
+4. The page also loads the list every 30 seconds. If the WebSocket is lost, the page says so and connects
+   again.
+
+A computer that shuts down says goodbye, and one that loses power counts as not connected after 3 minutes.
+Each API process can hold 1,000 live pages. More of them fall back to loading every 30 seconds.
+
 ## The way of a screenshot
 
 1. The agent takes a picture only if the policy, the accepted notice, the hours and the open windows allow
@@ -85,6 +100,7 @@ for the API. In Compose, the gateway serves both from one origin.
 | The policy decides what is recorded, and the notice is generated from it | The text that an employee accepts can never differ from what the agent does. |
 | Website domains through UI Automation, not a browser extension | No extension to install or approve in every browser. It works in Edge and Chrome with an English interface. |
 | Tokens in the `#` part of links | Browsers do not send it to servers, so tokens stay out of access logs. |
+| The WebSocket carries no data | One place decides what a person may see, and a mistake in the live channel cannot leak anything. |
 | Rate limits fail closed | They guard credentials. Without Redis, sign-in answers 503. |
 | SeaweedFS as local object storage | MinIO's open-source repository is archived. The application uses only the S3 API. |
 | `user_sessions` instead of `employee_sessions` | Sessions belong to a user, who can be in several organizations. |

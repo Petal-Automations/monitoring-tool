@@ -4,7 +4,7 @@ from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import func, select
 
 from app.attendance import service
 from app.attendance.calculation import DAY, day_start
@@ -20,8 +20,8 @@ from app.audit import service as audit
 from app.auth.deps import DbSession, TenantContext, tenant_with
 from app.core.errors import ApiError, not_found
 from app.core.pagination import Page, Pagination
-from app.employees.models import Employee, EmployeeStatus
-from app.employees.service import get_employee, visible_to, work_plan
+from app.employees.models import Employee
+from app.employees.service import active_employees, get_employee, visible_to, work_plan
 from app.monitoring.service import hours_of
 from app.organizations.permissions import Permission
 
@@ -30,21 +30,6 @@ leave = APIRouter(prefix="/leave", tags=["leave"])
 
 Reader = Annotated[TenantContext, Depends(tenant_with(Permission.ATTENDANCE_READ))]
 Manager = Annotated[TenantContext, Depends(tenant_with(Permission.ATTENDANCE_MANAGE))]
-
-
-def _listed(
-    tenant: TenantContext, team_id: uuid.UUID | None, department_id: uuid.UUID | None
-) -> list[ColumnElement[bool]]:
-    conditions = [
-        Employee.organization_id == tenant.org_id,
-        Employee.status == EmployeeStatus.ACTIVE,
-        visible_to(tenant),
-    ]
-    if team_id:
-        conditions.append(Employee.team_id == team_id)
-    if department_id:
-        conditions.append(Employee.department_id == department_id)
-    return conditions
 
 
 @attendance.get("")
@@ -58,7 +43,7 @@ async def list_attendance(
     department_id: uuid.UUID | None = None,
 ) -> Page[AttendanceDay]:
     """One day of every active employee."""
-    query = select(Employee).where(*_listed(tenant, team_id, department_id))
+    query = select(Employee).where(*active_employees(tenant, team_id, department_id))
     if search:
         query = query.where(Employee.full_name.icontains(search, autoescape=True))
     total = await db.scalar(query.with_only_columns(func.count(), maintain_column_froms=True))
@@ -88,7 +73,7 @@ async def attendance_summary(
 ) -> AttendanceSummary:
     """How many employees have each status. ``late`` counts people who are also present."""
     people = (
-        await db.scalars(select(Employee).where(*_listed(tenant, team_id, department_id)))
+        await db.scalars(select(Employee).where(*active_employees(tenant, team_id, department_id)))
     ).all()
     counts = AttendanceSummary(day=day)
     days = await service.attendance_days(db, people, day, day, datetime.now(UTC))

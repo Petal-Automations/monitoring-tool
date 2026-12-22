@@ -45,8 +45,7 @@ profile.
 
 | Phase | Tables |
 |---|---|
-| 7 | `notification_events` |
-| 8 | `employee_daily_summaries`, `team_daily_summaries`, `productivity_summaries`, `report_jobs` |
+| 8 | `notification_events`, `employee_daily_summaries`, `team_daily_summaries`, `productivity_summaries`, `report_jobs` |
 | 9 | `ai_insights` |
 | 10 | `subscription_plans`, `subscriptions`, `feature_entitlements`, `billing_customers`, `invoices`, `payment_transactions`, `usage_records`, `billing_webhook_events` |
 | 11 | `organization_domains`, `admin_actions`, `system_settings`, `background_jobs` |
@@ -58,7 +57,7 @@ with the load test in Phase 12, or earlier if a customer needs it.
 
 The brief also lists `device_heartbeats` and `device_policies`. A row for every heartbeat would
 add over 1,000 rows for each device and day without new information, so `devices` keeps the latest one
-and `device_status_history` keeps the changes. Policies are assigned to employees and teams. 
+and `device_status_history` keeps the changes. The live state is in `devices` for the same reason. Policies are assigned to employees and teams. 
 
 Interval, deletion time and exclusions of screenshots are columns of the policy, so the brief's
 `screenshot_retention_policies` and `screenshot_exclusions` are not needed. `screenshot_views` is the access

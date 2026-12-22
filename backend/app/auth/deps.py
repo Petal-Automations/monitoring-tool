@@ -38,7 +38,11 @@ async def get_current_user(
     db: DbSession,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
 ) -> CurrentUser:
-    claims = decode_access_token(credentials.credentials) if credentials else None
+    return await authenticate(db, credentials.credentials if credentials else None)
+
+
+async def authenticate(db: AsyncSession, token: str | None) -> CurrentUser:
+    claims = decode_access_token(token) if token else None
     if claims is None:
         raise unauthorized()
     # The session is checked on every request, so revocation does not wait for token expiry.

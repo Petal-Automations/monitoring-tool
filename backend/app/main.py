@@ -21,6 +21,7 @@ from app.devices.router import agent as agent_router
 from app.devices.router import devices as devices_router
 from app.employees.router import employees, invitations
 from app.health.router import router as health_router
+from app.live.router import router as live_router
 from app.monitoring.router import activity, policies
 from app.monitoring.router import agent as monitoring_agent_router
 from app.organizations.router import members, organizations, roles
@@ -86,6 +87,7 @@ def create_app() -> FastAPI:
         attendance,
         leave,
         audit_router,
+        live_router,
     ):
         v1.include_router(router)
     app.include_router(v1)

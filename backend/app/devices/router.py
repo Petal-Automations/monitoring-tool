@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 
@@ -21,6 +21,7 @@ from app.devices.models import (
     DeviceEvent,
     DeviceStatus,
     DeviceStatusChange,
+    EventKind,
 )
 from app.devices.schemas import (
     CredentialOut,
@@ -42,7 +43,9 @@ from app.devices.schemas import (
 from app.devices.service import CurrentDevice
 from app.employees.models import Employee, EmployeeStatus
 from app.employees.service import get_employee, visible_to
+from app.live import service as live
 from app.monitoring import service as monitoring
+from app.monitoring.models import ActivityKind, MonitoringPolicy, UsageKind
 from app.organizations.models import OrganizationSettings
 from app.organizations.permissions import Permission
 
@@ -55,6 +58,7 @@ Manager = Annotated[TenantContext, Depends(tenant_with(Permission.DEVICES_MANAGE
 # A whole office can share one address while its computers are set up.
 ENROLL_PER_IP = Limit("enroll-ip", 200, 600)
 RECENT = 50
+GOODBYES = {EventKind.AGENT_STOPPED, EventKind.COMPUTER_STOPPING, EventKind.SESSION_ENDING}
 
 
 # Requests from the agent
@@ -133,7 +137,9 @@ async def enroll_device(body: EnrollIn, request: Request, db: DbSession) -> Enro
 
 
 @agent.post("/{device_id}/heartbeat")
-async def heartbeat(body: HeartbeatIn, db: DbSession, current: CurrentDevice) -> HeartbeatOut:
+async def heartbeat(
+    body: HeartbeatIn, db: DbSession, current: CurrentDevice, after: BackgroundTasks
+) -> HeartbeatOut:
     device = current.device
     now = datetime.now(UTC)
     if not service.is_online(device, now):
@@ -147,19 +153,53 @@ async def heartbeat(body: HeartbeatIn, db: DbSession, current: CurrentDevice) ->
                 (DeviceStatus.ONLINE, now),
             )
         )
+    before = (service.is_online(device, now), device.doing, device.program, device.website)
     device.last_seen_at = now
+    device.stopped = False
     device.clock_skew_seconds = _skew_seconds(body.sent_at, now)
     for field in ("os_version", "agent_version", "pending_events", "lost_events", "last_error"):
         setattr(device, field, getattr(body, field))
     employee = await db.get_one(Employee, device.employee_id)
-    lines = monitoring.describe(await monitoring.policy_for(db, employee))
+    policy = await monitoring.policy_for(db, employee)
+    lines = monitoring.describe(policy)
     device.notice_waiting = device.notice_version != monitoring.notice_version(lines)
+    _set_current(device, policy, body, now)
+    if before != (True, device.doing, device.program, device.website):
+        # After the commit, so that whoever hears about it finds the new state.
+        after.add_task(live.announce, device.organization_id)
     return HeartbeatOut(
         server_time=now,
         heartbeat_seconds=int(service.HEARTBEAT.total_seconds()),
         rotate_credential=now - current.credential.created_at > service.ROTATE_AFTER,
         policy_version=await monitoring.fingerprint(db, employee, now),
     )
+
+
+def _forget_current(device: Device) -> None:
+    device.doing = device.doing_since = device.program = device.website = None
+
+
+def _set_current(
+    device: Device, policy: MonitoringPolicy, body: HeartbeatIn, now: datetime
+) -> None:
+    """Keep what the device records now, as far as the policy and the accepted notice cover it."""
+    allowed = set(monitoring.recorded_kinds(policy)) & set(device.accepted_kinds)
+    seen = body.now if "activity" in allowed else None
+    _forget_current(device)
+    if seen is None:
+        return
+    device.doing = seen.activity
+    device.doing_since = min(seen.since - service.clock_correction(body.sent_at, now), now)
+    if seen.activity != ActivityKind.ACTIVE:
+        return
+    if UsageKind.APPLICATION in allowed:
+        device.program = seen.program
+    if (
+        UsageKind.WEBSITE in allowed
+        and seen.website
+        and not monitoring.is_excluded(seen.website, policy.excluded_websites)
+    ):
+        device.website = seen.website
 
 
 def _skew_seconds(sent_at: datetime, now: datetime) -> int:
@@ -169,7 +209,9 @@ def _skew_seconds(sent_at: datetime, now: datetime) -> int:
 
 
 @agent.post("/{device_id}/events")
-async def store_events(body: EventsIn, db: DbSession, current: CurrentDevice) -> EventsOut:
+async def store_events(
+    body: EventsIn, db: DbSession, current: CurrentDevice, after: BackgroundTasks
+) -> EventsOut:
     """Store a batch. Sending the same event again changes nothing."""
     device = current.device
     now = datetime.now(UTC)
@@ -188,6 +230,11 @@ async def store_events(body: EventsIn, db: DbSession, current: CurrentDevice) ->
         insert(DeviceEvent).values(rows).on_conflict_do_nothing().returning(DeviceEvent.id)
     )
     count = len(stored.all())
+    if count and max(body.events, key=lambda event: event.occurred_at).kind in GOODBYES:
+        # The next heartbeat takes this back, also when old events arrive late.
+        device.stopped = True
+        _forget_current(device)
+        after.add_task(live.announce, device.organization_id)
     return EventsOut(stored=count, duplicates=len(rows) - count)
 
 
@@ -285,7 +332,7 @@ async def list_devices(
         .join(Employee, Employee.id == Device.employee_id)
         .where(Device.organization_id == tenant.org_id, visible_to(tenant))
     )
-    fresh = Device.last_seen_at > now - service.OFFLINE_AFTER
+    fresh = and_(~Device.stopped, Device.last_seen_at > now - service.OFFLINE_AFTER)
     if status == "revoked":
         query = query.where(Device.revoked_at.is_not(None))
     else:

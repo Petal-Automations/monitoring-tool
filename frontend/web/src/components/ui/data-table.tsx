@@ -3,7 +3,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
-import type { Page } from "@/lib/api";
+import { ApiError, type Page } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { Notice } from "./feedback";
@@ -22,7 +22,12 @@ type Props<T> = {
 
 /** Table for a paginated endpoint, with its loading, error and empty states. */
 export function DataTable<T>({ label, columns, query, rowKey, empty, onPage }: Props<T>) {
-  if (query.isError) {
+  // What was loaded before stays, with a warning, while the server cannot be reached.
+  const outdated =
+    query.isRefetchError &&
+    query.error instanceof ApiError &&
+    (query.error.status === 0 || query.error.status >= 500);
+  if (query.isError && !outdated) {
     return (
       <div className="grid justify-items-start gap-3">
         <Notice tone="danger">{query.error.message}</Notice>
@@ -38,6 +43,11 @@ export function DataTable<T>({ label, columns, query, rowKey, empty, onPage }: P
 
   return (
     <Panel>
+      {outdated && (
+        <div className="p-3">
+          <Notice tone="danger">{query.error?.message} What you see may be out of date.</Notice>
+        </div>
+      )}
       <div className="overflow-x-auto">
         <table aria-label={label} aria-busy={query.isFetching} className="w-full text-left">
           <thead className="border-b border-line text-sm text-muted">

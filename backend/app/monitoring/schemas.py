@@ -181,6 +181,20 @@ class ActivityBatch(BaseModel):
     usage: Annotated[list[UsageIn], Field(max_length=200)] = []
 
 
+class NowIn(BaseModel):
+    """What is recorded at this moment."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    activity: ActivityKind
+    since: AwareDatetime
+    program: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=253)]
+        | None
+    ) = None
+    website: Annotated[str, AfterValidator(_domain)] | None = None
+
+
 class BatchOut(BaseModel):
     """``ignored`` counts spans that were already stored or that the policy does not allow."""
 

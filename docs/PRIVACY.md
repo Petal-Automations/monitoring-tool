@@ -17,6 +17,7 @@ it operates, what notice or consent it needs, and how long it may keep data.
 | Active, idle and break time, if a policy turns it on | Attendance | No deletion workflow yet |
 | Name of the program in front, if a policy turns it on | Activity reports | No deletion workflow yet |
 | Domain of the website in front, if a policy turns it on | Activity reports | No deletion workflow yet |
+| What a computer records right now, for the live page | Live view for managers | Only the latest state. Each contact replaces it, and a shutdown deletes it |
 | Pictures of the screens, if a policy turns them on, with time, computer and program | Decided by the organization | 1 to 365 days, 30 by default, then deleted by a job |
 | Who opened which picture, and when | Accountability | No limit yet |
 | Leave days, paid or unpaid. There is no field for a reason. | Attendance | No deletion workflow yet |
@@ -41,7 +42,8 @@ Rules 1 to 7 are built, and 8 for screenshots. The rest are requirements for lat
 9. Employees can see their own records and ask for an export.
 10. Nothing goes to an external AI provider unless the organization turns that on.
 
-Employees can already see their own attendance, timeline, programs, websites and screenshots, as their managers do,
-with their record, their schedule, whether monitoring is on, and the
+Employees can already see their own attendance, live state, timeline, programs, websites and screenshots, as
+their managers do. They can download all of it for up to 31 days at a time, with the list of people who opened
+their pictures. They also see their record, their schedule, whether monitoring is on and the
 organization's privacy contact, on their "My work" page. The audit log names the fields changed on an
 employee record, but not their values.

@@ -25,6 +25,9 @@ export type UsageTotal = Schemas["UsageTotal"];
 export type Screenshot = Schemas["ScreenshotOut"];
 export type ScreenshotPage = Schemas["ScreenshotPage"];
 
+export type LivePerson = Schemas["LivePerson"];
+export type Live = Schemas["LiveOut"];
+
 export type Page<T> = { items: T[]; total: number; page: number; page_size: number };
 
 export class ApiError extends Error {
@@ -42,6 +45,11 @@ export class ApiError extends Error {
 // Held in memory only. The refresh token is an HttpOnly cookie that scripts cannot read.
 let accessToken: string | null = null;
 let refreshing: Promise<boolean> | null = null;
+
+/** For the live connection, which cannot send headers. */
+export function currentAccessToken() {
+  return accessToken;
+}
 
 export function setAccessToken(token: string | null) {
   accessToken = token;

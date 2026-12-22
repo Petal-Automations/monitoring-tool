@@ -1,13 +1,27 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { z } from "zod";
 
+import { ApiForm } from "@/components/auth-form";
 import { DayField } from "@/components/day-field";
 import { DayView } from "@/components/day-view";
 import { Gallery } from "@/components/gallery";
+import { InFront, STATES } from "@/components/live";
 import { LoadState } from "@/components/load-state";
 import { PageHeader, Panel } from "@/components/ui/panel";
-import type { AttendanceDay, Schemas, ScreenshotPage, Timeline } from "@/lib/api";
+import { TextField } from "@/components/ui/field";
+import {
+  api,
+  type AttendanceDay,
+  type LivePerson,
+  type Schemas,
+  type ScreenshotPage,
+  type Timeline,
+} from "@/lib/api";
+import { useSession } from "@/lib/session";
+import { addDays } from "@/lib/time";
 import { describeHours, formatDateTime, formatDay, WEEKDAYS } from "@/lib/format";
 import { useOrgQuery } from "@/lib/use-org";
 
@@ -51,7 +65,9 @@ export default function MyWorkPage() {
                 </section>
               )}
             </LoadState>
+            <OwnLive />
             <OwnDay today={data.today} />
+            <OwnExport today={data.today} />
             <div className="grid items-start gap-6 lg:grid-cols-2">
               <Panel className="p-5">
                 <h2 className="font-semibold">Today, {formatDay(data.today)}</h2>
@@ -103,6 +119,93 @@ export default function MyWorkPage() {
       )}
     </LoadState>
   );
+}
+
+/** The live page of the managers has this line about the person. */
+function OwnLive() {
+  const orgId = useSession().org.organization_id;
+  const live = useQuery({
+    queryKey: [orgId, "own-live"],
+    queryFn: () => api<LivePerson>("/employee/live", { orgId }),
+    refetchInterval: 30_000,
+  });
+  return (
+    <Panel className="p-5" aria-label="Right now">
+      <h2 className="font-semibold">Right now</h2>
+      <p className="mt-1 text-muted">Your managers see this on their live page.</p>
+      <LoadState query={live}>
+        {(person) => (
+          <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <strong>{STATES[person.state].label}</strong>
+            <InFront person={person} />
+          </div>
+        )}
+      </LoadState>
+    </Panel>
+  );
+}
+
+const exportSchema = z
+  .object({ first_day: z.string().min(1, "Choose a date"), last_day: z.string() })
+  .refine((v) => v.last_day >= v.first_day, {
+    path: ["last_day"],
+    message: "The last day must not be before the first",
+  })
+  .refine((v) => v.last_day <= addDays(v.first_day, 30), {
+    path: ["last_day"],
+    message: "Choose at most 31 days",
+  });
+
+/** Everything that was recorded about the person, as a file. */
+function OwnExport({ today }: { today: string }) {
+  const orgId = useSession().org.organization_id;
+  return (
+    <Panel className="p-5" aria-label="Your data">
+      <h2 className="font-semibold">Your data</h2>
+      <p className="mb-4 mt-1 max-w-prose text-muted">
+        Download what was recorded about you, and who opened pictures of your screens. The file is
+        in JSON, a format that other programs can read. Save the pictures themselves from the day
+        above.
+      </p>
+      <ApiForm
+        schema={exportSchema}
+        defaults={{ first_day: addDays(today, -6), last_day: today }}
+        submitLabel="Download"
+        onSubmit={async (values) => {
+          const data = await api<unknown>("/employee/export", { orgId, query: values });
+          save(data, `workpulse-${values.first_day}-to-${values.last_day}.json`);
+        }}
+      >
+        {(form, error) => (
+          <div className="grid gap-4 sm:max-w-md sm:grid-cols-2">
+            <TextField
+              label="First day"
+              type="date"
+              error={error("first_day")}
+              {...form.register("first_day")}
+            />
+            <TextField
+              label="Last day"
+              type="date"
+              error={error("last_day")}
+              {...form.register("last_day")}
+            />
+          </div>
+        )}
+      </ApiForm>
+    </Panel>
+  );
+}
+
+function save(data: unknown, name: string) {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 /** What was recorded about one day. It is the same view that a manager has. */

@@ -337,7 +337,9 @@ async def store_activity(body: ActivityBatch, db: DbSession, current: CurrentDev
         for s in body.usage
         if s.kind in allowed
         and past(s)
-        and not (s.kind == UsageKind.WEBSITE and is_excluded(s.name, policy.excluded_websites))
+        and not (
+            s.kind == UsageKind.WEBSITE and service.is_excluded(s.name, policy.excluded_websites)
+        )
     ]
     stored = 0
     touched: list[datetime] = []
@@ -356,11 +358,36 @@ async def store_activity(body: ActivityBatch, db: DbSession, current: CurrentDev
     return BatchOut(stored=stored, ignored=received - stored)
 
 
-def is_excluded(domain: str, excluded: Sequence[str]) -> bool:
-    return any(domain == d or domain.endswith("." + d) for d in excluded)
-
-
 # Reading
+
+
+async def recorded(
+    db: DbSession,
+    employee: Employee,
+    model: type[ActivitySpan] | type[UsageSpan],
+    begins: datetime,
+    ends: datetime,
+) -> list[TimelineEntry]:
+    """What was recorded in this time. Spans without a gap between them become one entry."""
+    name = UsageSpan.name if model is UsageSpan else null()
+    rows = await db.execute(
+        select(model.kind, name, model.started_at, model.ended_at)
+        .where(
+            model.employee_id == employee.id,
+            model.started_at < ends,
+            model.ended_at > begins,
+            model.started_at > begins - DAY,  # spans are short, so the index can be used
+        )
+        .order_by(model.started_at, model.id)
+    )
+    merged: list[TimelineEntry] = []
+    for kind, label, start, end in rows:
+        last = merged[-1] if merged else None
+        if last and (last.kind, last.name) == (kind, label) and start <= last.ended_at:
+            last.ended_at = max(last.ended_at, end)
+        else:
+            merged.append(TimelineEntry(kind=kind, name=label, started_at=start, ended_at=end))
+    return merged
 
 
 async def build_timeline(db: DbSession, employee: Employee, day: date) -> Timeline:
@@ -368,35 +395,14 @@ async def build_timeline(db: DbSession, employee: Employee, day: date) -> Timeli
     zone, hours = ZoneInfo(plan.timezone), service.hours_of(plan.schedule)
     begins, ends = day_start(day, hours, zone), day_start(day + DAY, hours, zone)
 
-    async def entries(model: type[ActivitySpan] | type[UsageSpan]) -> list[TimelineEntry]:
-        name = UsageSpan.name if model is UsageSpan else null()
-        rows = await db.execute(
-            select(model.kind, name, model.started_at, model.ended_at)
-            .where(
-                model.employee_id == employee.id,
-                model.started_at < ends,
-                model.ended_at > begins,
-                model.started_at > begins - DAY,  # spans are short, so the index can be used
-            )
-            .order_by(model.started_at, model.id)
-        )
-        merged: list[TimelineEntry] = []
-        for kind, label, start, end in rows:
-            last = merged[-1] if merged else None
-            if last and (last.kind, last.name) == (kind, label) and start <= last.ended_at:
-                last.ended_at = max(last.ended_at, end)
-            else:
-                merged.append(TimelineEntry(kind=kind, name=label, started_at=start, ended_at=end))
-        return merged
-
     return Timeline(
         employee_id=employee.id,
         employee_name=employee.full_name,
         timezone=plan.timezone,
         begins_at=begins,
         ends_at=ends,
-        activity=await entries(ActivitySpan),
-        usage=await entries(UsageSpan),
+        activity=await recorded(db, employee, ActivitySpan, begins, ends),
+        usage=await recorded(db, employee, UsageSpan, begins, ends),
     )
 
 

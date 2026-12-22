@@ -91,6 +91,29 @@ export async function openOrganization(request: APIRequestContext, owner: string
   return { headers, create };
 }
 
+type Organization = Awaited<ReturnType<typeof openOrganization>>;
+
+/** Invites the employee and accepts, so that they can sign in with `PASSWORD`. */
+export async function joinAsEmployee(
+  request: APIRequestContext,
+  { headers, create }: Organization,
+  employeeId: string,
+  email: string,
+) {
+  const roles: { id: string; key: string }[] = await (
+    await request.get("/api/v1/roles", { headers })
+  ).json();
+  await create("/employees/invitations", {
+    employee_id: employeeId,
+    role_id: roles.find((role) => role.key === "employee")!.id,
+  });
+  const token = (await emailedLink(request, email, "Join")).split("#token=")[1];
+  const accepted = await request.post("/api/v1/invitations/accept", {
+    data: { token, password: PASSWORD },
+  });
+  expect(accepted.ok(), await accepted.text()).toBe(true);
+}
+
 /** Starts the real agent core on this computer and links it. */
 export async function startAgent(link: string) {
   const folder = await mkdtemp(join(tmpdir(), "workpulse-agent-"));

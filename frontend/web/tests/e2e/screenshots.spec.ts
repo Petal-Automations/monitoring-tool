@@ -2,9 +2,8 @@ import { expect, test } from "@playwright/test";
 
 import {
   AGENT,
-  emailedLink,
+  joinAsEmployee,
   openOrganization,
-  PASSWORD,
   signIn,
   startAgent,
   watchForProblems,
@@ -69,18 +68,7 @@ test("a picture goes from the computer to the people who may see it", async ({
   });
 
   await test.step("the employee sees it, and who looked at it", async () => {
-    const roles: { id: string; key: string }[] = await (
-      await request.get("/api/v1/roles", { headers })
-    ).json();
-    await create("/employees/invitations", {
-      employee_id: ravi.id,
-      role_id: roles.find((role) => role.key === "employee")!.id,
-    });
-    const invitation = await emailedLink(request, email, "Join Lotus Support on WorkPulse AI");
-    const accepted = await request.post("/api/v1/invitations/accept", {
-      data: { token: invitation.split("#token=")[1], password: PASSWORD },
-    });
-    expect(accepted.ok(), await accepted.text()).toBe(true);
+    await joinAsEmployee(request, { headers, create }, ravi.id, email);
     const own = await (await browser.newContext()).newPage();
     await signIn(own, email);
     await expect(own.getByRole("link", { name: "Screenshots" })).toHaveCount(0);

@@ -91,6 +91,9 @@ public sealed record EnrollmentPreview(
 
 public sealed record Enrollment(Guid DeviceId, string Credential, int HeartbeatSeconds);
 
+/// <summary>What is recorded at this moment, for the live page of the organization.</summary>
+public sealed record CurrentState(ActivityKind Activity, DateTimeOffset Since, string? Program, string? Website);
+
 public sealed record HeartbeatReply(int HeartbeatSeconds, bool RotateCredential, string PolicyVersion);
 
 public enum PictureStatus

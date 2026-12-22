@@ -41,6 +41,13 @@ public sealed class ActivityTracker(Action<Recorded> record)
     private readonly Track _website = new((name, _, start, end) =>
         record(new UsageSpan(Guid.NewGuid(), UsageKind.Website, name, start, end)));
 
+    /// <summary>What is recorded at this moment, or null for nothing.</summary>
+    public CurrentState? StateAt(DateTimeOffset now) =>
+        _activity.CurrentAt(now) is { } activity
+            ? new CurrentState(
+                activity.Kind, activity.Since, _program.CurrentAt(now)?.Name, _website.CurrentAt(now)?.Name)
+            : null;
+
     /// <summary>Observe a moment inside <paramref name="window"/>, in which recording is allowed.</summary>
     public void Observe(DateTimeOffset now, ActivitySample sample, DevicePolicy policy, RecordingWindow window)
     {
@@ -97,6 +104,7 @@ public sealed class ActivityTracker(Action<Recorded> record)
     private sealed class Track(Action<string, ActivityKind, DateTimeOffset, DateTimeOffset> emit)
     {
         private (string Name, ActivityKind Kind)? _current;
+        private DateTimeOffset _began;
         private DateTimeOffset _start;
         private DateTimeOffset _seen;
 
@@ -105,7 +113,7 @@ public sealed class ActivityTracker(Action<Recorded> record)
             (string, ActivityKind)? next = name is null ? null : (name, kind);
             if (_current is { } current)
             {
-                if (next == current && IsWithin(now, kind == ActivityKind.Break ? LongestBreakGap : LongestGap))
+                if (next == current && IsWithin(now, GapOf(kind)))
                 {
                     _seen = now;
                     while (now - _start >= LongestSpan)
@@ -116,8 +124,14 @@ public sealed class ActivityTracker(Action<Recorded> record)
                 }
                 End(now);
             }
-            (_current, _start, _seen) = (next, now, now);
+            (_current, _began, _start, _seen) = (next, now, now, now);
         }
+
+        /// <summary>The start is that of the whole time, also when it was cut into several spans.</summary>
+        public (string Name, ActivityKind Kind, DateTimeOffset Since)? CurrentAt(DateTimeOffset now) =>
+            _current is { } current && IsWithin(now, GapOf(current.Kind))
+                ? (current.Name, current.Kind, _began)
+                : null;
 
         public void EndIfBefore(DateTimeOffset moment)
         {
@@ -139,6 +153,8 @@ public sealed class ActivityTracker(Action<Recorded> record)
         }
 
         public void Discard() => _current = null;
+
+        private static TimeSpan GapOf(ActivityKind kind) => kind == ActivityKind.Break ? LongestBreakGap : LongestGap;
 
         // A clock that was set back makes the length unknown, just like a long silence.
         private bool IsWithin(DateTimeOffset now, TimeSpan gap) => now >= _seen && now - _seen <= gap;

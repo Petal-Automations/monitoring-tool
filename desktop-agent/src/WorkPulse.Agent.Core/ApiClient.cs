@@ -25,7 +25,12 @@ public interface IAgentApi : IDisposable
         string token, string acceptedNoticeVersion, ComputerInfo computer, CancellationToken cancel);
 
     Task<HeartbeatReply> HeartbeatAsync(
-        Guid deviceId, string credential, ComputerInfo computer, AgentHealth health, CancellationToken cancel);
+        Guid deviceId,
+        string credential,
+        ComputerInfo computer,
+        AgentHealth health,
+        CurrentState? now,
+        CancellationToken cancel);
 
     Task SendEventsAsync(
         Guid deviceId, string credential, IReadOnlyList<AgentEvent> events, CancellationToken cancel);
@@ -97,7 +102,12 @@ public sealed class ApiClient : IAgentApi
             cancel);
 
     public Task<HeartbeatReply> HeartbeatAsync(
-        Guid deviceId, string credential, ComputerInfo computer, AgentHealth health, CancellationToken cancel) =>
+        Guid deviceId,
+        string credential,
+        ComputerInfo computer,
+        AgentHealth health,
+        CurrentState? now,
+        CancellationToken cancel) =>
         PostAsync<HeartbeatReply>(
             $"{deviceId}/heartbeat",
             credential,
@@ -109,6 +119,7 @@ public sealed class ApiClient : IAgentApi
                 health.PendingEvents,
                 health.LostEvents,
                 health.LastError,
+                Now = now,
             },
             cancel);
 

@@ -151,7 +151,11 @@ CurrentDevice = Annotated[DeviceContext, Depends(current_device)]
 
 
 def is_online(device: Device, now: datetime) -> bool:
-    return device.revoked_at is None and now - device.last_seen_at < OFFLINE_AFTER
+    return (
+        device.revoked_at is None
+        and not device.stopped
+        and now - device.last_seen_at < OFFLINE_AFTER
+    )
 
 
 def status_of(device: Device, now: datetime) -> Literal["online", "offline", "revoked"]:

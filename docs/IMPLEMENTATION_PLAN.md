@@ -20,8 +20,9 @@ technology stack is used as written, with the deviations listed in
 | 4. Windows agent foundation | Done, except signing and automatic updates |
 | 5. Attendance and activity | Done, except items listed below |
 | 6. Screenshots | Done, except a trial on an ordinary PC |
-| 7. Live dashboard | Next |
-| 8 to 14 | `NOT_STARTED` |
+| 7. Live dashboard | Done |
+| 8. Analytics and reports | Next |
+| 9 to 14 | `NOT_STARTED` |
 
 ## Feature status
 
@@ -65,6 +66,9 @@ technology stack is used as written, with the deviations listed in
 | Employees see their own pictures and who opened them | `VERIFIED` |
 | Deletion when the time is over, from storage and database | `TESTED` |
 | Attendance, Activity and Monitoring pages, own day on "My work" | `VERIFIED` |
+| Live page: states, filters, news within seconds, lost connection | `VERIFIED` with the real agent core on Linux |
+| Live page only for one's own teams | `TESTED` |
+| Employees see their live state and download their own data | `VERIFIED` |
 | Time partitions and load test for activity data | `NOT_STARTED`, moved to Phase 12 |
 | Device linking, credentials, rotation, revocation | `VERIFIED` with the real agent core on Linux |
 | Heartbeat, connection history, device problems | `VERIFIED` |
@@ -78,15 +82,15 @@ technology stack is used as written, with the deviations listed in
 | Public website: features, pricing, security, contact | `NOT_STARTED` |
 | Multi-factor authentication | `NOT_STARTED` |
 
-## Phase 7: next
+## Phase 8: next
 
-1. A live dashboard: who is active, idle, on a break or not connected now, with department and team
-   filters. It updates without reloading the page.
-2. One person's details from the dashboard, limited by the same permissions as today.
-3. The rest of the employee portal, such as an export of one's own data.
+1. Reports about attendance, activity, programs and websites, for a person, a team or the organization.
+2. Categories for programs and websites, which each organization decides for itself.
+3. Reports as CSV and PDF, made in the background, with a link that expires.
+4. Summaries for each day, so that long ranges load quickly.
 
-Done when a change on a computer appears on the dashboard within seconds, managers see only their
-teams there, and the page says so when its connection is lost.
+Done when a manager can compare weeks, download a report with only their own teams in it, and check every
+number against the timeline.
 
 ## Risks
 
