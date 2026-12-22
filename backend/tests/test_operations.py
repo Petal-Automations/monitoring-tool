@@ -53,7 +53,7 @@ def test_numbers_for_the_monitoring(
     assert now['workpulse_part_up{part="redis"}'] == 1
     assert now['workpulse_queue_waiting{queue="default"}'] == 0
     assert 0 < now["workpulse_database_connections"] < now["workpulse_database_connections_max"]
-    assert 'workpulse_job_problem{job="maintenance.erase"}' in now
+    assert 'workpulse_job_problem{task="maintenance.erase"}' in now
     assert seen(0, 501)["workpulse_computers_behind"] == 1
     silent = seen(300)
     assert (silent["workpulse_computers_online"], silent["workpulse_computers_silent"]) == (0, 1)

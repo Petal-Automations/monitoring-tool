@@ -1,0 +1,8 @@
+# Only for compose.monitoring.yaml. On Kubernetes, the ServiceMonitor of the chart does this.
+global: { scrape_interval: 15s, evaluation_interval: 15s }
+rule_files: [alerts.yaml]
+alerting:
+  alertmanagers: [{ static_configs: [{ targets: ["alertmanager:9093"] }] }]
+scrape_configs:
+  - job_name: workpulse-api
+    static_configs: [{ targets: ["api:8000"], labels: { namespace: workpulse } }]

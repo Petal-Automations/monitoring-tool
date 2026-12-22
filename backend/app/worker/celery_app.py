@@ -1,9 +1,10 @@
 """Celery application. Run one beat, and a worker for each queue, as separate processes."""
 
+from pathlib import Path
 from typing import Any
 
 from celery import Celery
-from celery.signals import setup_logging
+from celery.signals import heartbeat_sent, setup_logging, worker_ready
 from sqlalchemy.exc import OperationalError
 
 from app.core.config import get_settings
@@ -112,3 +113,14 @@ celery_app.conf.update(
 def _configure_logging(**_: Any) -> None:
     configure_logging(get_settings().log_level)
     start_error_tracking("worker")
+
+
+# A worker that still talks to the queue touches this file, and Kubernetes looks at its age. Asking
+# the worker itself would start a whole Python program every time.
+ALIVE = Path("/tmp/alive")  # noqa: S108
+
+
+@worker_ready.connect
+@heartbeat_sent.connect
+def _alive(**_: Any) -> None:
+    ALIVE.touch()

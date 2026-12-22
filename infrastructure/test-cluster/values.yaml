@@ -1,0 +1,28 @@
+# Only for scripts/cluster_check.py. Everything is deployed as in production, except for the size.
+environment: staging
+image: { registry: workpulse }
+ingress:
+  host: app.workpulse.test
+  className: traefik
+  trustedProxies: ["10.42.0.0/16"]
+caConfigMap: ca
+settings:
+  WP_S3_ENDPOINT_URL: http://objectstore.parts.svc.cluster.local:8333
+  WP_S3_PUBLIC_URL: https://files.workpulse.test
+  WP_SMTP_HOST: mailpit.parts.svc.cluster.local
+  WP_SMTP_PORT: 1025
+backup:
+  settings:
+    WP_BACKUP_ENDPOINT_URL: http://objectstore.parts.svc.cluster.local:8333
+    WP_BACKUP_BUCKET: workpulse-backups
+web: { resources: { requests: { cpu: 50m } } }
+api: { resources: { requests: { cpu: 50m } } }
+workers:
+  default: { replicas: 1, resources: { requests: { cpu: 20m, memory: 128Mi } } }
+  reports: { replicas: 1, resources: { requests: { cpu: 20m, memory: 128Mi } } }
+  ai: { resources: { requests: { cpu: 20m, memory: 128Mi } } }
+networkPolicy:
+  ingressNamespace: kube-system
+  egress:
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: parts } } }]
+      ports: [{ port: 5432 }, { port: 6379 }, { port: 8333 }, { port: 1025 }]

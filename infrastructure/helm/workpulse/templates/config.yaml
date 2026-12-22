@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{ include "workpulse.labels" . | nindent 4 }}
+data: {{ include "workpulse.allSettings" . | nindent 2 }}
+---
+# Nothing here talks to Kubernetes, so the account has no rights and no token.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{ include "workpulse.labels" . | nindent 4 }}
+automountServiceAccountToken: false

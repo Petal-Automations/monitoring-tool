@@ -43,7 +43,7 @@ async def _database(registry: CollectorRegistry) -> None:
         runs = {run.name: run for run in (await db.scalars(select(JobRun))).all()}
     for name, value in row._mapping.items():
         Gauge(f"workpulse_{name}", HELP[name], registry=registry).set(value)
-    late = Gauge("workpulse_job_problem", "1 if a regular job is late or failed", ["job"],
+    late = Gauge("workpulse_job_problem", "1 if a regular job is late or failed", ["task"],
                  registry=registry)  # fmt: skip
     now = datetime.now(UTC)
     for name, every in regular_jobs().items():

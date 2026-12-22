@@ -1,0 +1,61 @@
+{{- $workers := dict }}
+{{- range $queue, $worker := .Values.workers }}
+{{- $_ := set $workers (printf "worker-%s" $queue) (dict "of" $worker "command" (list "celery" "-A" "app.worker.celery_app" "worker" "-Q" $queue (printf "--concurrency=%v" $worker.concurrency) "--loglevel=INFO") "alive" "/tmp/alive" "minutes" 10 "grace" 310) }}
+{{- end }}
+{{- $scheduler := dict "replicas" 1 "autoscaling" (dict "enabled" false) "resources" .Values.scheduler.resources }}
+{{- $_ := set $workers "scheduler" (dict "of" $scheduler "command" (list "celery" "-A" "app.worker.celery_app" "beat" "--schedule=/tmp/beat" "--pidfile=" "--loglevel=INFO") "alive" "/tmp/beat*" "minutes" 15 "grace" 30) }}
+{{- range $name, $program := $workers }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}
+  labels: {{ include "workpulse.labels" $ | nindent 4 }}
+spec:
+  {{- if not $program.of.autoscaling.enabled }}
+  replicas: {{ $program.of.replicas }}
+  {{- end }}
+  {{- if eq $name "scheduler" }}
+  # The old one stops before the new one starts.
+  strategy: { type: Recreate }
+  {{- else }}
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  {{- end }}
+  selector:
+    matchLabels: {{ include "workpulse.selector" (list $ $name) | nindent 6 }}
+  template:
+    metadata:
+      labels: {{ include "workpulse.selector" (list $ $name) | nindent 8 }}
+      annotations: { checksum/settings: {{ include "workpulse.allSettings" $ | sha256sum }} }
+    spec:
+      serviceAccountName: {{ $.Release.Name }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # A job may take five minutes. One that is cut off is done again by another worker.
+      terminationGracePeriodSeconds: {{ $program.grace }}
+      securityContext: {{ include "workpulse.podSecurity" 10001 | nindent 8 }}
+      {{- include "workpulse.placement" $ | nindent 6 }}
+      {{- include "workpulse.spread" (list $ $name) | nindent 6 }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "workpulse.backend" $ }}
+          command: {{ toJson $program.command }}
+          envFrom:
+            - configMapRef: { name: {{ $.Release.Name }} }
+            - secretRef: { name: {{ $.Values.secrets.app }} }
+          securityContext: {{ include "workpulse.containerSecurity" $ | nindent 12 }}
+          resources: {{ toYaml $program.of.resources | nindent 12 }}
+          # The program touches a file while it can reach the queue.
+          startupProbe:
+            exec: { command: [sh, -c, "ls {{ $program.alive }}"] }
+            periodSeconds: 3
+            failureThreshold: 60
+          readinessProbe: &alive
+            exec: { command: [sh, -c, "find {{ $program.alive }} -mmin -{{ $program.minutes }} | grep -q ."] }
+            periodSeconds: 30
+            timeoutSeconds: 5
+          livenessProbe: *alive
+          volumeMounts: {{ include "workpulse.mounts" $ | nindent 12 }}
+      volumes: {{ include "workpulse.volumes" $ | nindent 8 }}
+{{- include "workpulse.scaling" (dict "root" $ "name" $name "of" $program.of) }}
+{{- end }}

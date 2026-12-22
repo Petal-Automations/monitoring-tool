@@ -1,0 +1,134 @@
+# Every value that has no safe default is empty, and the chart refuses to install without it.
+# values-staging.yaml and values-production.yaml show complete examples. See docs/DEPLOYMENT.md.
+
+# staging or production. Both refuse to start with unsafe settings.
+environment: production
+
+image:
+  # The two images are <registry>/backend and <registry>/web.
+  registry: ghcr.io/petal-automations/monitoring-tool
+  # A version or the commit it was built from. "latest" is refused, because it cannot be rolled back.
+  tag: ""
+  # For a private registry: [{name: my-pull-secret}]
+  pullSecrets: []
+
+ingress:
+  # The name that people open, such as app.example.com.
+  host: ""
+  className: ""
+  # A Secret of the type kubernetes.io/tls. cert-manager can create it.
+  tlsSecret: workpulse-tls
+  # For example cert-manager.io/cluster-issuer: letsencrypt
+  annotations: {}
+  # Addresses that may say on whose behalf they ask, such as the pod network of the ingress
+  # controller: ["10.42.0.0/16"]. Without them, the limits for sign-in attempts would count
+  # everybody as one person.
+  trustedProxies: []
+
+secrets:
+  # Secrets that exist already. The chart never holds a secret value. docs/DEPLOYMENT.md lists what
+  # each has to hold.
+  app: workpulse
+  # Only for the migration and the backup: the database role that owns the tables.
+  migration: workpulse-migration
+  backup: workpulse-backup
+
+# Settings that are not secret, such as WP_SMTP_HOST. See docs/DEPLOYMENT.md.
+settings: {}
+
+# Certificates of a private authority, as a ConfigMap with the key ca.crt. The file replaces the
+# usual list, so it has to hold every authority that is needed.
+caConfigMap: ""
+
+web:
+  replicas: 2
+  autoscaling: { enabled: true, max: 6, cpu: 70 }
+  resources:
+    requests: { cpu: 100m, memory: 160Mi }
+    limits: { memory: 512Mi }
+
+api:
+  replicas: 2
+  autoscaling: { enabled: true, max: 6, cpu: 70 }
+  resources:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits: { memory: 768Mi }
+
+# One entry for each queue. Long reports and slow AI answers do not hold up emails and deletions.
+workers:
+  default:
+    replicas: 2
+    concurrency: 2
+    autoscaling: { enabled: true, max: 4, cpu: 80 }
+    resources:
+      requests: { cpu: 100m, memory: 384Mi }
+      limits: { memory: 1Gi }
+  reports:
+    replicas: 2
+    concurrency: 2
+    autoscaling: { enabled: true, max: 4, cpu: 80 }
+    resources:
+      requests: { cpu: 100m, memory: 384Mi }
+      limits: { memory: 1536Mi }
+  ai:
+    replicas: 1
+    concurrency: 2
+    autoscaling: { enabled: false }
+    resources:
+      requests: { cpu: 50m, memory: 384Mi }
+      limits: { memory: 1Gi }
+
+# There is always exactly one: two would queue every regular job twice.
+scheduler:
+  resources:
+    requests: { cpu: 20m, memory: 160Mi }
+    limits: { memory: 384Mi }
+
+migration:
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
+
+# An encrypted dump of the database in a bucket of its own, in addition to the backups of the
+# database provider.
+backup:
+  enabled: true
+  schedule: "15 2 * * *"
+  timeZone: Etc/UTC
+  keepDays: 30
+  # The same main version as the database server.
+  postgresImage: postgres:17-alpine
+  # Also copies all screenshots and reports. Only for small systems: a bucket with versions and
+  # replication is better.
+  files: false
+  settings: {}
+  # Space for the dump and its encrypted copy.
+  space: 20Gi
+  resources:
+    requests: { cpu: 100m, memory: 256Mi, ephemeral-storage: 1Gi }
+    limits: { memory: 1Gi, ephemeral-storage: 21Gi }
+
+networkPolicy:
+  enabled: true
+  # The namespaces that hold the ingress controller and Prometheus.
+  ingressNamespace: ""
+  monitoringNamespace: monitoring
+  # Where the servers may connect to. 169.254.0.0/16 holds the keys of the cloud account.
+  egress:
+    - to: [{ ipBlock: { cidr: 0.0.0.0/0, except: [169.254.0.0/16] } }]
+      ports:
+        - { port: 5432, protocol: TCP } # PostgreSQL
+        - { port: 6379, protocol: TCP } # Redis
+        - { port: 443, protocol: TCP } # storage, AI and payments
+        - { port: 587, protocol: TCP } # mail
+
+# All three need the Prometheus Operator, and Grafana with its sidecar for dashboards.
+monitoring:
+  serviceMonitor: false
+  rules: false
+  dashboards: false
+  # Labels by which the Prometheus Operator finds them, such as release: monitoring.
+  labels: {}
+
+nodeSelector: {}
+tolerations: []

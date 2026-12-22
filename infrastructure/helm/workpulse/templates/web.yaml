@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-web
+  labels: {{ include "workpulse.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.web.autoscaling.enabled }}
+  replicas: {{ .Values.web.replicas }}
+  {{- end }}
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector:
+    matchLabels: {{ include "workpulse.selector" (list $ "web") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{ include "workpulse.selector" (list $ "web") | nindent 8 }}
+    spec:
+      serviceAccountName: {{ .Release.Name }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {{ include "workpulse.podSecurity" 65532 | nindent 8 }}
+      {{- include "workpulse.placement" . | nindent 6 }}
+      {{- include "workpulse.spread" (list $ "web") | nindent 6 }}
+      containers:
+        - name: web
+          image: {{ .Values.image.registry }}/web:{{ include "workpulse.tag" . }}
+          env:
+            # Pages may show pictures from the private storage.
+            - { name: STORAGE_ORIGIN, value: {{ .Values.settings.WP_S3_PUBLIC_URL | default .Values.settings.WP_S3_ENDPOINT_URL | default "" | quote }} }
+          ports: [{ name: http, containerPort: 3000 }]
+          securityContext: {{ include "workpulse.containerSecurity" . | nindent 12 }}
+          resources: {{ toYaml .Values.web.resources | nindent 12 }}
+          startupProbe: { httpGet: { path: /login, port: http }, periodSeconds: 2, failureThreshold: 30, timeoutSeconds: 3 }
+          readinessProbe: { httpGet: { path: /login, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          livenessProbe: { httpGet: { path: /login, port: http }, periodSeconds: 20, timeoutSeconds: 5 }
+          # Traffic still arrives for a moment after a pod is told to stop.
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-web
+  labels: {{ include "workpulse.labels" . | nindent 4 }}
+spec:
+  selector: {{ include "workpulse.selector" (list $ "web") | nindent 4 }}
+  ports: [{ name: http, port: 80, targetPort: http }]
+{{- include "workpulse.scaling" (dict "root" $ "name" "web" "of" .Values.web) }}

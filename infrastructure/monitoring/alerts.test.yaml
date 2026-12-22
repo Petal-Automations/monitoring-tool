@@ -1,0 +1,95 @@
+# promtool test rules infrastructure/monitoring/alerts.test.yaml
+rule_files:
+  - ../helm/workpulse/files/alerts.yaml
+  - ../helm/workpulse/files/alerts-kubernetes.yaml
+evaluation_interval: 1m
+tests:
+  - name: a healthy system says nothing
+    interval: 1m
+    input_series:
+      - { series: 'up{job="workpulse-api", namespace="workpulse"}', values: 1x120 }
+      - { series: 'workpulse_part_up{namespace="workpulse", part="database"}', values: 1x120 }
+      - { series: 'workpulse_part_up{namespace="workpulse", part="redis"}', values: 1x120 }
+      - { series: 'workpulse_http_requests_total{namespace="workpulse", status="200", route="/x"}', values: 0+600x120 }
+      - { series: 'workpulse_http_requests_total{namespace="workpulse", status="500", route="/x"}', values: 0+5x120 }
+      - { series: 'workpulse_http_request_seconds_bucket{namespace="workpulse", route="/x", le="0.5"}', values: 0+600x120 }
+      - { series: 'workpulse_http_request_seconds_bucket{namespace="workpulse", route="/x", le="2.5"}', values: 0+605x120 }
+      - { series: 'workpulse_http_request_seconds_bucket{namespace="workpulse", route="/x", le="+Inf"}', values: 0+605x120 }
+      - { series: 'workpulse_database_connections{namespace="workpulse"}', values: 20x120 }
+      - { series: 'workpulse_database_connections_max{namespace="workpulse"}', values: 100x120 }
+      - { series: 'workpulse_queue_waiting{namespace="workpulse", queue="default"}', values: 3x120 }
+      - { series: 'workpulse_job_problem{namespace="workpulse", task="maintenance.erase"}', values: 0x120 }
+      - { series: 'workpulse_emails_waiting{namespace="workpulse"}', values: 0x120 }
+      - { series: 'workpulse_emails_failed{namespace="workpulse"}', values: 2x120 }
+      - { series: 'workpulse_http_requests_total{namespace="workpulse", method="POST", status="200", route="/devices/{device_id}/screenshots"}', values: 0+10x120 }
+      - { series: 'workpulse_http_requests_total{namespace="workpulse", method="POST", status="200", route="/devices/{device_id}/screenshots/{screenshot_id}/stored"}', values: 0+10x120 }
+      - { series: 'workpulse_computers_online{namespace="workpulse"}', values: 200x120 }
+      - { series: 'workpulse_computers_silent{namespace="workpulse"}', values: 12x120 }
+      - { series: 'workpulse_computers_behind{namespace="workpulse"}', values: 1x120 }
+      - { series: 'kube_cronjob_status_last_successful_time{namespace="workpulse", cronjob="workpulse-backup"}', values: 0x120 }
+      - { series: 'kube_deployment_spec_replicas{namespace="workpulse", deployment="workpulse-api"}', values: 2x120 }
+      - { series: 'kube_deployment_status_replicas_available{namespace="workpulse", deployment="workpulse-api"}', values: 2x120 }
+      - { series: 'kube_pod_container_status_restarts_total{namespace="workpulse", pod="a", container="api"}', values: 1x120 }
+      - { series: 'container_memory_working_set_bytes{namespace="workpulse", pod="a", container="api"}', values: 50x120 }
+      - { series: 'kube_pod_container_resource_limits{namespace="workpulse", pod="a", container="api", resource="memory"}', values: 100x120 }
+      - { series: 'kube_horizontalpodautoscaler_status_current_replicas{namespace="workpulse", horizontalpodautoscaler="workpulse-api"}', values: 2x120 }
+      - { series: 'kube_horizontalpodautoscaler_spec_max_replicas{namespace="workpulse", horizontalpodautoscaler="workpulse-api"}', values: 6x120 }
+    promql_expr_test:
+      - { expr: 'count(ALERTS)', eval_time: 110m, exp_samples: [] }
+
+  - name: everything is wrong at once
+    interval: 1m
+    input_series:
+      - { series: 'up{job="workpulse-api", namespace="workpulse"}', values: 0x120 }
+      - { series: 'workpulse_part_up{namespace="workpulse", part="database"}', values: 0x120 }
+      - { series: 'workpulse_http_requests_total{namespace="workpulse", status="200", route="/x"}', values: 0+100x120 }
+      - { series: 'workpulse_http_requests_total{namespace="workpulse", status="500", route="/x"}', values: 0+20x120 }
+      - { series: 'workpulse_http_request_seconds_bucket{namespace="workpulse", route="/x", le="0.5"}', values: 0+10x120 }
+      - { series: 'workpulse_http_request_seconds_bucket{namespace="workpulse", route="/x", le="2.5"}', values: 0+120x120 }
+      - { series: 'workpulse_http_request_seconds_bucket{namespace="workpulse", route="/x", le="+Inf"}', values: 0+120x120 }
+      - { series: 'workpulse_database_connections{namespace="workpulse"}', values: 95x120 }
+      - { series: 'workpulse_database_connections_max{namespace="workpulse"}', values: 100x120 }
+      - { series: 'workpulse_queue_waiting{namespace="workpulse", queue="reports"}', values: 500x120 }
+      - { series: 'workpulse_job_problem{namespace="workpulse", task="maintenance.erase"}', values: 1x120 }
+      - { series: 'workpulse_emails_waiting{namespace="workpulse"}', values: 4x120 }
+      # Pictures are announced, and none is ever stored.
+      - { series: 'workpulse_http_requests_total{namespace="workpulse", method="POST", status="200", route="/devices/{device_id}/screenshots"}', values: 0+10x120 }
+      - { series: 'workpulse_computers_online{namespace="workpulse"}', values: 50x120 }
+      - { series: 'workpulse_computers_silent{namespace="workpulse"}', values: 40x120 }
+      - { series: 'workpulse_computers_behind{namespace="workpulse"}', values: 9x120 }
+      - { series: 'kube_deployment_spec_replicas{namespace="workpulse", deployment="workpulse-api"}', values: 2x120 }
+      - { series: 'kube_deployment_status_replicas_available{namespace="workpulse", deployment="workpulse-api"}', values: 0x120 }
+      - { series: 'kube_pod_container_status_restarts_total{namespace="workpulse", pod="a", container="api"}', values: 0+1x120 }
+      - { series: 'container_memory_working_set_bytes{namespace="workpulse", pod="a", container="api"}', values: 95x120 }
+      - { series: 'kube_pod_container_resource_limits{namespace="workpulse", pod="a", container="api", resource="memory"}', values: 100x120 }
+      - { series: 'kube_horizontalpodautoscaler_status_current_replicas{namespace="workpulse", horizontalpodautoscaler="workpulse-api"}', values: 6x120 }
+      - { series: 'kube_horizontalpodautoscaler_spec_max_replicas{namespace="workpulse", horizontalpodautoscaler="workpulse-api"}', values: 6x120 }
+    promql_expr_test:
+      # One line for each rule, so a new rule without a test is noticed.
+      - expr: 'count by (alertname) (ALERTS{alertstate="firing"})'
+        eval_time: 110m
+        exp_samples:
+          - { labels: '{alertname="WorkPulseApiDown"}', value: 1 }
+          - { labels: '{alertname="WorkPulseManyErrors"}', value: 1 }
+          - { labels: '{alertname="WorkPulseSlow"}', value: 1 }
+          - { labels: '{alertname="WorkPulsePartUnavailable"}', value: 1 }
+          - { labels: '{alertname="WorkPulseDatabaseConnections"}', value: 1 }
+          - { labels: '{alertname="WorkPulseQueueBacklog"}', value: 1 }
+          - { labels: '{alertname="WorkPulseJobProblem"}', value: 1 }
+          - { labels: '{alertname="WorkPulseEmailsStuck"}', value: 1 }
+          - { labels: '{alertname="WorkPulseScreenshotUploads"}', value: 1 }
+          - { labels: '{alertname="WorkPulseComputersSilent"}', value: 1 }
+          - { labels: '{alertname="WorkPulseComputersBehind"}', value: 1 }
+          - { labels: '{alertname="WorkPulseBackupMissing"}', value: 1 }
+          - { labels: '{alertname="WorkPulsePodsMissing"}', value: 1 }
+          - { labels: '{alertname="WorkPulseRestarts"}', value: 1 }
+          - { labels: '{alertname="WorkPulseMemory"}', value: 1 }
+          - { labels: '{alertname="WorkPulseAtLargestSize"}', value: 1 }
+
+  - name: an old backup
+    interval: 1m
+    input_series:
+      - { series: 'kube_cronjob_status_last_successful_time{namespace="workpulse", cronjob="workpulse-backup"}', values: 0x1700 }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="WorkPulseBackupMissing", alertstate="firing"})', eval_time: 25h, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="WorkPulseBackupMissing", alertstate="firing"})', eval_time: 28h, exp_samples: [{ labels: '{}', value: 1 }] }
