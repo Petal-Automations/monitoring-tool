@@ -15,8 +15,13 @@ if helm upgrade --install workpulse "$chart" -n "$namespace" -f "$values" --set-
   echo "$version runs."
   exit 0
 fi
-kubectl -n "$namespace" get pods >&2 || true
-kubectl -n "$namespace" logs job/workpulse-migrate --tail 30 >&2 || true
+if [ -n "${GITHUB_ACTIONS:-}" ]; then
+  # Everybody can read that log, and messages of the database name its address.
+  echo "Look at it with: kubectl -n $namespace logs job/workpulse-migrate" >&2
+else
+  kubectl -n "$namespace" get pods >&2 || true
+  kubectl -n "$namespace" logs job/workpulse-migrate --tail 30 >&2 || true
+fi
 if [ -n "$before" ]; then
   helm -n "$namespace" rollback workpulse "$before" --wait --timeout "${DEPLOY_TIMEOUT:-15m}" >&2
   echo "$version failed. Revision $before is running again." >&2

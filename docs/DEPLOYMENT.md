@@ -114,7 +114,7 @@ The script waits until all programs run. Before that, a job changes the database
 
 1. Create the environments `staging` and `production`. Allow only the branch `main` for both.
 2. For `production`, add **required reviewers**. Without them the workflow refuses to run.
-3. In each, add the secret `KUBECONFIG`, and the variables `HELM_VALUES` (the whole values file) and `PUBLIC_URL`.
+3. In each, add the secrets `KUBECONFIG` and `HELM_VALUES` (the whole values file), and the variable `PUBLIC_URL`.
    The account in the kubeconfig needs rights in the namespace `workpulse` only.
 4. Set the repository variable `STAGING_READY` to `true`. From then on, staging gets every commit that passed.
 

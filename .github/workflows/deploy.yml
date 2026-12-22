@@ -67,7 +67,8 @@ jobs:
       - name: Install this version
         env:
           CLUSTER: ${{ secrets.KUBECONFIG }}
-          VALUES: ${{ vars.HELM_VALUES }}
+          # Everybody can read the log of a public repository, and it hides only secrets.
+          VALUES: ${{ secrets.HELM_VALUES }}
           REGISTRY: ghcr.io/${{ github.repository }}
         run: |
           umask 077
