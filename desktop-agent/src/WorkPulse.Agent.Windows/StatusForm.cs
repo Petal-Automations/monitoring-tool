@@ -19,6 +19,9 @@ internal sealed class StatusForm : Form
 
     public StatusForm(string version)
     {
+        var about = Updater.IsBuiltIn
+            ? $"Version {version}. New versions are installed by themselves when the computer starts."
+            : $"Version {version}";
         var column = Theme.Prepare(this, "WorkPulse");
         _banner = new FlowLayoutPanel
         {
@@ -36,7 +39,7 @@ internal sealed class StatusForm : Form
         buttons.Controls.AddRange([_link, _read, _break, _myPage, close]);
         CancelButton = close;
         column.Controls.AddRange(
-            [_banner, _notice, _contact, Theme.Text($"Version {version}", color: Theme.Muted), buttons]);
+            [_banner, _notice, _contact, Theme.Text(about, color: Theme.Muted), buttons]);
 
         _link.Click += (_, _) => LinkRequested?.Invoke(this, EventArgs.Empty);
         _break.Click += (_, _) => BreakRequested?.Invoke(this, EventArgs.Empty);

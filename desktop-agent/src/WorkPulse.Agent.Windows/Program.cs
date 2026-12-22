@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.Extensions.Logging;
 using Serilog;
 using Serilog.Extensions.Logging;
@@ -19,6 +20,22 @@ internal static class Program
         if (args.Contains("--quit"))
         {
             return QuitRunningAgent();
+        }
+        if (args is ["--check"])
+        {
+            // The updater asks a new version this. Getting here takes .NET, Windows Forms and the agent's core.
+            using var icon = Theme.AppIcon;
+            _ = Updater.IsBuiltIn;
+            return 0;
+        }
+        if (args is ["--update"])
+        {
+            return Update(updater => updater.LookAsync(Assembly.GetExecutingAssembly().GetName().Version!)
+                .GetAwaiter().GetResult());
+        }
+        if (args is ["--apply-update", var target, var version])
+        {
+            return Update(updater => updater.Apply(version), target);
         }
 
         // One agent for each signed-in user. Starting it again shows the window of the first.
@@ -74,6 +91,24 @@ internal static class Program
             return 1;
         }
     }
+
+    /// <summary>For the scheduled task, which runs without a window and without a signed-in person.</summary>
+    private static int Update(Func<Updater, int> work, string? target = null)
+    {
+        using var logger = new LoggerConfiguration()
+            .WriteTo.File(
+                new CompactJsonFormatter(),
+                Path.Combine(Updater.Workplace, "updates.log"),
+                fileSizeLimitBytes: 1_000_000,
+                rollOnFileSizeLimit: true,
+                retainedFileCountLimit: 2,
+                shared: true)
+            .CreateLogger();
+        using var loggers = new SerilogLoggerFactory(logger);
+        var program = target ?? AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
+        return work(new Updater(program, Updater.Workplace, loggers.CreateLogger<Updater>()));
+    }
+
     /// <summary>For the uninstaller: ask the agent of this user to stop in order, and wait for it.</summary>
     private static int QuitRunningAgent()
     {

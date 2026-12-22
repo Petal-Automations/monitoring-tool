@@ -33,6 +33,10 @@ FinishedLabel=Setup has installed the WorkPulse agent. It starts when you sign i
 
 [Files]
 Source: "..\artifacts\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+#ifdef Updates
+Source: "update-task.xml"; DestDir: "{app}"; Flags: ignoreversion
+Source: "start-task.xml"; DestDir: "{app}"; Flags: ignoreversion
+#endif
 
 [Icons]
 Name: "{autoprograms}\WorkPulse"; Filename: "{app}\WorkPulseAgent.exe"
@@ -43,10 +47,23 @@ Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
   ValueName: "WorkPulse"; ValueData: """{app}\WorkPulseAgent.exe"" --startup"; Flags: uninsdeletevalue
 
 [Run]
+#ifdef Updates
+; Windows looks for a signed update when the computer starts, and every four hours. An employee sees both
+; tasks in the Task Scheduler under WorkPulse.
+Filename: "{sys}\schtasks.exe"; Parameters: "/Create /F /TN WorkPulse\Update /XML ""{app}\update-task.xml"""; Flags: runhidden
+Filename: "{sys}\schtasks.exe"; Parameters: "/Create /F /TN WorkPulse\Start /XML ""{app}\start-task.xml"""; Flags: runhidden
+#endif
 Filename: "{app}\WorkPulseAgent.exe"; Description: "Open WorkPulse now"; \
   Flags: nowait postinstall skipifsilent runasoriginaluser
 
+[UninstallDelete]
+Type: filesandordirs; Name: "{autopf}\WorkPulse Updates"
+
 [UninstallRun]
+#ifdef Updates
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN WorkPulse\Update"; Flags: runhidden; RunOnceId: "UpdateTask"
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN WorkPulse\Start"; Flags: runhidden; RunOnceId: "StartTask"
+#endif
 ; The agent of this user stops in order. Agents of other signed-in users can only be ended.
 Filename: "{app}\WorkPulseAgent.exe"; Parameters: "--quit"; RunOnceId: "Quit"
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM WorkPulseAgent.exe"; Flags: runhidden; RunOnceId: "End"

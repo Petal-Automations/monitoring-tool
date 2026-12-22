@@ -10,6 +10,11 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
   </PropertyGroup>
+  <!-- installer/build.ps1 sets both, or neither. Without them the program never looks for updates. -->
+  <ItemGroup Condition="'$(UpdateAddress)' != '' and '$(UpdateKey)' != ''">
+    <AssemblyMetadata Include="UpdateAddress" Value="$(UpdateAddress)" />
+    <AssemblyMetadata Include="UpdateKey" Value="$(UpdateKey)" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../WorkPulse.Agent.Core/WorkPulse.Agent.Core.csproj" />
     <InternalsVisibleTo Include="WorkPulse.Agent.Windows.Tests" />

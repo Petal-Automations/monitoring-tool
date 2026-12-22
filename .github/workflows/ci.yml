@@ -93,7 +93,7 @@ jobs:
 
   agent:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: desktop-agent
@@ -125,6 +125,10 @@ jobs:
           path: |
             desktop-agent/artifacts/installer/*.exe
             desktop-agent/screenshots/*.png
+      # After the upload, because these installers trust a key that exists only in this test.
+      - name: Update by itself, refuse a false update, and go back from a broken one
+        timeout-minutes: 15
+        run: ./installer/test-update.ps1
 
   security:
     runs-on: ubuntu-latest
