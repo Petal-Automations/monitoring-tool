@@ -18,8 +18,9 @@ If a monitoring policy turns it on, and only during working hours unless the pol
 - **The program in front**, by the name its maker gave it. Never the window title.
 - **The website in front**, by its domain, in Edge and Chrome. See below.
 
-It has no code that takes pictures of the screen or uses the camera, microphone or files. Screenshots
-are planned for Phase 6.
+- **Pictures of all screens**, at the interval in the policy. See below.
+
+It has no code that uses the camera or the microphone, or that reads the person's files.
 
 ### Websites
 
@@ -28,6 +29,30 @@ keeps the domain and drops the rest at once. It reads nothing while someone type
 and nothing in InPrivate, Incognito or guest windows. It recognizes those by English words in the
 window name, and those words are not kept. So it records websites only when the browser's interface is
 English. In other languages and browsers, only the program is recorded.
+
+### Pictures of the screens
+
+They are a separate switch in the policy, and need "Active, idle and break time" as well. The first one
+comes a whole interval after recording starts or a break ends. Each time, the icon shows a red dot for a
+few seconds, and the status window shows when the last one was taken.
+
+The agent takes no picture:
+
+- outside the times in which it records activity, during a break, or while the computer is idle or locked;
+- while an excluded program or website is open and not minimized, also behind other windows;
+- while a private browser window is open and not minimized. A browser window counts as private when the
+  agent cannot tell: Edge and Chrome in another language than English, their app windows without an
+  address bar, and browsers such as Brave, Opera and Vivaldi;
+- when a program or website is excluded and the agent cannot recognize one that is visible. For Firefox,
+  it cannot read the address, so any excluded website stops pictures while Firefox is open;
+- while less than 1 GB is free on the disk.
+
+It looks at the open windows before and after the picture, and drops the picture if something changed.
+Windows that protect themselves against pictures stay black. A browser that the agent does not know at
+all counts as an ordinary program, so exclude it by name if people use one.
+
+A picture waits as an encrypted file until the storage has it, and is then deleted. At most 1,000 pictures
+or 500 MB wait. Pictures that are older than the deletion time in the policy are deleted without being sent.
 
 ### When the policy changes
 
@@ -61,7 +86,7 @@ that it was stopped. The same information is on the "My work" page.
 | Part | Contents |
 |---|---|
 | `src/WorkPulse.Agent.Core` | Linking, storage, queue, reporting, policy, activity spans. No Windows code, so an agent for macOS or Linux can reuse it. |
-| `src/WorkPulse.Agent.Windows` | Icon, windows, Data Protection, shutdown and startup detection, idle time, program and website in front |
+| `src/WorkPulse.Agent.Windows` | Icon, windows, pictures of the screens, Data Protection, shutdown and startup detection, idle time, program and website in front |
 | `installer` | Inno Setup script, and scripts to build and test the installer |
 | `tests/WorkPulse.Agent.Harness` | Runs the core without Windows for the browser tests. Never give it to anyone. |
 

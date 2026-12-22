@@ -15,6 +15,10 @@ This describes what is built today. No external penetration test has been done.
 | Forged device data | Unknown fields and event types are refused; stored events cannot be changed. A person who controls their computer can still report false times. | Partly |
 | Recording more than the employee accepted | The agent stops until the notice is accepted, and the server drops kinds that the policy or the accepted notice does not cover | Yes |
 | Sensitive text in activity data | Keys and window titles are not collected; the server refuses a website that is more than a domain; exclusions apply on the computer, and websites also on the server | Yes |
+| Screenshots of the wrong moment | The agent takes none during breaks, idle time or a locked session, or while an excluded program or website, a private window or an unknown browser is open and not minimized; it looks before and after each picture; the server refuses pictures that the policy or accepted notice does not cover | Yes, on Windows Server |
+| Someone opens screenshots without permission | Private bucket; `screenshots.read` is given only to owners and administrators at first; managers see only their teams; signed addresses last 60 seconds; each one is in the access history, which the application cannot change | Yes |
+| Harmful or false uploads | The signed address fixes size, type and SHA-256; the server decodes the whole JPEG before anyone can see it, and deletes anything else | Yes |
+| Screenshots kept too long | A job deletes expired pictures from storage and database every 15 minutes, and nobody can open one after its time; the agent also deletes expired pictures that wait on the computer | Yes |
 | Hidden changes to attendance | Measured spans cannot be changed; corrections need a reason and an audit entry | Yes |
 | Password guessing | Limits per address, per account, and per account and address; Argon2id | Yes |
 | Finding out who has an account | Same answer and similar timing for known and unknown addresses | Answers only |
@@ -37,14 +41,20 @@ session until either side refreshes later, and that reuse ends it.
 
 - Working hours limit recording on the computer. The server does not check them again, because a late
   upload can belong to a schedule that has changed since.
-- Looking at a person's activity is not in the audit log. Views of screenshots will be, from Phase 6.
+- Looking at a person's activity is not in the audit log. Each opened screenshot is in its access history.
+- A signed address works for anyone who has it, for 60 seconds. Uploads have 5 minutes.
+- A changed agent could upload the same picture again within 5 minutes after it was deleted. Nobody could
+  open it, but it would stay in storage. Give the production bucket a lifecycle rule that deletes objects
+  after 366 days.
+- Pillow 13.0.0 has CVE-2026-137940, without a fixed version. It is a crash in ImageMath with 32-bit TIFF
+  images. The API opens only JPEG files and does not use ImageMath, so CI ignores this one entry.
 - `style-src` allows inline styles, because the component libraries write them. Scripts need a nonce.
 - Users and sessions have no row-level security, because they belong to people and not to a tenant.
 - Whoever controls the database owner account can change the audit log.
 
 ## Not built yet
 
-Multi-factor authentication, signing and automatic updates of the agent, upload validation, webhook verification, support
+Multi-factor authentication, signing and automatic updates of the agent, webhook verification, support
 access controls, encryption at rest (a deployment setting) and secret management for Kubernetes.
 
 ## Operations

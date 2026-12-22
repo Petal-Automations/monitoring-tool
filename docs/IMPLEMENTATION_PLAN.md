@@ -19,8 +19,9 @@ technology stack is used as written, with the deviations listed in
 | 3. Organization and employee management | Done, except items listed below |
 | 4. Windows agent foundation | Done, except signing and automatic updates |
 | 5. Attendance and activity | Done, except items listed below |
-| 6. Screenshots | Next |
-| 7 to 14 | `NOT_STARTED` |
+| 6. Screenshots | Done, except a trial on an ordinary PC |
+| 7. Live dashboard | Next |
+| 8 to 14 | `NOT_STARTED` |
 
 ## Feature status
 
@@ -57,6 +58,12 @@ technology stack is used as written, with the deviations listed in
 | Website domains in other browsers, or not in English | `NOT_STARTED` |
 | Attendance, lateness, corrections | `VERIFIED` |
 | Leave records | `TESTED` |
+| Screenshot policy: interval, deletion time, exclusions | `VERIFIED` |
+| Upload with short-lived signed addresses, checks of the image, private storage | `VERIFIED` with the real agent core on Linux |
+| Capture, visible windows, private windows, red dot on the icon | `TESTED` on GitHub's Windows Server, except the red dot, which nobody has seen yet |
+| Gallery by hour and as a grid, access history, deletion | `VERIFIED` |
+| Employees see their own pictures and who opened them | `VERIFIED` |
+| Deletion when the time is over, from storage and database | `TESTED` |
 | Attendance, Activity and Monitoring pages, own day on "My work" | `VERIFIED` |
 | Time partitions and load test for activity data | `NOT_STARTED`, moved to Phase 12 |
 | Device linking, credentials, rotation, revocation | `VERIFIED` with the real agent core on Linux |
@@ -71,17 +78,15 @@ technology stack is used as written, with the deviations listed in
 | Public website: features, pricing, security, contact | `NOT_STARTED` |
 | Multi-factor authentication | `NOT_STARTED` |
 
-## Phase 6: next
+## Phase 7: next
 
-1. Screenshot settings in the policy: off by default, 120 seconds, never during breaks, idle time, a
-   locked session or excluded programs and websites.
-2. Capture on Windows with a visible sign, an encrypted queue, and upload through short-lived signed
-   URLs to private storage.
-3. A gallery for people with the permission, and for the employee. Every view is recorded.
-4. Deletion after the retention period, from the database and from storage.
+1. A live dashboard: who is active, idle, on a break or not connected now, with department and team
+   filters. It updates without reloading the page.
+2. One person's details from the dashboard, limited by the same permissions as today.
+3. The rest of the employee portal, such as an export of one's own data.
 
-Done when an image reaches private storage only while the policy allows it, nobody without the
-permission can open it, each view is in the access log, and expired images are gone from both places.
+Done when a change on a computer appears on the dashboard within seconds, managers see only their
+teams there, and the page says so when its connection is lost.
 
 ## Risks
 
@@ -92,13 +97,13 @@ permission can open it, each view is in the access log, and expired images are g
 | A browser update can hide the address bar from the agent | The tests run on the browser versions that GitHub installs. The agent then records no website, and never a wrong one. |
 | Activity data grows quickly | Attendance is stored for each day already. Time partitions and a load test in Phase 12. |
 | Monitoring law differs by country and state | Neutral defaults, notices and retention. Legal review before a pilot. |
-| Screenshots can show private content | Exclusions on the computer, short retention, audited access. |
+| Screenshots can show private content | Exclusions on the computer, none while a browser could be private, short retention, access history. A program that is not on the exclusion list can still show something private. |
 
 ## What is needed from you
 
 | Item | Needed for |
 |---|---|
-| Windows PC for trials | Now, to confirm Phases 4 and 5 |
+| Windows PC for trials | Now, to confirm Phases 4 to 6 |
 | Code-signing certificate | Before a pilot, and for automatic updates |
 | Payment gateway account with test keys | Phase 10 |
 | AI provider key, and the decision on what data may be sent | Phase 9 |

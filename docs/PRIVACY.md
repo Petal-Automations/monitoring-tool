@@ -17,16 +17,18 @@ it operates, what notice or consent it needs, and how long it may keep data.
 | Active, idle and break time, if a policy turns it on | Attendance | No deletion workflow yet |
 | Name of the program in front, if a policy turns it on | Activity reports | No deletion workflow yet |
 | Domain of the website in front, if a policy turns it on | Activity reports | No deletion workflow yet |
+| Pictures of the screens, if a policy turns them on, with time, computer and program | Decided by the organization | 1 to 365 days, 30 by default, then deleted by a job |
+| Who opened which picture, and when | Accountability | No limit yet |
 | Leave days, paid or unpaid. There is no field for a reason. | Attendance | No deletion workflow yet |
 
 The computer and activity data comes from the [Windows agent](WINDOWS_AGENT.md), only after the employee
 has read the list of recorded data and accepted it. **Activity is off in every new organization.** When a
 policy change alters that list, activity recording waits until the employee accepts the new one.
-Nothing takes screenshots.
+**Screenshots are a separate switch, and also off.** Before you turn them on, ask whether less would do.
 
 ## Rules for monitoring
 
-Rules 1 to 6 are built. 7 to 10 are requirements for later phases.
+Rules 1 to 7 are built, and 8 for screenshots. The rest are requirements for later phases.
 
 1. An employee sees a notice that names the data collected before monitoring starts.
 2. The agent shows its state at all times and cannot be hidden.
@@ -34,12 +36,12 @@ Rules 1 to 6 are built. 7 to 10 are requirements for later phases.
 4. Working hours limit collection by default. Breaks and pauses stop it.
 5. Exclusions apply on the computer, so excluded content is never uploaded.
 6. Websites are recorded as domains only, without paths, queries or page content.
-7. Screenshots stay off until a policy enables them. Viewing one needs a permission and is recorded.
+7. Screenshots stay off until a policy enables them. Viewing one needs a permission and is recorded, and the employee sees who looked.
 8. Scheduled jobs delete expired data from the database and from object storage.
 9. Employees can see their own records and ask for an export.
 10. Nothing goes to an external AI provider unless the organization turns that on.
 
-Employees can already see their own attendance, timeline, programs and websites, as their managers do,
+Employees can already see their own attendance, timeline, programs, websites and screenshots, as their managers do,
 with their record, their schedule, whether monitoring is on, and the
 organization's privacy contact, on their "My work" page. The audit log names the fields changed on an
 employee record, but not their values.

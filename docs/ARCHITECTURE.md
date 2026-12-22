@@ -6,7 +6,7 @@
 Browser ──► Gateway / ingress ──► Web (Next.js)
                      └── /api ──► API (FastAPI) ──► PostgreSQL
 Windows agent           ────────►      │       └──► Redis ──► Worker, scheduler (Celery) ──► SMTP
-                                       └── signed URLs (Phase 6) ──► Private object storage
+                                       └── signed URLs ──► Private object storage
 ```
 
 The backend is a modular monolith. The API, worker, scheduler and migration job are one image with
@@ -24,9 +24,10 @@ different commands, so they scale separately and always run the same code.
 | `devices` | Linking, device credentials, heartbeat, device events | Phase 4 |
 | `monitoring` | Policies, the notice made from them, activity and usage | Phase 5 |
 | `attendance` | Working days, corrections, leave | Phase 5 |
+| `screenshots` | Upload, checks, access history and deletion of pictures | Phase 6 |
 | `portal` | What employees see about themselves | Phase 5 |
 
-Later phases add `screenshots`, `analytics`, `ai`, `billing`, `reports` and `admin`.
+Later phases add `analytics`, `ai`, `billing`, `reports` and `admin`.
 
 ## Tenant isolation
 
@@ -54,6 +55,22 @@ Setting the context per transaction keeps pooled connections from carrying it to
 A working day belongs to the date on which its shift starts, and begins 4 hours before that shift.
 Attendance runs from the first to the last activity or break. Active, idle and break time are parts of
 it, and overlapping spans of two computers count once. What remains is time without a report.
+
+## The way of a screenshot
+
+1. The agent takes a picture only if the policy, the accepted notice, the hours and the open windows allow
+   it. It waits encrypted on the computer.
+2. The agent describes the picture to the API: time, size and SHA-256. If the policy still allows it, the
+   API answers with an address in the storage that accepts exactly that file for 5 minutes.
+3. The agent uploads the file directly, so the API carries no pictures. Then it asks the API to check it.
+4. The API reads the object and decodes the JPEG completely. Only then can people see the picture.
+5. A viewer asks for addresses. The API writes the access log first and returns addresses for 60 seconds.
+6. A job deletes expired pictures every 15 minutes: the object first, then the row. If it stops in between,
+   the next run finds the row again.
+
+Browsers load pictures directly from the storage. If it has another origin than the web application, set
+`STORAGE_ORIGIN` for the web container, so that the Content Security Policy allows it, and `WP_S3_PUBLIC_URL`
+for the API. In Compose, the gateway serves both from one origin.
 
 ## Decisions
 

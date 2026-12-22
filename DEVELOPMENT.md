@@ -28,6 +28,9 @@ docker run -d --name wp-test-pg -p 127.0.0.1:55432:5432 \
   -v "$PWD/infrastructure/postgres/init-roles.sh:/docker-entrypoint-initdb.d/init-roles.sh:ro" \
   postgres:17-alpine
 docker run -d --name wp-test-redis -p 127.0.0.1:56379:6379 redis:8-alpine
+docker run -d --name wp-test-s3 -p 127.0.0.1:58333:8333 \
+  -e AWS_ACCESS_KEY_ID=test-access -e AWS_SECRET_ACCESS_KEY=test-secret-test-secret \
+  chrislusf/seaweedfs:latest server -s3 -dir=/data -ip.bind=0.0.0.0
 ```
 
 Then set the environment and run the checks:
@@ -39,6 +42,10 @@ export WP_MIGRATION_DATABASE_URL=postgresql+psycopg://workpulse_owner:owner-test
 export WP_REDIS_URL=redis://127.0.0.1:56379/0
 export WP_PUBLIC_WEB_URL=http://localhost:3000
 export WP_JWT_SECRET=test-only-secret-test-only-secret-0000
+export WP_S3_ENDPOINT_URL=http://127.0.0.1:58333
+export WP_S3_BUCKET=workpulse-test
+export WP_S3_ACCESS_KEY=test-access
+export WP_S3_SECRET_KEY=test-secret-test-secret
 cd backend
 uv sync
 uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest

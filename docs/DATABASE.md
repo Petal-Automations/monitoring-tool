@@ -27,6 +27,8 @@ PostgreSQL 17. Primary keys are UUIDs and all timestamps are stored in UTC with 
 | `attendance_records` | One calculated row for each person and working day | Yes |
 | `attendance_adjustments` | Corrections with a reason. The latest one counts, and all are kept. | Yes |
 | `leave_records` | Days of leave, paid or unpaid, without a reason | Yes |
+| `screenshots` | Time, computer, program, size and storage key of a picture, and when it is deleted | Yes |
+| `screenshot_views` | Who opened which picture. The application can only add to it. | Yes |
 
 Only digests of refresh, verification, reset and invitation tokens are stored. References between
 tenant tables use a composite key that includes the organization, so a role, team or schedule from
@@ -43,7 +45,6 @@ profile.
 
 | Phase | Tables |
 |---|---|
-| 6 | `screenshots`, `screenshot_access_logs`, `screenshot_retention_policies`, `screenshot_exclusions` |
 | 7 | `notification_events` |
 | 8 | `employee_daily_summaries`, `team_daily_summaries`, `productivity_summaries`, `report_jobs` |
 | 9 | `ai_insights` |
@@ -57,7 +58,15 @@ with the load test in Phase 12, or earlier if a customer needs it.
 
 The brief also lists `device_heartbeats` and `device_policies`. A row for every heartbeat would
 add over 1,000 rows for each device and day without new information, so `devices` keeps the latest one
-and `device_status_history` keeps the changes. Policies are assigned to employees and teams. Screenshot files never enter the database, only their storage keys.
+and `device_status_history` keeps the changes. Policies are assigned to employees and teams. 
+
+Interval, deletion time and exclusions of screenshots are columns of the policy, so the brief's
+`screenshot_retention_policies` and `screenshot_exclusions` are not needed. `screenshot_views` is the access
+log. It outlives the picture. The pictures themselves are only in object storage, and `screenshots` has
+their keys.
+
+`organization_ids()` runs with the rights of the owner role and returns only the IDs of organizations.
+Scheduled jobs need it, because row-level security hides all organizations from them otherwise.
 
 ## Roles
 

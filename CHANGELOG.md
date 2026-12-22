@@ -15,6 +15,8 @@
 - Monitoring policies for everyone, teams or single employees, off by default (Phase 5).
 - Active, idle and break time, programs, and website domains in Edge and Chrome (Phase 5).
 - Attendance with lateness, corrections and leave, activity timeline, and the same view for employees (Phase 5).
+- Screenshots, off by default: visible on the computer, with exclusions, an encrypted queue, private storage,
+  access history, own view for employees, and deletion after 1 to 365 days (Phase 6).
 
 ### Changed
 - Team managers and supervisors see only the teams they lead, and no longer the member list (Phase 3).

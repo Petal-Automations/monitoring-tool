@@ -46,11 +46,15 @@ also shows it at `/api/docs`; staging and production do not.
 | `GET /attendance`, `/attendance/summary`, `/attendance/{employee_id}`, `GET /leave` | `attendance.read` |
 | `POST /attendance/adjustments`, `POST /leave`, `DELETE /leave/{id}` | `attendance.manage` |
 | `GET /activity/timeline`, `/activity/applications`, `/activity/websites` | `activity.read` |
+| `GET /screenshots`, `GET /screenshots/{id}`, `POST /screenshots/open` | `screenshots.read` |
+| `DELETE /screenshots/{id}` | `screenshots.delete` |
+| `POST /devices/{id}/screenshots`, `POST /devices/{id}/screenshots/{id}/stored` | Device credential |
+| `GET /employee/screenshots`, `GET /employee/screenshots/{id}`, `POST /employee/screenshots/open` | Own employee record |
 | `GET /employee/dashboard`, `/employee/monitoring-status`, `/employee/devices`, `/employee/attendance`, `/employee/activity` | Own employee record |
 
 Without `employees.read_all`, a caller sees only employees in the teams they lead, and any other
-employee answers 404. The same limit applies to their computers, attendance, leave
-and activity. `DELETE /employees/{id}` deactivates: it ends access and keeps the record.
+employee answers 404. The same limit applies to their computers, attendance, leave,
+activity and screenshots. `DELETE /employees/{id}` deactivates: it ends access and keeps the record.
 
 `/health/live`, `/health/ready` and `/metrics` are outside `/api` and are not routed publicly.
 
@@ -65,4 +69,6 @@ The other endpoints in the brief arrive with their phases. These differ:
 - An employee can use several computers, so the endpoint is `/employee/devices` and returns a list.
 - There is no `PATCH /devices/{id}/policy`. A policy belongs to employees and teams, and a device follows
   the policy of its employee.
+- `POST /screenshots/open` returns the addresses of pictures, and records each as opened. No list ever
+  contains an address.
 - `POST /policies/{id}/assign` replaces the teams and employees of that policy.
