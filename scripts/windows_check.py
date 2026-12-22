@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-PORT, DATABASE, REDIS, STORAGE = 8010, 55440, 56390, 58340
+PORT, DATABASE, REDIS, STORAGE = 8010, 55440, 56390, 8333
 SERVER = f"http://127.0.0.1:{PORT}"
 PASSWORD = "Correct-Horse-Battery-9"  # noqa: S105  # only for this throwaway system
 PROGRAM = Path(os.environ.get("PROGRAMFILES", "")) / "WorkPulse" / "WorkPulseAgent.exe"
