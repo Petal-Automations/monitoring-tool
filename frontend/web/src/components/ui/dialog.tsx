@@ -1,0 +1,36 @@
+"use client";
+
+import { X } from "lucide-react";
+import { Dialog as Primitive } from "radix-ui";
+import type { ReactNode } from "react";
+
+type Props = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description: string;
+  children: ReactNode;
+};
+
+export function Dialog({ open, onOpenChange, title, description, children }: Props) {
+  return (
+    <Primitive.Root open={open} onOpenChange={onOpenChange}>
+      <Primitive.Portal>
+        <Primitive.Overlay className="fixed inset-0 z-40 bg-ink/45" />
+        <Primitive.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg bg-surface p-6 shadow-xl">
+          <Primitive.Title className="pr-8 text-lg font-semibold">{title}</Primitive.Title>
+          <Primitive.Description className="mt-1 text-sm text-muted">
+            {description}
+          </Primitive.Description>
+          <div className="mt-5">{children}</div>
+          <Primitive.Close
+            aria-label="Close"
+            className="absolute right-4 top-4 rounded p-1 text-muted hover:text-ink"
+          >
+            <X className="size-5" />
+          </Primitive.Close>
+        </Primitive.Content>
+      </Primitive.Portal>
+    </Primitive.Root>
+  );
+}

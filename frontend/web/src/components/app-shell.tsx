@@ -1,0 +1,109 @@
+"use client";
+
+import {
+  Building2,
+  LayoutDashboard,
+  LogOut,
+  ScrollText,
+  ShieldCheck,
+  UserRound,
+  Users,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { toast } from "sonner";
+
+import type { Permission } from "@/lib/api";
+import { useSession } from "@/lib/session";
+import { cn } from "@/lib/utils";
+import { Logo } from "./logo";
+import { Button } from "./ui/button";
+import { controlStyles } from "./ui/field";
+
+type Item = { href: string; label: string; icon: typeof Users; permission?: Permission };
+
+const ITEMS: Item[] = [
+  { href: "/app", label: "Overview", icon: LayoutDashboard },
+  { href: "/app/members", label: "Members", icon: Users, permission: "members.read" },
+  { href: "/app/roles", label: "Roles", icon: ShieldCheck, permission: "roles.read" },
+  { href: "/app/audit", label: "Audit log", icon: ScrollText, permission: "audit.read" },
+  {
+    href: "/app/settings",
+    label: "Organization",
+    icon: Building2,
+    permission: "organization.read",
+  },
+  { href: "/app/account", label: "Your account", icon: UserRound },
+];
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { user, org, memberships, can, selectOrg, signOut } = useSession();
+  const pathname = usePathname();
+  return (
+    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+      <aside className="flex flex-col gap-5 border-b border-line bg-surface px-4 py-4 lg:sticky lg:top-0 lg:h-dvh lg:border-b-0 lg:border-r lg:py-6">
+        <div className="flex items-center justify-between gap-3 lg:grid lg:justify-stretch lg:gap-5">
+          <Logo />
+          {memberships.length > 1 ? (
+            <select
+              aria-label="Organization"
+              className={cn(controlStyles, "w-auto min-w-0 lg:w-full")}
+              value={org.organization_id}
+              onChange={(event) => selectOrg(event.target.value)}
+            >
+              {memberships.map((m) => (
+                <option key={m.organization_id} value={m.organization_id}>
+                  {m.organization_name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <p className="truncate text-sm font-medium text-muted lg:px-3">
+              {org.organization_name}
+            </p>
+          )}
+        </div>
+        <nav aria-label="Main" className="-mx-1 flex gap-1 overflow-x-auto px-1 lg:grid">
+          {ITEMS.filter((item) => !item.permission || can(item.permission)).map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex shrink-0 items-center gap-3 rounded-md px-3 py-2 font-medium",
+                  active
+                    ? "bg-brand-soft text-brand-strong"
+                    : "text-muted hover:bg-canvas hover:text-ink",
+                )}
+              >
+                <item.icon className="size-[1.125rem]" aria-hidden />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="flex items-center justify-between gap-2 lg:mt-auto lg:border-t lg:border-line lg:pt-4">
+          <div className="min-w-0 text-sm lg:px-3">
+            <p className="truncate font-medium">{user.full_name}</p>
+            <p className="truncate text-muted">{org.role_name}</p>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Sign out"
+            onClick={() => signOut().catch((error: Error) => toast.error(error.message))}
+          >
+            <LogOut />
+          </Button>
+        </div>
+      </aside>
+      {/* A new key drops page state, such as filters, that belongs to the previous organization. */}
+      <main key={org.organization_id} className="mx-auto w-full max-w-6xl px-4 py-8 lg:px-10">
+        {children}
+      </main>
+    </div>
+  );
+}

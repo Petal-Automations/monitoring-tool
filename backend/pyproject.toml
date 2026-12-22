@@ -1,0 +1,53 @@
+[project]
+name = "workpulse-backend"
+version = "0.1.0"
+description = "WorkPulse AI backend API and background worker"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "alembic>=1.20",
+  "argon2-cffi>=25.1",
+  "celery[redis]>=5.7",
+  "email-validator>=2.4",
+  "fastapi>=0.168",
+  "prometheus-client>=0.27",
+  "psycopg[binary,pool]>=3.3",
+  "pydantic-settings>=2.16",
+  "pyjwt>=2.15",
+  "redis>=8.0",
+  "sqlalchemy[asyncio]>=2.1",
+  "structlog>=26.1",
+  "tzdata",
+  "uvicorn[standard]>=0.58",
+]
+
+[dependency-groups]
+dev = ["httpx2", "mypy>=2.5", "pip-audit", "pytest>=9.2", "pytest-cov", "ruff>=0.17", "celery-types"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "ASYNC", "SIM", "RUF", "PT", "C4", "DTZ"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Header"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "S608"]
+# Migrations build SQL from constants in the same file.
+"migrations/*" = ["S608"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app"]

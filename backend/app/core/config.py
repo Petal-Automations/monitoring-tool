@@ -1,0 +1,98 @@
+"""Application settings, read from environment variables prefixed with ``WP_``."""
+
+from enum import StrEnum
+from functools import lru_cache
+from typing import Self
+from urllib.parse import urlsplit
+
+from pydantic import Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+MIN_SECRET_LENGTH = 32
+
+
+class Environment(StrEnum):
+    DEVELOPMENT = "development"
+    TEST = "test"
+    STAGING = "staging"
+    PRODUCTION = "production"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="WP_", env_file=".env", extra="ignore")
+
+    environment: Environment = Environment.DEVELOPMENT
+    log_level: str = "INFO"
+    release: str = "dev"
+
+    # The API and worker connect as an unprivileged role that is subject to row-level security.
+    database_url: SecretStr
+    database_pool_size: int = Field(default=10, ge=1)
+    database_max_overflow: int = Field(default=10, ge=0)
+    # Only the migration job needs the owning role.
+    migration_database_url: SecretStr | None = None
+    db_app_role: str = Field(default="workpulse_app", pattern=r"^[a-z_][a-z0-9_]*$")
+
+    redis_url: SecretStr
+    celery_broker_url: SecretStr | None = None
+
+    # Origin that serves the web application. Used in email links and Origin checks.
+    public_web_url: str
+    # Extra browser origins allowed to call the API. Not needed for a same-origin deployment.
+    cors_origins: list[str] = []
+
+    jwt_secret: SecretStr = Field(min_length=MIN_SECRET_LENGTH)
+    # Set to the old secret while rotating, then clear it after one access-token lifetime.
+    jwt_previous_secret: SecretStr | None = None
+    access_token_minutes: int = Field(default=10, ge=1, le=60)
+    refresh_token_days: int = Field(default=14, ge=1, le=90)
+    session_max_days: int = Field(default=30, ge=1, le=180)
+    email_verification_hours: int = Field(default=48, ge=1)
+    password_reset_minutes: int = Field(default=30, ge=5)
+
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_starttls: bool = False
+    email_from: str = "WorkPulse AI <no-reply@workpulse.invalid>"
+
+    @property
+    def is_deployed(self) -> bool:
+        return self.environment in (Environment.STAGING, Environment.PRODUCTION)
+
+    @property
+    def broker_url(self) -> str:
+        return (self.celery_broker_url or self.redis_url).get_secret_value()
+
+    @property
+    def allowed_origins(self) -> set[str]:
+        return {_origin(self.public_web_url), *(_origin(o) for o in self.cors_origins)}
+
+    @model_validator(mode="after")
+    def _refuse_unsafe_deployments(self) -> Self:
+        """Fail at startup instead of running a deployed environment insecurely."""
+        if "*" in self.cors_origins:
+            raise ValueError("WP_CORS_ORIGINS must list explicit origins")
+        if not self.is_deployed:
+            return self
+        insecure = [
+            o for o in (self.public_web_url, *self.cors_origins) if urlsplit(o).scheme != "https"
+        ]
+        if insecure:
+            raise ValueError("WP_PUBLIC_WEB_URL and WP_CORS_ORIGINS must use https when deployed")
+        if "change-me" in self.jwt_secret.get_secret_value():
+            raise ValueError("WP_JWT_SECRET still holds the example value")
+        if not self.smtp_starttls:
+            raise ValueError("WP_SMTP_STARTTLS must be true when deployed")
+        return self
+
+
+def _origin(url: str) -> str:
+    parts = urlsplit(url)
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()  # values come from the environment

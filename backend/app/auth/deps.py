@@ -1,0 +1,147 @@
+"""Request dependencies: database session, signed-in user and tenant context."""
+
+import uuid
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Annotated
+
+from fastapi import Depends, Header
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
+
+from app.auth.models import User, UserSession
+from app.core.db import get_db, set_rls_context
+from app.core.errors import ApiError, forbidden, not_found, unauthorized
+from app.core.security import decode_access_token
+from app.organizations.models import (
+    Organization,
+    OrganizationMembership,
+    OrganizationStatus,
+    Role,
+)
+from app.organizations.permissions import OWNER_ROLE, Permission
+
+DbSession = Annotated[AsyncSession, Depends(get_db, scope="function")]
+_bearer = HTTPBearer(auto_error=False, description="Access token from /auth/login")
+
+
+@dataclass(frozen=True)
+class CurrentUser:
+    user: User
+    session_id: uuid.UUID
+
+
+async def get_current_user(
+    db: DbSession,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> CurrentUser:
+    claims = decode_access_token(credentials.credentials) if credentials else None
+    if claims is None:
+        raise unauthorized()
+    # The session is checked on every request, so revocation does not wait for token expiry.
+    user = await db.scalar(
+        select(User)
+        .join(UserSession, UserSession.user_id == User.id)
+        .where(
+            User.id == claims.user_id,
+            User.disabled_at.is_(None),
+            UserSession.id == claims.session_id,
+            UserSession.revoked_at.is_(None),
+            UserSession.expires_at > datetime.now(UTC),
+        )
+    )
+    if user is None:
+        raise unauthorized("Your session has ended. Sign in again.")
+    await set_rls_context(db, user_id=user.id)
+    return CurrentUser(user, claims.session_id)
+
+
+SignedIn = Annotated[CurrentUser, Depends(get_current_user)]
+
+
+@dataclass(frozen=True)
+class TenantContext:
+    """An organization that the signed-in user is proven to belong to."""
+
+    user: User
+    organization: Organization
+    role: Role
+
+    @property
+    def org_id(self) -> uuid.UUID:
+        return self.organization.id
+
+    @property
+    def permissions(self) -> frozenset[Permission]:
+        return self.role.effective_permissions
+
+    @property
+    def is_owner(self) -> bool:
+        return self.role.key == OWNER_ROLE
+
+
+async def resolve_tenant(db: AsyncSession, user: User, org_id: uuid.UUID) -> TenantContext:
+    """Turn a client-supplied organization ID into a trusted context, or fail with 404.
+
+    The membership lookup runs under the user's own row-level context. The organization context is
+    set only after that lookup succeeds.
+    """
+    row = (
+        await db.execute(
+            select(OrganizationMembership, Organization)
+            .join(Organization, Organization.id == OrganizationMembership.organization_id)
+            .where(
+                OrganizationMembership.organization_id == org_id,
+                OrganizationMembership.user_id == user.id,
+            )
+            .options(joinedload(OrganizationMembership.role))
+        )
+    ).one_or_none()
+    if row is None:
+        # The same answer for "does not exist" and "not yours" reveals nothing about other tenants.
+        raise not_found("The organization")
+    membership, organization = row
+    if organization.status != OrganizationStatus.ACTIVE:
+        raise ApiError(403, "organization_suspended", "This organization is suspended.")
+    await set_rls_context(db, org_id=org_id)
+    return TenantContext(user, organization, membership.role)
+
+
+async def _tenant_from_header(
+    db: DbSession,
+    current: SignedIn,
+    organization_id: Annotated[uuid.UUID, Header(alias="X-Organization-ID")],
+) -> TenantContext:
+    return await resolve_tenant(db, current.user, organization_id)
+
+
+async def _tenant_from_path(
+    db: DbSession, current: SignedIn, organization_id: uuid.UUID
+) -> TenantContext:
+    return await resolve_tenant(db, current.user, organization_id)
+
+
+def _require(
+    resolver: Callable[..., Awaitable[TenantContext]], permission: Permission
+) -> Callable[..., Awaitable[TenantContext]]:
+    async def check(
+        tenant: Annotated[TenantContext, Depends(resolver)],
+    ) -> TenantContext:
+        if permission not in tenant.permissions:
+            raise forbidden()
+        return tenant
+
+    return check
+
+
+def tenant_with(permission: Permission) -> Callable[..., Awaitable[TenantContext]]:
+    """Require a permission in the organization named by the X-Organization-ID header."""
+    return _require(_tenant_from_header, permission)
+
+
+def path_tenant_with(permission: Permission) -> Callable[..., Awaitable[TenantContext]]:
+    """Require a permission in the organization named by the ``organization_id`` path parameter."""
+    return _require(_tenant_from_path, permission)

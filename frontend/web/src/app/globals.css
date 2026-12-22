@@ -1,0 +1,47 @@
+@import "tailwindcss";
+@import "@fontsource-variable/hanken-grotesk";
+
+@theme {
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+
+  --color-canvas: #f3f6f6;
+  --color-surface: #ffffff;
+  --color-ink: #13262b;
+  --color-muted: #55686d;
+  --color-line: #d5dedf;
+  --color-field: #82959a;
+  --color-brand: #0e5a6b;
+  --color-brand-strong: #0a4552;
+  --color-brand-soft: #dcecef;
+  --color-good: #1c6b43;
+  --color-good-soft: #dff1e6;
+  --color-danger: #a62b1f;
+  --color-danger-soft: #fbe6e3;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-canvas font-sans text-[0.9375rem] leading-normal text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply text-balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

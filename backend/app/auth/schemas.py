@@ -1,0 +1,112 @@
+import uuid
+from datetime import datetime
+from typing import Annotated, Self
+
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    StringConstraints,
+    model_validator,
+)
+
+from app.organizations.permissions import Permission
+from app.organizations.schemas import OrgName, TimeZone
+
+_COMMON = ("password", "123456", "qwerty", "letmein", "welcome", "workpulse")
+
+
+def _reject_common(value: str) -> str:
+    remainder = value.lower()
+    for word in _COMMON:
+        remainder = remainder.replace(word, "")
+    if len(remainder) < 6 or len(set(value)) < 5:
+        raise ValueError("is too easy to guess")
+    return value
+
+
+Email = Annotated[EmailStr, Field(max_length=254), AfterValidator(str.lower)]
+NewPassword = Annotated[str, Field(min_length=12, max_length=128), AfterValidator(_reject_common)]
+Token = Annotated[str, Field(min_length=20, max_length=200)]
+
+
+class RegisterIn(BaseModel):
+    full_name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)
+    ]
+    email: Email
+    password: NewPassword
+    organization_name: OrgName
+    timezone: TimeZone = "UTC"
+
+    @model_validator(mode="after")
+    def _password_differs_from_email(self) -> Self:
+        if self.email.split("@")[0] in self.password.lower():
+            raise ValueError("The password must not contain your email name")
+        return self
+
+
+class LoginIn(BaseModel):
+    email: Email
+    password: Annotated[str, Field(min_length=1, max_length=128)]
+
+
+class EmailIn(BaseModel):
+    email: Email
+
+
+class TokenIn(BaseModel):
+    token: Token
+
+
+class ResetPasswordIn(BaseModel):
+    token: Token
+    password: NewPassword
+
+
+class ChangePasswordIn(BaseModel):
+    current_password: Annotated[str, Field(min_length=1, max_length=128)]
+    new_password: NewPassword
+
+
+class MessageOut(BaseModel):
+    message: str
+
+
+class AccessTokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"  # noqa: S105  # the OAuth token type
+    expires_in: int
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    email: str
+    full_name: str
+
+
+class MembershipOut(BaseModel):
+    organization_id: uuid.UUID
+    organization_name: str
+    organization_status: str
+    role_key: str
+    role_name: str
+    permissions: list[Permission]
+
+
+class MeOut(BaseModel):
+    user: UserOut
+    memberships: list[MembershipOut]
+
+
+class SessionOut(BaseModel):
+    id: uuid.UUID
+    ip_address: str | None
+    user_agent: str | None
+    created_at: datetime
+    last_seen_at: datetime
+    is_current: bool

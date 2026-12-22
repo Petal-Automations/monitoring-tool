@@ -1,0 +1,69 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import APIRouter, FastAPI, Response
+from fastapi.middleware.cors import CORSMiddleware
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+
+from app import models  # noqa: F401  # registers every mapper before the first query
+from app.audit.router import router as audit_router
+from app.auth.router import router as auth_router
+from app.core.config import get_settings
+from app.core.db import assert_unprivileged_role, get_engine
+from app.core.errors import ErrorResponse, install_error_handlers
+from app.core.logging import configure_logging, get_logger
+from app.core.middleware import RequestContextMiddleware
+from app.core.redis import get_redis
+from app.health.router import router as health_router
+from app.organizations.router import members, organizations, roles
+
+
+@asynccontextmanager
+async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
+    await assert_unprivileged_role()
+    get_logger(__name__).info("api_started", environment=get_settings().environment)
+    yield
+    await get_engine().dispose()
+    await get_redis().aclose()
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    configure_logging(settings.log_level)
+    app = FastAPI(
+        title="WorkPulse AI API",
+        version=settings.release,
+        lifespan=_lifespan,
+        openapi_url=None if settings.is_deployed else "/api/openapi.json",
+        docs_url=None if settings.is_deployed else "/api/docs",
+        redoc_url=None,
+    )
+    install_error_handlers(app)
+    if settings.cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.cors_origins,
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PATCH", "DELETE"],
+            allow_headers=["Authorization", "Content-Type", "X-Organization-ID", "X-Request-ID"],
+        )
+    app.add_middleware(RequestContextMiddleware, hsts=settings.is_deployed)
+
+    v1 = APIRouter(
+        prefix="/api/v1",
+        responses={code: {"model": ErrorResponse} for code in (400, 401, 403, 404, 409, 422, 429)},
+    )
+    for router in (auth_router, organizations, members, roles, audit_router):
+        v1.include_router(router)
+    app.include_router(v1)
+    app.include_router(health_router)
+
+    # Not under /api, so the public ingress never routes to it.
+    @app.get("/metrics", include_in_schema=False)
+    async def metrics() -> Response:
+        return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+    return app
+
+
+app = create_app()
