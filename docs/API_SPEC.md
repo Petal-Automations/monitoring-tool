@@ -1,0 +1,42 @@
+# API
+
+Base path: `/api/v1`. The exact schema is in [openapi.json](openapi.json). A development server
+also shows it at `/api/docs`; staging and production do not.
+
+## Conventions
+
+- **Authentication.** Send `Authorization: Bearer <access token>`. Tokens last 10 minutes.
+  `POST /auth/refresh` renews them with the refresh cookie.
+- **Organization.** Endpoints outside `/organizations/{id}` need the `X-Organization-ID` header.
+- **Errors.** `{"error": {"code", "message", "request_id", "details"}}`. `details` lists invalid
+  fields. An ID from another tenant answers 404, like one that does not exist.
+- **Lists.** `page` and `page_size` (at most 100) in, `items`, `total`, `page` and `page_size` out.
+- **Rate limits.** Status 429 with `Retry-After`.
+
+## Implemented
+
+| Endpoint | Permission |
+|---|---|
+| `POST /auth/register`, `/auth/verify-email`, `/auth/resend-verification` | Public |
+| `POST /auth/login`, `/auth/refresh`, `/auth/forgot-password`, `/auth/reset-password` | Public |
+| `POST /auth/logout`, `/auth/change-password`, `GET /auth/me` | Signed in |
+| `GET /auth/sessions`, `DELETE /auth/sessions/{id}` | Signed in |
+| `GET, POST /organizations` | Signed in |
+| `GET /organizations/{id}`, `GET /organizations/{id}/settings` | `organization.read` |
+| `PATCH /organizations/{id}`, `PATCH /organizations/{id}/settings` | `organization.update` |
+| `GET /members` | `members.read` |
+| `PATCH, DELETE /members/{id}` | `members.manage` |
+| `GET /roles`, `GET /roles/permissions` | `roles.read` |
+| `POST /roles`, `PATCH, DELETE /roles/{id}` | `roles.manage` |
+| `GET /audit-logs` | `audit.read` |
+
+`/health/live`, `/health/ready` and `/metrics` are outside `/api` and are not routed publicly.
+
+## Planned, and changes from the brief
+
+The other endpoints in the brief arrive with their phases. Two differ:
+
+- An organization's audit log is `GET /audit-logs`. `/admin/*` is reserved for platform
+  administrators, so that a tenant role can never match a platform route.
+- Employees will have their own endpoints under `/employees`. A member is a person who can sign in,
+  and an employee is a person whose work is recorded. One person can be either or both.

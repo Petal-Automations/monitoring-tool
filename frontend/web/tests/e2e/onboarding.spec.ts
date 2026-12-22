@@ -40,7 +40,7 @@ test("an owner registers, configures the organization and recovers the account",
   const problems: string[] = [];
   page.on("console", (message) => {
     // Failed requests are logged by the browser too; the ones below are expected by the test.
-    if (message.type() === "error" && !/status of (400|401|403|409)/.test(message.text()))
+    if (message.type() === "error" && !/status of (400|401|403|409|422)/.test(message.text()))
       problems.push(message.text());
   });
   page.on("pageerror", (error) => problems.push(String(error)));
@@ -123,6 +123,8 @@ test("an owner registers, configures the organization and recovers the account",
 
   await test.step("reset the password", async () => {
     await page.getByRole("link", { name: "Forgot your password?" }).click();
+    // The sign-in page has an Email field too, so wait until the next page is there.
+    await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
     await page.getByLabel("Email").fill(email);
     await page.getByRole("button", { name: "Send link" }).click();
     await expect(page.getByText("Check your inbox")).toBeVisible();

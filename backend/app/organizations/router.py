@@ -16,7 +16,12 @@ from app.organizations.models import (
     OrganizationSettings,
     Role,
 )
-from app.organizations.permissions import OWNER_ROLE, PERMISSION_DESCRIPTIONS, Permission
+from app.organizations.permissions import (
+    DEFAULT_ROLES,
+    OWNER_ROLE,
+    PERMISSION_DESCRIPTIONS,
+    Permission,
+)
 from app.organizations.schemas import (
     MemberOut,
     MemberPatch,
@@ -291,11 +296,12 @@ async def list_permissions(_: CanReadRoles) -> list[PermissionOut]:
 @roles.get("")
 async def list_roles(db: DbSession, tenant: CanReadRoles) -> list[RoleOut]:
     rows = await db.scalars(
-        select(Role)
-        .where(Role.organization_id == tenant.org_id)
-        .order_by(Role.is_system.desc(), Role.created_at, Role.name)
+        select(Role).where(Role.organization_id == tenant.org_id).order_by(Role.name, Role.id)
     )
-    return [await _role_out(db, role) for role in rows]
+    # Built-in roles come first, from most to least access.
+    rank = {template.key: i for i, template in enumerate(DEFAULT_ROLES)}
+    ordered = sorted(rows, key=lambda role: rank.get(role.key, len(rank)))
+    return [await _role_out(db, role) for role in ordered]
 
 
 @roles.post("", status_code=201)

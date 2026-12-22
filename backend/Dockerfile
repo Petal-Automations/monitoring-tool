@@ -7,7 +7,8 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev
 
 FROM python:3.13-slim
-RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin workpulse
+# The runtime needs no package manager, so its vulnerabilities do not ship either.
+RUN pip uninstall -y pip && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin workpulse
 WORKDIR /app
 COPY --from=build /app/.venv ./.venv
 COPY alembic.ini ./

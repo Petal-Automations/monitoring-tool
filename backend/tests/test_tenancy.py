@@ -289,6 +289,8 @@ def test_roles_lifecycle_and_pagination(make_account: MakeAccount) -> None:
     account = make_account()
     role = account.call("POST", "/roles", json={"name": "Auditor", "permissions": ["audit.read"]})
     assert role.status_code == 201
+    listed = [r["name"] for r in account.call("GET", "/roles").json()]
+    assert (listed[0], listed[-1]) == ("Organization Owner", "Auditor")
     assert account.call("DELETE", f"/roles/{role.json()['id']}").status_code == 204
     assert account.call("DELETE", f"/roles/{role_ids(account)['employee']}").status_code == 409
     page = account.call("GET", "/audit-logs", params={"page": 2, "page_size": 1}).json()

@@ -1,0 +1,40 @@
+# WorkPulse AI
+
+A multi-tenant SaaS platform for transparent, authorized workforce monitoring.
+
+**Status: in development.** Organizations, sign-in, roles and the audit log work. There is no
+desktop agent yet, so nothing is monitored. See [the plan](docs/IMPLEMENTATION_PLAN.md) for the
+status of every feature.
+
+## Run it
+
+You need Docker with Compose. From the repository root:
+
+```sh
+./scripts/setup-env.sh        # Windows PowerShell: powershell -ExecutionPolicy Bypass -File scripts\setup-env.ps1
+docker compose up -d --build --wait
+```
+
+| Address | What it is |
+|---|---|
+| http://localhost:8080 | Web application and API |
+| http://localhost:8025 | Every email the application sends (Mailpit) |
+
+Create an organization, open the email in Mailpit, follow the link, then sign in.
+
+## Documents
+
+| Document | Read it for |
+|---|---|
+| [IMPLEMENTATION_PLAN](docs/IMPLEMENTATION_PLAN.md) | Phases, feature status, risks, what is needed from you |
+| [PRD](docs/PRD.md) | What the product does and must never do |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | Components and the reasons behind them |
+| [DATABASE](docs/DATABASE.md) | Tables, row-level security, migrations |
+| [API_SPEC](docs/API_SPEC.md) | API conventions and endpoints |
+| [SECURITY](docs/SECURITY.md) | Threat model and controls |
+| [PRIVACY](docs/PRIVACY.md) | Data collected, limits and retention |
+| [DEVELOPMENT](DEVELOPMENT.md) | Working on the code, tests, troubleshooting |
+| [CHANGELOG](CHANGELOG.md) | What changed |
+
+The guides for deployment, the Windows agent, monitoring, billing, and backup and restore are
+written in the phase that builds each of them.

@@ -1,0 +1,103 @@
+# Development
+
+## Tools
+
+Docker with Compose, Python 3.13 with [uv](https://docs.astral.sh/uv/), and Node.js 24.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `backend/app/` | API and worker, one package per module |
+| `backend/migrations/` | Alembic migrations |
+| `frontend/web/` | Next.js application |
+| `infrastructure/` | Gateway and database setup files |
+| `docs/openapi.json` | API schema, generated from the code |
+
+## Backend checks
+
+The tests use a real PostgreSQL and Redis. They empty the database they connect to, and they stop if
+its URL does not contain `test`. Start both once:
+
+```sh
+docker run -d --name wp-test-pg -p 127.0.0.1:55432:5432 \
+  -e POSTGRES_PASSWORD=admin-test -e POSTGRES_DB=workpulse_test \
+  -e WP_OWNER_PASSWORD=owner-test -e WP_APP_PASSWORD=app-test \
+  -v "$PWD/infrastructure/postgres/init-roles.sh:/docker-entrypoint-initdb.d/init-roles.sh:ro" \
+  postgres:17-alpine
+docker run -d --name wp-test-redis -p 127.0.0.1:56379:6379 redis:8-alpine
+```
+
+Then set the environment and run the checks:
+
+```sh
+export WP_ENVIRONMENT=test
+export WP_DATABASE_URL=postgresql+psycopg://workpulse_app:app-test@127.0.0.1:55432/workpulse_test
+export WP_MIGRATION_DATABASE_URL=postgresql+psycopg://workpulse_owner:owner-test@127.0.0.1:55432/workpulse_test
+export WP_REDIS_URL=redis://127.0.0.1:56379/0
+export WP_PUBLIC_WEB_URL=http://localhost:3000
+export WP_JWT_SECRET=test-only-secret-test-only-secret-0000
+cd backend
+uv sync
+uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
+```
+
+## Frontend checks
+
+```sh
+cd frontend/web
+npm ci
+npm run format:check && npm run lint && npm run typecheck && npm test
+```
+
+The end-to-end test drives a browser against the running Compose stack:
+
+```sh
+npx playwright install chromium
+npm run e2e
+```
+
+Set `E2E_BROWSER_PATH` to use an installed Chrome or Chromium instead.
+
+For live reload, run `API_ORIGIN=http://localhost:8000 npm run dev` with the API running on that
+port, and set the API's `WP_PUBLIC_WEB_URL` to `http://localhost:3000`.
+
+## Settings
+
+All backend settings are in `backend/app/core/config.py` and use the `WP_` prefix. In staging and
+production the application refuses to start with plain HTTP addresses, an example secret, wildcard
+CORS or SMTP without TLS.
+
+| Variable | Needed by | Purpose |
+|---|---|---|
+| `WP_ENVIRONMENT` | all | `development`, `test`, `staging` or `production` |
+| `WP_DATABASE_URL` | API, worker, scheduler | Connection as `workpulse_app` |
+| `WP_MIGRATION_DATABASE_URL` | migration job only | Connection as `workpulse_owner` |
+| `WP_REDIS_URL` | all | Rate limits and job queue |
+| `WP_PUBLIC_WEB_URL` | all | Origin of the web application |
+| `WP_JWT_SECRET` | all | Signs access tokens, at least 32 characters |
+| `WP_SMTP_*`, `WP_EMAIL_FROM` | worker | Outgoing email |
+| `FORWARDED_ALLOW_IPS` | API | Proxies whose `X-Forwarded-For` is trusted (read by Uvicorn) |
+
+## Common changes
+
+**Change the schema.** Edit the models, run `uv run alembic revision --autogenerate -m "..."`, then
+add the `GRANT` and, for a tenant table, the row-level security policy by hand. Two tests fail if a
+migration differs from the models or a tenant table has no policy.
+
+**Change the API.** Run `./scripts/export-openapi.sh` to update the schema and the frontend types.
+CI fails if they are out of date.
+
+**Add a permission.** Add it to `backend/app/organizations/permissions.py`, enforce it on an
+endpoint, and write a migration that grants it to the built-in roles of existing organizations.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `run scripts/setup-env first` | There is no `.env`. Run the setup script. |
+| `password authentication failed` after deleting `.env` | The database volume keeps the old passwords. `docker compose down -v` starts over and **deletes local data**. |
+| API stops with `bypasses row-level security` | `WP_DATABASE_URL` uses the owner or a superuser. Use `workpulse_app`. |
+| Sign-in answers 429 | A rate limit. Wait, or clear local limits with `docker compose exec redis redis-cli --scan --pattern 'rl:*'` and `DEL`. |
+| No email arrives | Run `docker compose logs worker`, then look at http://localhost:8025. |
+| Port 8080 is in use | Change `WP_PORT` in `.env`. |

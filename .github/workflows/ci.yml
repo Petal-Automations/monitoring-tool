@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      WP_ENVIRONMENT: test
+      WP_DATABASE_URL: postgresql+psycopg://workpulse_app:app-test@127.0.0.1:5432/workpulse_test
+      WP_MIGRATION_DATABASE_URL: postgresql+psycopg://workpulse_owner:owner-test@127.0.0.1:5432/workpulse_test
+      WP_REDIS_URL: redis://127.0.0.1:6379/0
+      WP_PUBLIC_WEB_URL: http://localhost:3000
+      WP_JWT_SECRET: ci-only-secret-ci-only-secret-000000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --frozen
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run mypy
+      - name: Audit dependencies
+        run: uv export --frozen --no-hashes -o /tmp/requirements.txt && uv run pip-audit -r /tmp/requirements.txt
+      - name: Start PostgreSQL and Redis
+        run: |
+          docker run -d --name pg -p 127.0.0.1:5432:5432 \
+            -e POSTGRES_PASSWORD=admin-test -e POSTGRES_DB=workpulse_test \
+            -e WP_OWNER_PASSWORD=owner-test -e WP_APP_PASSWORD=app-test \
+            -v "$PWD/../infrastructure/postgres/init-roles.sh:/docker-entrypoint-initdb.d/init-roles.sh:ro" \
+            postgres:17-alpine
+          docker run -d -p 127.0.0.1:6379:6379 redis:8-alpine
+          timeout 60 sh -c 'until docker exec pg pg_isready -h 127.0.0.1 -U postgres; do sleep 1; done'
+      - run: uv run pytest --cov=app --cov-report=term
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/web/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --audit-level=high
+
+  api-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm --prefix frontend/web ci
+      - name: Check that the API schema and frontend types match the code
+        run: ./scripts/export-openapi.sh && git diff --exit-code
+
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [backend, web]
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./scripts/setup-env.sh
+      - run: docker compose build
+      - name: Scan images
+        run: |
+          for image in backend web; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
+              image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "workpulse/$image:local"
+          done
+      - run: docker compose up -d --wait
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci && npx playwright install --with-deps chromium && npm run e2e
+        working-directory: frontend/web
+      - if: failure()
+        run: docker compose logs --tail 200
