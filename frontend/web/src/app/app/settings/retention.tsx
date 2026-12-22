@@ -26,7 +26,7 @@ export function describeKept(value: number | null) {
   return value === null ? "Not deleted by age" : `${value} days`;
 }
 
-/** How long the organization keeps what the computers recorded. The server deletes it every night. */
+/** How long the organization keeps what the computers recorded. A job deletes it every hour. */
 export function Retention({ settings }: { settings: OrgSettings }) {
   const orgId = useSession().org.organization_id;
   const queryClient = useQueryClient();
@@ -35,7 +35,7 @@ export function Retention({ settings }: { settings: OrgSettings }) {
     <Panel className="p-6" aria-label="How long data is kept">
       <h2 className="mb-2 text-lg font-semibold">How long data is kept</h2>
       <p className="mb-5 text-muted">
-        Older data is deleted every night, and cannot be brought back. Empty means that nothing is
+        Older data is deleted automatically and cannot be brought back. Empty means that nothing is
         deleted because of its age. Each monitoring policy has its own time for screenshots.
       </p>
       <ApiForm

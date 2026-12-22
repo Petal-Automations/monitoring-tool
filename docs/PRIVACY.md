@@ -42,7 +42,7 @@ of employees for a limited time, and still nothing about their work.
 
 | What | Who decides | When it happens |
 |---|---|---|
-| Activity, programs, websites and device history by age | Whoever can change the settings of the organization | Every night after 30 to 3650 days. A changed time deletes nothing for one day |
+| Activity, programs, websites and device history by age | Whoever can change the settings of the organization | Automatically after 30 to 3650 days, checked every hour. A changed time deletes nothing for one day |
 | Attendance and leave by age | The same, and off at first, because a law can ask for a minimum time | Never before the activity of the same day |
 | A former employee with everything recorded, pictures and computers | Whoever manages employees, after the employee was deactivated | 7 days later. It can be stopped until then |
 | An organization with everything in it, also its audit log | An owner, with the password. All owners get an email | 14 days later. It can be stopped until then. A paid subscription has to be cancelled first |

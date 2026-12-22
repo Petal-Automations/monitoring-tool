@@ -36,7 +36,7 @@ This describes what is built today. No external penetration test has been done.
 | Card data | Entered only on the page of the provider. WorkPulse stores amounts, states and IDs | By design |
 | Harmful or false uploads | The signed address fixes size, type and SHA-256; the server decodes the whole JPEG before anyone can see it, and deletes anything else | Yes |
 | Screenshots kept too long | A job deletes expired pictures from storage and database every 15 minutes, and nobody can open one after its time; the agent also deletes expired pictures that wait on the computer | Yes |
-| Data is kept longer than the organization wants, or deleted by mistake | Jobs delete it every night. The database checks the time again itself. Changes wait a day, employees 7 days and organizations 14 days, and owners get an email | Yes |
+| Data is kept longer than the organization wants, or deleted by mistake | Jobs delete it, every hour. The database checks the time again itself. Changes wait a day, employees 7 days and organizations 14 days, and owners get an email | Yes |
 | Someone deletes an organization with a stolen session | Only an owner, with the password and the name, and any owner can stop it for 14 days | Yes |
 | A part of the server fails while computers send | The answer is 503, the agent sends again, and each record is stored once | Yes, for each push |
 | A backup that cannot be restored | It is restored into a second system and compared, with its rules and rights | Yes, for each push |

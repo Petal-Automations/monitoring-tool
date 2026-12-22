@@ -39,7 +39,7 @@ move it away, and delete its volumes only when you are sure.
 
 After a restore:
 
-- The nightly jobs delete again what became too old.
+- The jobs delete again what became too old.
 - Repeat deletions of employees, organizations and accounts that were decided after the backup was made. Nobody else knows about them.
 - Links and passwords are those from the time of the backup. A computer whose credential was renewed after it has to be linked again.
 - Computers send again only what they had not sent. What was stored between the backup and the failure is lost.
