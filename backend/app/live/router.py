@@ -1,16 +1,17 @@
 """Who is working right now, and a connection that says when that changes."""
 
-import asyncio
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Annotated
 
+import anyio
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 from redis.asyncio.client import PubSub
 from redis.exceptions import RedisError
+from redis.exceptions import TimeoutError as RedisTimeout
 from sqlalchemy import ColumnElement, select
 
 from app.auth.deps import DbSession, TenantContext, authenticate, resolve_tenant, tenant_with
@@ -141,16 +142,16 @@ async def changes(socket: WebSocket) -> None:
     await socket.accept()
     try:
         await enforce(CONNECTIONS_PER_IP, socket.client.host if socket.client else "unknown")
-        async with asyncio.timeout(HELLO_SECONDS):
+        with anyio.fail_after(HELLO_SECONDS):
             hello = Hello.model_validate_json(await socket.receive_text())
         user_id = await _authorize(hello)
         await enforce(CONNECTIONS, str(user_id))
         async with _subscription(hello.organization_id) as news:
             await socket.send_text("ready")
-            async with asyncio.TaskGroup() as tasks:
-                tasks.create_task(_forward(socket, news))
-                tasks.create_task(_keep_authorized(hello))
-                tasks.create_task(_until_closed(socket))
+            async with anyio.create_task_group() as tasks:
+                tasks.start_soon(_forward, socket, news)
+                tasks.start_soon(_keep_authorized, hello)
+                tasks.start_soon(_until_closed, socket)
     except* (WebSocketDisconnect, _Closed):
         pass
     except* (ValidationError, TimeoutError):
@@ -178,29 +179,31 @@ async def _close(socket: WebSocket, code: int) -> None:
 
 @asynccontextmanager
 async def _subscription(org_id: uuid.UUID) -> AsyncIterator[PubSub]:
-    async with get_listening_redis().pubsub(ignore_subscribe_messages=True) as news:
+    async with get_listening_redis().pubsub() as news:
         await news.subscribe(channel(org_id))
+        # Wait for the confirmation, so that nothing after "ready" is missed.
+        if await news.get_message(timeout=2) is None:
+            raise RedisTimeout("The subscription was not confirmed.")
         yield news
 
 
 async def _forward(socket: WebSocket, news: PubSub) -> None:
-    clock = asyncio.get_running_loop().time
-    said = clock()
+    said = anyio.current_time()
     while True:
         message = await news.get_message(timeout=1.0)
-        if message is None and clock() - said < HERE_SECONDS:
+        if message is None and anyio.current_time() - said < HERE_SECONDS:
             continue
         if message is not None:
-            await asyncio.sleep(QUIET_SECONDS)
+            await anyio.sleep(QUIET_SECONDS)
             while await news.get_message(timeout=0) is not None:
                 pass
         await socket.send_text("here" if message is None else "changed")
-        said = clock()
+        said = anyio.current_time()
 
 
 async def _keep_authorized(hello: Hello) -> None:
     while True:
-        await asyncio.sleep(CHECK_SECONDS)
+        await anyio.sleep(CHECK_SECONDS)
         await _authorize(hello)
 
 
