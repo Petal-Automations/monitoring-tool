@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { api, type Schemas, type Screenshot, type ScreenshotPage } from "@/lib/api";
@@ -26,6 +26,7 @@ type Props = {
 /** Asks for addresses that work for one minute. The server writes each one into the access history. */
 function useOpen(path: Path) {
   const orgId = useSession().org.organization_id;
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (ids: string[]) => {
       const opened = await api<Schemas["OpenOut"]>(`${path}/open`, {
@@ -35,6 +36,10 @@ function useOpen(path: Path) {
       });
       return new Map(opened.images.map((image) => [image.id, image.url]));
     },
+    onSuccess: (_, ids) =>
+      Promise.all(
+        ids.map((id) => queryClient.invalidateQueries({ queryKey: [orgId, `${path}/${id}`] })),
+      ),
   });
 }
 
@@ -209,7 +214,7 @@ function Details(props: {
             </div>
           ))}
         </dl>
-        <Views key={url} path={`${path}/${shot.id}`} zone={zone} />
+        <Views path={`${path}/${shot.id}`} zone={zone} />
       </div>
     </div>
   );

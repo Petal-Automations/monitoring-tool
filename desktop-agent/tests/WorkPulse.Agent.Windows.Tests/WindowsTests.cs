@@ -109,8 +109,12 @@ public sealed class WindowsTests
             Bounds = new Rectangle(0, 0, 300, 300),
         };
         form.Show();
-        form.Refresh();
-        Thread.Sleep(500);
+        form.BringToFront();
+        for (var i = 0; i < 10; i++)
+        {
+            Application.DoEvents();
+            Thread.Sleep(50);
+        }
         var own = Path.GetFileName(Environment.ProcessPath!).ToLowerInvariant();
         Assert.Contains(own, camera.Look(websites: false).Programs);
 
@@ -123,7 +127,7 @@ public sealed class WindowsTests
             var area = SystemInformation.VirtualScreen;
             var color = decoded.GetPixel(
                 (150 - area.X) * decoded.Width / area.Width, (150 - area.Y) * decoded.Height / area.Height);
-            Assert.True(color is { R: > 230, G: < 30, B: < 30 }, color.ToString());
+            Assert.True(color is { R: > 230, G: < 30, B: < 30 }, $"{color} at {form.Bounds}, screens {area}, on top: {ForegroundWatcher.ProgramOf(WindowFromPoint(new Point(150, 150)))}");
         }
 
         Assert.Contains(form.Handle, ScreenCamera.VisibleWindows());
@@ -192,6 +196,9 @@ public sealed class WindowsTests
         Policy: Policy with { Accepted = activity != ActivityState.NoticeNotAccepted },
         Activity: activity,
         LastPicture: activity == ActivityState.Recording ? DateTimeOffset.UtcNow.AddMinutes(-1) : null);
+
+    [DllImport("user32.dll")]
+    private static extern nint WindowFromPoint(Point place);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);

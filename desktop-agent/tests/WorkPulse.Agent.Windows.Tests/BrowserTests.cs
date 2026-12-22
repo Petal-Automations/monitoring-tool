@@ -5,6 +5,9 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Automation;
 
+// All tests share one screen, and some look at everything on it.
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+
 namespace WorkPulse.Agent.Windows.Tests;
 
 /// <summary>Reads the address bar of the real browsers. The page comes from this test, not the internet.</summary>
@@ -77,7 +80,7 @@ public sealed class BrowserTests : IDisposable
             Assert.True(new ScreenCamera().Look(websites: false).PrivateWindow);
         }
         ShowWindow(window, Minimize);
-        Assert.True(Eventually(() => !new ScreenCamera().Look(websites: false).PrivateWindow));
+        Assert.True(Eventually(() => !new ScreenCamera().Look(websites: false).PrivateWindow), DescribeScreens());
         browser.Kill(entireProcessTree: true);
     }
 
@@ -87,13 +90,30 @@ public sealed class BrowserTests : IDisposable
     public void Tells_private_windows_of_Firefox_apart(string option, bool isPrivate)
     {
         var port = ((IPEndPoint)_listener.LocalEndpoint).Port;
-        using var browser = Start(
+        // Without these, a new profile opens pages of its own.
+        File.WriteAllLines(Path.Combine(_profile, "user.js"), [
+            "user_pref('browser.aboutwelcome.enabled', false);",
+            "user_pref('browser.shell.checkDefaultBrowser', false);",
+            "user_pref('datareporting.policy.dataSubmissionEnabled', false);",
+            "user_pref('startup.homepage_welcome_url', '');",
+            "user_pref('termsofuse.bypassNotification', true);",
+        ]);
+        using var launcher = Start(
             @"Mozilla Firefox\firefox.exe", "-no-remote", "-profile", _profile, option, $"http://127.0.0.1:{port}/");
-        var window = WaitForPage(browser);
-        var title = AutomationElement.FromHandle(window).Current.Name;
+        // Firefox starts itself again, so its window belongs to another process than the one from here.
+        nint window = 0;
+        Assert.True(
+            Eventually(() => (window = ScreenCamera.VisibleWindows().Find(
+                item => ForegroundWatcher.ProgramOf(item)?.EndsWith(@"\firefox.exe", StringComparison.Ordinal) == true
+                    && TitleOf(item).Contains(PageTitle, StringComparison.Ordinal))) != 0),
+            DescribeScreens());
+        var title = TitleOf(window);
         var expected = isPrivate ? PageKind.PrivateOrUnknown : PageKind.Ordinary;
         Assert.True(new BrowserAddress().Inspect(window, "firefox.exe").Kind == expected, title);
+        _ = GetWindowThreadProcessId(window, out var process);
+        using var browser = Process.GetProcessById((int)process);
         browser.Kill(entireProcessTree: true);
+        browser.WaitForExit(10_000);
     }
 
     [Theory]
@@ -104,6 +124,26 @@ public sealed class BrowserTests : IDisposable
     [InlineData("Bank \u2014 Tor Browser", false)]
     public void Knows_the_titles_of_Firefox(string title, bool ordinary) =>
         Assert.Equal(ordinary, BrowserAddress.IsOrdinaryFirefox(title));
+
+    private static string TitleOf(nint window)
+    {
+        try
+        {
+            return AutomationElement.FromHandle(window).Current.Name;
+        }
+        catch (ElementNotAvailableException)
+        {
+            return "";
+        }
+    }
+
+    private static string DescribeScreens() => string.Join(
+        " | ",
+        ScreenCamera.VisibleWindows().Select(
+            window => $"{Path.GetFileName(ForegroundWatcher.ProgramOf(window))}: {TitleOf(window)}"));
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint window, out uint process);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

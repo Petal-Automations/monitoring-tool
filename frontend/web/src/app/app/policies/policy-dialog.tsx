@@ -131,7 +131,7 @@ export function PolicyDialog({ policy, onClose }: { policy: Policy | null; onClo
             "Only while someone is active. The employee sees a sign for each one, and can see the pictures too.",
           )}
           {values.record_activity && values.take_screenshots && (
-            <div className="ml-6.5 grid gap-4 sm:grid-cols-2">
+            <div className="ml-6.5 grid items-start gap-4 sm:grid-cols-2">
               <SelectField
                 label="How often"
                 value={values.screenshot_seconds}
