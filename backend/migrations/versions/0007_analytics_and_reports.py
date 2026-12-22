@@ -23,6 +23,9 @@ CATEGORIES = (
 
 
 def upgrade() -> None:
+    op.add_column("employees", sa.Column("left_on", sa.Date(), nullable=True))
+    # The last change of an inactive employee was, as a rule, that they were deactivated.
+    op.execute("UPDATE employees SET left_on = updated_at::date WHERE status = 'inactive'")
     op.create_table(
         "report_jobs",
         sa.Column("organization_id", sa.UUID(), nullable=False),
@@ -217,6 +220,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_column("employees", "left_on")
     op.execute(
         "UPDATE roles SET permissions = array_remove(array_remove(permissions, 'reports.create'), "
         "'categories.manage') WHERE is_system"

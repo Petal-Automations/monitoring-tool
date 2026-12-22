@@ -1,6 +1,7 @@
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import Select, case, func, or_, select
@@ -32,7 +33,7 @@ from app.employees.schemas import (
     InvitationTokenIn,
 )
 from app.notifications.queue import enqueue_invitation
-from app.organizations.models import OrganizationMembership
+from app.organizations.models import OrganizationMembership, OrganizationSettings
 from app.organizations.permissions import OWNER_ROLE, Permission
 from app.organizations.service import (
     assert_can_change_member,
@@ -241,7 +242,9 @@ async def deactivate_employee(
     await service.close_invitations(db, employee.id)
     await close_enrollments(db, employee.id)
     await revoke_devices(db, employee_id=employee.id)
+    settings = await db.get_one(OrganizationSettings, tenant.org_id)
     employee.status = EmployeeStatus.INACTIVE
+    employee.left_on = datetime.now(ZoneInfo(settings.timezone)).date()
     audit.record(
         db,
         request,

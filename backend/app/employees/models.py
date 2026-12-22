@@ -63,6 +63,8 @@ class Employee(IdMixin, TimestampMixin, Base):
     location_id: Mapped[uuid.UUID | None] = mapped_column()
     schedule_id: Mapped[uuid.UUID | None] = mapped_column()
     hired_on: Mapped[date | None] = mapped_column(Date)
+    # The day on which the person was deactivated. Reports about earlier days still include them.
+    left_on: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(20), default=EmployeeStatus.ACTIVE)
 
 

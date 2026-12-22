@@ -49,8 +49,8 @@ def test_attendance_over_a_range(org: Org, new_client: MakeClient) -> None:  # n
     every_day(org, end="16:00")
     allow_everything(org.owner)
     team = create(org.owner, "/teams", name="Tier 1")["id"]
-    ravi = org.employee("Ravi Kumar", team_id=team)
-    org.employee("Leela Nair")
+    ravi = org.employee("Ravi Kumar", team_id=team, hired_on=str(day(-90)))
+    leela = org.employee("Leela Nair", hired_on=str(day(-90)))
     working_day(link(new_client, org.owner, ravi))
 
     found = get(org.owner, "attendance", first_day=str(day(-2)))
@@ -72,6 +72,12 @@ def test_attendance_over_a_range(org: Org, new_client: MakeClient) -> None:  # n
     teams = get(org.owner, "groups", by="team")
     assert [(t["name"], t["people"]) for t in teams] == [("Tier 1", 1), (None, 1)]
     assert teams[0]["metrics"]["active_seconds"] == 7 * HOUR
+
+    # Someone who leaves stays in the numbers of the days before, and in no later ones.
+    assert org.owner.call("DELETE", f"/employees/{ravi['id']}").status_code == 204
+    assert get(org.owner, "attendance", first_day=str(day(-2))) == found
+    later = get(org.owner, "groups", by="employee", first_day=str(day(1)), last_day=str(day(2)))
+    assert [p["id"] for p in later] == [leela["id"]]
 
 
 def test_a_holiday_is_all_overtime_and_a_correction_counts(

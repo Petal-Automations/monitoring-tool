@@ -81,7 +81,10 @@ async def attendance_analytics(
         for day in days:
             total.add(day)
             periods[_period_start(day.day, interval)].add(day)
-    async for _, days in service.each_person(db, people, scope.before(), now):
+    before = scope.before()
+    async for _, days in service.each_person(
+        db, await service.people_in(db, tenant, before), before, now
+    ):
         for day in days:
             previous.add(day)
     starts = sorted(periods)

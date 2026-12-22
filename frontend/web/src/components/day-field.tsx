@@ -1,6 +1,6 @@
 "use client";
 
-import type { Team } from "@/lib/api";
+import type { Department, Team } from "@/lib/api";
 import { addDays } from "@/lib/time";
 import { useSession } from "@/lib/session";
 import { useOrgQuery } from "@/lib/use-org";
@@ -54,6 +54,30 @@ function Teams({ value, onChange }: Omit<Props, "label">) {
       {teams.data?.map((t) => (
         <option key={t.id} value={t.id}>
           {t.name}
+        </option>
+      ))}
+    </SelectField>
+  );
+}
+
+export function DepartmentField({ value, onChange }: Omit<Props, "label">) {
+  return useSession().can("employees.read") ? (
+    <Departments value={value} onChange={onChange} />
+  ) : null;
+}
+
+function Departments({ value, onChange }: Omit<Props, "label">) {
+  const departments = useOrgQuery<Department[]>("/departments");
+  return (
+    <SelectField
+      label="Department"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      <option value="">All departments</option>
+      {departments.data?.map((d) => (
+        <option key={d.id} value={d.id}>
+          {d.name}
         </option>
       ))}
     </SelectField>

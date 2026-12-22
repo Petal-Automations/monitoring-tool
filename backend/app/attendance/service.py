@@ -216,8 +216,11 @@ def _one_day(
     idle = record.idle_seconds if record else 0
     on_break = record.break_seconds if record else 0
     worked = max(attendance - on_break, 0) if adjustment else active + idle
+    # Without a hiring date, the person counts from the day on which they were added.
+    begun = person.hired_on or person.created_at.astimezone(zone).date()
+    employed = begun <= day and (person.left_on is None or day <= person.left_on)
     planned = 0
-    if shift and not holiday and not on_leave:
+    if shift and shift[0] <= now and (employed or times) and not holiday and not on_leave:
         planned = max(round((shift[1] - shift[0] - pause).total_seconds()), 0)
     if adjustment:
         expected = record.expected_start if record else shift[0] if shift else None
@@ -230,7 +233,7 @@ def _one_day(
         status = "leave"
     elif holiday:
         status = "holiday"
-    elif shift is None or (person.hired_on and day < person.hired_on):
+    elif shift is None or not employed:
         status = "day_off"
     elif now < shift[0] + grace:
         status = "expected"

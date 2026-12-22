@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import ColumnElement, delete, func, select
+from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.analytics.calculation import Used, rule_for, usage_of_day
@@ -15,8 +15,8 @@ from app.attendance.schemas import AttendanceDay
 from app.attendance.service import attendance_days
 from app.auth.deps import TenantContext
 from app.core.errors import ApiError
-from app.employees.models import Employee
-from app.employees.service import active_employees, visible_to, work_plan
+from app.employees.models import Employee, EmployeeStatus
+from app.employees.service import visible_to, work_plan
 from app.monitoring.models import UsageKind, UsageSpan
 from app.monitoring.schemas import UsageTotal
 from app.monitoring.service import hours_of
@@ -98,11 +98,28 @@ async def recalculate_usage(
         await db.flush()
 
 
-async def people_in(db: AsyncSession, tenant: TenantContext, scope: Scope) -> list[Employee]:
-    conditions = active_employees(tenant, scope.team_id, scope.department_id)
+def people_conditions(tenant: TenantContext, scope: Scope) -> list[ColumnElement[bool]]:
+    """Whoever worked here in these days, also when they have left since."""
+    conditions = [
+        Employee.organization_id == tenant.org_id,
+        or_(Employee.status == EmployeeStatus.ACTIVE, Employee.left_on >= scope.first_day),
+        visible_to(tenant),
+    ]
     if scope.employee_id:
         conditions.append(Employee.id == scope.employee_id)
-    query = select(Employee).where(*conditions).order_by(Employee.full_name, Employee.id)
+    if scope.team_id:
+        conditions.append(Employee.team_id == scope.team_id)
+    if scope.department_id:
+        conditions.append(Employee.department_id == scope.department_id)
+    return conditions
+
+
+async def people_in(db: AsyncSession, tenant: TenantContext, scope: Scope) -> list[Employee]:
+    query = (
+        select(Employee)
+        .where(*people_conditions(tenant, scope))
+        .order_by(Employee.full_name, Employee.id)
+    )
     return list(await db.scalars(query))
 
 
@@ -127,18 +144,10 @@ async def each_person(
 
 
 def _usage_conditions(tenant: TenantContext, scope: Scope) -> list[ColumnElement[bool]]:
-    conditions = [
-        DailyUsage.organization_id == tenant.org_id,
+    return [
         DailyUsage.day.between(scope.first_day, scope.last_day),
-        visible_to(tenant),
+        *people_conditions(tenant, scope),
     ]
-    if scope.employee_id:
-        conditions.append(DailyUsage.employee_id == scope.employee_id)
-    if scope.team_id:
-        conditions.append(Employee.team_id == scope.team_id)
-    if scope.department_id:
-        conditions.append(Employee.department_id == scope.department_id)
-    return conditions
 
 
 async def usage_totals(

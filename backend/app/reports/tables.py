@@ -17,7 +17,6 @@ from app.auth.deps import TenantContext
 from app.devices.models import Device
 from app.devices.service import issues_of, status_of
 from app.employees.models import Employee
-from app.employees.service import active_employees
 from app.monitoring.models import UsageKind
 from app.organizations.models import OrganizationSettings
 from app.organizations.permissions import Permission
@@ -315,7 +314,7 @@ async def _screenshots(source: Source) -> Table:
             Screenshot.taken_at
             < datetime.combine(scope.last_day + timedelta(days=1), midnight, zone),
             visible(source.now),
-            *_chosen(source),
+            *analytics.people_conditions(source.tenant, source.scope),
         )
         .order_by(Employee.full_name, Employee.id, Screenshot.taken_at)
     )
@@ -347,15 +346,6 @@ async def _screenshots(source: Source) -> Table:
     )
 
 
-def _chosen(source: Source) -> list[Any]:
-    conditions: list[Any] = active_employees(
-        source.tenant, source.scope.team_id, source.scope.department_id
-    )
-    if source.scope.employee_id:
-        conditions.append(Employee.id == source.scope.employee_id)
-    return conditions
-
-
 ISSUES = {
     "clock_wrong": "Clock is wrong",
     "events_waiting": "Records waiting to be sent",
@@ -370,7 +360,9 @@ async def _devices(source: Source) -> Table:
     query = (
         select(Employee.full_name, Device)
         .join(Device, Device.employee_id == Employee.id)
-        .where(Device.revoked_at.is_(None), *_chosen(source))
+        .where(
+            Device.revoked_at.is_(None), *analytics.people_conditions(source.tenant, source.scope)
+        )
         .order_by(Employee.full_name, Employee.id, Device.name)
     )
 

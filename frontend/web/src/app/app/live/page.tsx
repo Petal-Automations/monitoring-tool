@@ -4,19 +4,18 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import Link from "next/link";
 import { useCallback, useDeferredValue, useState } from "react";
 
-import { TeamField } from "@/components/day-field";
+import { DepartmentField, TeamField } from "@/components/day-field";
 import { InFront, stateCount, StateDot, STATE_ORDER, STATES } from "@/components/live";
 import { RequirePermission } from "@/components/require-permission";
 import { DataTable } from "@/components/ui/data-table";
 import { Notice } from "@/components/ui/feedback";
-import { SelectField, TextField } from "@/components/ui/field";
+import { TextField } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/panel";
-import { api, type Department, type Live, type LivePerson } from "@/lib/api";
+import { api, type Live, type LivePerson } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { formatDuration, formatElapsed, today } from "@/lib/time";
 import { useLiveChanges } from "@/lib/use-live";
-import { useOrgQuery } from "@/lib/use-org";
 import { cn } from "@/lib/utils";
 
 type State = LivePerson["state"];
@@ -30,7 +29,7 @@ export default function LivePage() {
 }
 
 function LivePeople() {
-  const { org, can } = useSession();
+  const { org } = useSession();
   const orgId = org.organization_id;
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState({ search: "", team_id: "", department_id: "", state: "" });
@@ -86,12 +85,10 @@ function LivePeople() {
           onChange={(event) => choose({ search: event.target.value })}
         />
         <TeamField value={filters.team_id} onChange={(team_id) => choose({ team_id })} />
-        {can("employees.read") && (
-          <DepartmentField
-            value={filters.department_id}
-            onChange={(department_id) => choose({ department_id })}
-          />
-        )}
+        <DepartmentField
+          value={filters.department_id}
+          onChange={(department_id) => choose({ department_id })}
+        />
       </div>
       <StateFilter
         counts={live.data?.counts}
@@ -213,29 +210,5 @@ function StateFilter({
         </button>
       ))}
     </div>
-  );
-}
-
-function DepartmentField({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const departments = useOrgQuery<Department[]>("/departments");
-  return (
-    <SelectField
-      label="Department"
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-    >
-      <option value="">All departments</option>
-      {departments.data?.map((d) => (
-        <option key={d.id} value={d.id}>
-          {d.name}
-        </option>
-      ))}
-    </SelectField>
   );
 }

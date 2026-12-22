@@ -26,6 +26,15 @@ export type UsageTotal = Schemas["UsageTotal"];
 export type Screenshot = Schemas["ScreenshotOut"];
 export type ScreenshotPage = Schemas["ScreenshotPage"];
 
+export type Metrics = Schemas["MetricsOut"];
+export type AttendanceAnalytics = Schemas["AttendanceAnalytics"];
+export type GroupMetrics = Schemas["GroupMetrics"];
+export type CategoryTotal = Schemas["CategoryTotal"];
+export type UsageAnalytics = Schemas["UsageAnalytics"];
+export type Category = Schemas["CategoryOut"];
+export type CategoryRule = Schemas["RuleOut"];
+export type Report = Schemas["ReportOut"];
+
 export type LivePerson = Schemas["LivePerson"];
 export type Live = Schemas["LiveOut"];
 

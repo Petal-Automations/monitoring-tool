@@ -248,11 +248,14 @@ def test_a_working_day_becomes_attendance(
     org.owner.call("PATCH", f"/schedules/{schedule['id']}", json={"days": ALL_WEEK})
     allow_everything(org.owner)
     person = org.employee("Ravi Kumar")
-    org.employee("Leela Nair")
+    org.employee("Leela Nair", hired_on=str(day(-1)))
+    org.employee("New Person")
     working_day(link(new_client, org.owner, person))
 
     listed = org.owner.call("GET", f"/attendance?day={day(-1)}").json()["items"]
-    absent, present = listed
+    absent, new, present = listed
+    # Someone who was added today was not absent yesterday.
+    assert (new["status"], new["planned_seconds"]) == ("day_off", 0)
     assert (absent["employee_name"], absent["status"]) == ("Leela Nair", "absent")
     assert present["status"] == "present"
     assert datetime.fromisoformat(present["first_in"]) == yesterday("09:30")

@@ -64,6 +64,13 @@ const ACTIONS: Record<string, string> = {
   "policy.assigned": "Assigned a monitoring policy",
   "attendance.adjusted": "Corrected attendance",
   "screenshot.deleted": "Deleted a screenshot",
+  "category.created": "Created a category",
+  "category.updated": "Changed a category",
+  "category.deleted": "Deleted a category",
+  "category.rule_changed": "Changed what is in a category",
+  "report.created": "Made a report",
+  "report.downloaded": "Downloaded a report",
+  "report.deleted": "Deleted a report",
   "leave.created": "Added leave",
   "leave.deleted": "Deleted leave",
   "department.created": "Created a department",
@@ -108,6 +115,9 @@ export function describeDetails(details: AuditLog["details"]): string[] {
   return Object.entries(details).map(([field, value]) => {
     const label = field.replaceAll("_", " ");
     if (field === "days") return "working hours changed";
+    if (["team_id", "department_id", "employee_id"].includes(field)) {
+      return `one ${field.slice(0, -3)} only`;
+    }
     // Leads are stored as IDs, which mean nothing to a reader.
     if (field === "leads") return "team leads changed";
     if (value && typeof value === "object" && "to" in value) {

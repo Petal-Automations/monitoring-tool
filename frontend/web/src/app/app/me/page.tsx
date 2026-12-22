@@ -5,6 +5,7 @@ import { useState } from "react";
 import { z } from "zod";
 
 import { ApiForm } from "@/components/auth-form";
+import { StatusBadges } from "@/components/attendance";
 import { DayField } from "@/components/day-field";
 import { DayView } from "@/components/day-view";
 import { Gallery } from "@/components/gallery";
@@ -21,9 +22,10 @@ import {
   type Timeline,
 } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { addDays } from "@/lib/time";
+import { addDays, formatDuration } from "@/lib/time";
 import { describeHours, formatDateTime, formatDay, WEEKDAYS } from "@/lib/format";
 import { useOrgQuery } from "@/lib/use-org";
+import { cn } from "@/lib/utils";
 
 type Dashboard = Schemas["EmployeeDashboard"];
 
@@ -67,6 +69,7 @@ export default function MyWorkPage() {
             </LoadState>
             <OwnLive />
             <OwnDay today={data.today} />
+            <OwnDays today={data.today} />
             <OwnExport today={data.today} />
             <div className="grid items-start gap-6 lg:grid-cols-2">
               <Panel className="p-5">
@@ -234,6 +237,72 @@ function OwnDay({ today }: { today: string }) {
       </LoadState>
       <OwnScreenshots key={day} day={day} />
     </section>
+  );
+}
+
+/** Two weeks with the same numbers that managers see in their analytics. */
+function OwnDays({ today }: { today: string }) {
+  const days = useOrgQuery<AttendanceDay[]>("/employee/attendance", {
+    first_day: addDays(today, -13),
+    last_day: today,
+  });
+  return (
+    <Panel aria-label="Your last 14 days">
+      <h2 className="px-5 pt-5 font-semibold">Your last 14 days</h2>
+      <p className="px-5 pt-1 text-muted">
+        Worked time is active and idle time together. Overtime is worked time beyond the planned
+        hours of that day.
+      </p>
+      <LoadState query={days}>
+        {(rows) => (
+          <div className="mt-3 overflow-x-auto">
+            <table aria-label="Your last 14 days" className="w-full text-left">
+              <thead className="border-b border-line text-sm text-muted">
+                <tr>
+                  {["Day", "Status", "Active", "Idle", "Worked", "Planned", "Overtime"].map(
+                    (title, i) => (
+                      <th
+                        key={title}
+                        scope="col"
+                        className={cn(
+                          "whitespace-nowrap px-5 py-2.5 font-medium",
+                          i > 1 && "text-right",
+                        )}
+                      >
+                        {title}
+                      </th>
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line tabular-nums">
+                {rows.map((d) => (
+                  <tr key={d.day}>
+                    <th scope="row" className="whitespace-nowrap px-5 py-2.5 font-normal">
+                      {formatDay(d.day)}
+                    </th>
+                    <td className="px-5 py-2.5">
+                      <StatusBadges entry={d} />
+                    </td>
+                    {[
+                      d.active_seconds,
+                      d.idle_seconds,
+                      d.worked_seconds,
+                      d.planned_seconds,
+                      d.overtime_seconds,
+                    ].map((seconds, i) => (
+                      <td key={i} className="whitespace-nowrap px-5 py-2.5 text-right">
+                        {seconds > 0 && formatDuration(seconds)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </LoadState>
+    </Panel>
   );
 }
 
