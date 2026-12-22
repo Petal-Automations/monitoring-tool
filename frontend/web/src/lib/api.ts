@@ -9,6 +9,13 @@ export type Role = Schemas["RoleOut"];
 export type AuditLog = Schemas["AuditLogOut"];
 export type OrgSettings = Schemas["SettingsOut"];
 export type SessionInfo = Schemas["SessionOut"];
+export type Employee = Schemas["EmployeeOut"];
+export type Department = Schemas["DepartmentOut"];
+export type Team = Schemas["TeamOut"];
+export type Location = Schemas["LocationOut"];
+export type Schedule = Schemas["ScheduleOut"];
+export type ScheduleDay = Schemas["ScheduleDay"];
+export type Holiday = Schemas["HolidayOut"];
 
 export type Page<T> = { items: T[]; total: number; page: number; page_size: number };
 

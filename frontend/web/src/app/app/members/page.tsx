@@ -47,7 +47,10 @@ function Members() {
 
   return (
     <>
-      <PageHeader title="Members" description="People who can sign in to this organization." />
+      <PageHeader
+        title="Access"
+        description="People who can sign in, and the role each one has. Invite someone from the Employees page."
+      />
       <div className="mb-5 grid max-w-2xl gap-4 sm:grid-cols-2">
         <TextField
           label="Search"

@@ -10,6 +10,7 @@ it operates, what notice or consent it needs, and how long it may keep data.
 |---|---|---|
 | Name, email address, password hash | Sign-in | No deletion workflow yet |
 | IP address, browser, session times | Session list and security | 30 days after the session ends |
+| Employee record: name, work email, code, job title, team, location, start date | Organization structure | No deletion workflow yet |
 | Audit entries, with IP address | Accountability | No limit yet |
 
 **No monitoring data is collected.** There is no agent, and no endpoint accepts such data.
@@ -29,5 +30,6 @@ These are requirements for later phases, not existing features.
 9. Employees can see their own records and ask for an export.
 10. Nothing goes to an external AI provider unless the organization turns that on.
 
-The privacy contact in the organization settings is stored now and will be shown to employees with
-the Phase 3 portal.
+Employees can already see their own record, their schedule, whether monitoring is on, and the
+organization's privacy contact, on their "My work" page. The audit log names the fields changed on an
+employee record, but not their values.

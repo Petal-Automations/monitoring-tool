@@ -8,6 +8,8 @@ This describes what is built today. No external penetration test has been done.
 |---|---|---|
 | Access to another tenant's data, IDOR | Membership check per request, tenant filters, row-level security | Yes |
 | Privilege escalation | Nobody can grant or manage access they lack; only owners change owners; the last owner stays | Yes, with races |
+| A manager reading other teams | Employee queries are limited to the teams a person leads; other records answer 404 | Yes |
+| Misused invitation | Emailed only to the work address, single use, 7 days, cancelled when the address changes; the inviter cannot grant more than they have | Yes |
 | Password guessing | Limits per address, per account, and per account and address; Argon2id | Yes |
 | Finding out who has an account | Same answer and similar timing for known and unknown addresses | Answers only |
 | Stolen access token | 10-minute life, held in memory, dies with its session | Yes |

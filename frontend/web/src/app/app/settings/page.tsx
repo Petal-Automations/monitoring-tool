@@ -10,9 +10,9 @@ import { Notice } from "@/components/ui/feedback";
 import { SelectField, TextField } from "@/components/ui/field";
 import { PageHeader, Panel } from "@/components/ui/panel";
 import { api, type OrgSettings } from "@/lib/api";
+import { WEEKDAYS } from "@/lib/format";
+import { timeZones } from "@/lib/time-zones";
 import { useSession } from "@/lib/session";
-
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 const profile = z.object({ name: z.string().trim().min(2, "Enter a name").max(120) });
 const preferences = z.object({
@@ -50,7 +50,7 @@ function Settings() {
           <dl className="grid gap-4 sm:grid-cols-2">
             <Fact label="Name" value={org.organization_name} />
             <Fact label="Time zone" value={current.timezone} />
-            <Fact label="Week starts on" value={DAYS[current.week_start]} />
+            <Fact label="Week starts on" value={WEEKDAYS[current.week_start]} />
             <Fact label="Privacy contact" value={current.privacy_contact_email ?? "Not set"} />
           </dl>
         </Panel>
@@ -58,9 +58,7 @@ function Settings() {
     );
   }
 
-  const zones = Array.from(
-    new Set([current.timezone, "UTC", "Asia/Kolkata", ...Intl.supportedValuesOf("timeZone")]),
-  ).sort();
+  const zones = timeZones(current.timezone);
   return (
     <>
       <PageHeader title="Organization" />
@@ -124,7 +122,7 @@ function Settings() {
                   error={error("week_start")}
                   {...form.register("week_start")}
                 >
-                  {DAYS.map((day, index) => (
+                  {WEEKDAYS.map((day, index) => (
                     <option key={day} value={index}>
                       {day}
                     </option>

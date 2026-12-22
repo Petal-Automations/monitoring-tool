@@ -2,7 +2,8 @@
 
 A multi-tenant SaaS platform for transparent, authorized workforce monitoring.
 
-**Status: in development.** Organizations, sign-in, roles and the audit log work. There is no
+**Status: in development.** Organizations, sign-in, roles, employees, teams,
+schedules, invitations and the audit log work. There is no
 desktop agent yet, so nothing is monitored. See [the plan](docs/IMPLEMENTATION_PLAN.md) for the
 status of every feature.
 

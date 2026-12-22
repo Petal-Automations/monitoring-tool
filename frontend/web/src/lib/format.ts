@@ -8,6 +8,38 @@ export function formatDateTime(iso: string, timeZone?: string) {
   }).format(new Date(iso));
 }
 
+export const WEEKDAYS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+
+/** Formats a calendar date such as "2026-01-26", which has no time zone. */
+export function formatDay(day: string) {
+  return new Intl.DateTimeFormat("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T00:00:00Z`));
+}
+
+type Hours = { start_time: string; end_time: string; break_minutes?: number };
+
+/** "09:00 to 18:00, 60 min break". A shift that crosses midnight says so. */
+export function describeHours(day: Hours) {
+  const start = day.start_time.slice(0, 5);
+  const end = day.end_time.slice(0, 5);
+  const overnight = end <= start ? " next day" : "";
+  const pause = day.break_minutes ? `, ${day.break_minutes} min break` : "";
+  return `${start} to ${end}${overnight}${pause}`;
+}
+
 const ACTIONS: Record<string, string> = {
   "organization.created": "Created the organization",
   "organization.updated": "Renamed the organization",
@@ -17,6 +49,25 @@ const ACTIONS: Record<string, string> = {
   "role.created": "Created a role",
   "role.updated": "Changed a role",
   "role.deleted": "Deleted a role",
+  "employee.created": "Added an employee",
+  "employee.updated": "Changed an employee",
+  "employee.deactivated": "Deactivated an employee",
+  "employee.invited": "Invited an employee",
+  "employee.joined": "Accepted an invitation",
+  "department.created": "Created a department",
+  "department.updated": "Renamed a department",
+  "department.deleted": "Deleted a department",
+  "team.created": "Created a team",
+  "team.updated": "Changed a team",
+  "team.deleted": "Deleted a team",
+  "location.created": "Created a location",
+  "location.updated": "Changed a location",
+  "location.deleted": "Deleted a location",
+  "schedule.created": "Created a work schedule",
+  "schedule.updated": "Changed a work schedule",
+  "schedule.deleted": "Deleted a work schedule",
+  "holiday.created": "Added a holiday",
+  "holiday.deleted": "Deleted a holiday",
 };
 
 export const AUDIT_ACTIONS = Object.keys(ACTIONS);
@@ -27,6 +78,8 @@ export function describeAction(action: string) {
 
 function show(value: unknown): string {
   if (value === null || value === undefined || value === "") return "not set";
+  if (value === true) return "yes";
+  if (value === false) return "no";
   return Array.isArray(value) ? value.join(", ") || "none" : String(value);
 }
 
@@ -34,6 +87,9 @@ function show(value: unknown): string {
 export function describeDetails(details: AuditLog["details"]): string[] {
   return Object.entries(details).map(([field, value]) => {
     const label = field.replaceAll("_", " ");
+    if (field === "days") return "working hours changed";
+    // Leads are stored as IDs, which mean nothing to a reader.
+    if (field === "leads") return "team leads changed";
     if (value && typeof value === "object" && "to" in value) {
       const change = value as { from?: unknown; to?: unknown };
       return `${label}: ${show(change.from)} to ${show(change.to)}`;

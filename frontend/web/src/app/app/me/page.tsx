@@ -1,0 +1,97 @@
+"use client";
+
+import { LoadState } from "@/components/load-state";
+import { PageHeader, Panel } from "@/components/ui/panel";
+import type { Schemas } from "@/lib/api";
+import { describeHours, formatDay, WEEKDAYS } from "@/lib/format";
+import { useOrgQuery } from "@/lib/use-org";
+
+type Dashboard = Schemas["EmployeeDashboard"];
+
+export default function MyWorkPage() {
+  const mine = useOrgQuery<Dashboard>("/employee/dashboard");
+  const monitoring = useOrgQuery<Schemas["MonitoringStatus"]>("/employee/monitoring-status");
+  return (
+    <LoadState query={mine}>
+      {(data) => (
+        <>
+          <PageHeader
+            title={data.full_name}
+            description={[data.job_title, data.team_name].filter(Boolean).join(", ")}
+          />
+          <div className="grid gap-6">
+            <LoadState query={monitoring}>
+              {(status) => (
+                <section className="rounded-lg bg-brand-soft px-5 py-4 text-brand-strong">
+                  <h2 className="text-lg font-semibold">
+                    Monitoring is {status.monitoring_active ? "on" : "off"}
+                  </h2>
+                  <p className="mt-1 max-w-prose">{status.explanation}</p>
+                  {status.privacy_contact_email && (
+                    <p className="mt-2">
+                      Questions about monitoring?{" "}
+                      <a className="underline" href={`mailto:${status.privacy_contact_email}`}>
+                        {status.privacy_contact_email}
+                      </a>
+                    </p>
+                  )}
+                </section>
+              )}
+            </LoadState>
+            <div className="grid items-start gap-6 lg:grid-cols-2">
+              <Panel className="p-5">
+                <h2 className="font-semibold">Today, {formatDay(data.today)}</h2>
+                <p className="mt-1 text-xl font-semibold tabular-nums">{todayText(data)}</p>
+                <h3 className="mt-6 text-sm font-medium text-muted">{data.schedule_name}</h3>
+                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 tabular-nums">
+                  {data.schedule_days.map((d) => (
+                    <div key={d.weekday} className="contents">
+                      <dt className="text-muted">{WEEKDAYS[d.weekday]}</dt>
+                      <dd>{describeHours(d)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-3 text-sm text-muted">Times are in {data.timezone}.</p>
+              </Panel>
+              <Panel className="p-5">
+                <h2 className="font-semibold">Your record</h2>
+                <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+                  {[
+                    ["Work email", data.work_email],
+                    ["Employee code", data.employee_code],
+                    ["Department", data.department_name],
+                    ["Team leads", data.team_leads.join(", ")],
+                    ["Location", data.location_name],
+                  ].map(([label, value]) => (
+                    <div key={label} className="contents">
+                      <dt className="text-muted">{label}</dt>
+                      <dd className="[overflow-wrap:anywhere]">{value || "Not set"}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <h3 className="mt-6 font-semibold">Upcoming holidays</h3>
+                {data.upcoming_holidays.length === 0 ? (
+                  <p className="mt-1 text-muted">None are planned.</p>
+                ) : (
+                  <ul className="mt-2 grid gap-1">
+                    {data.upcoming_holidays.map((h) => (
+                      <li key={`${h.day}${h.name}`} className="flex justify-between gap-4">
+                        <span>{h.name}</span>
+                        <span className="tabular-nums text-muted">{formatDay(h.day)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Panel>
+            </div>
+          </div>
+        </>
+      )}
+    </LoadState>
+  );
+}
+
+function todayText(data: Dashboard) {
+  if (data.today_holiday) return `Holiday: ${data.today_holiday}`;
+  return data.today_hours ? describeHours(data.today_hours) : "Day off";
+}

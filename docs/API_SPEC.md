@@ -29,6 +29,16 @@ also shows it at `/api/docs`; staging and production do not.
 | `GET /roles`, `GET /roles/permissions` | `roles.read` |
 | `POST /roles`, `PATCH, DELETE /roles/{id}` | `roles.manage` |
 | `GET /audit-logs` | `audit.read` |
+| `GET /departments`, `/locations`, `/teams`, `/schedules`, `/holidays` | `organization.read` |
+| `POST` on those, `PATCH` and `DELETE` on one of them (a holiday has no `PATCH`) | `structure.manage` |
+| `GET /employees`, `GET /employees/{id}` | `employees.read` |
+| `POST /employees`, `PATCH, DELETE /employees/{id}` | `employees.manage` and `employees.read_all` |
+| `POST /employees/invitations` | `members.invite` |
+| `POST /invitations/preview`, `/invitations/accept` | Public, with the emailed token |
+| `GET /employee/dashboard`, `/employee/monitoring-status` | Own employee record |
+
+Without `employees.read_all`, a caller sees only employees in the teams they lead, and any other
+employee answers 404. `DELETE /employees/{id}` deactivates: it ends access and keeps the record.
 
 `/health/live`, `/health/ready` and `/metrics` are outside `/api` and are not routed publicly.
 
@@ -38,5 +48,5 @@ The other endpoints in the brief arrive with their phases. Two differ:
 
 - An organization's audit log is `GET /audit-logs`. `/admin/*` is reserved for platform
   administrators, so that a tenant role can never match a platform route.
-- Employees will have their own endpoints under `/employees`. A member is a person who can sign in,
+- Employees have their own endpoints under `/employees`. A member is a person who can sign in,
   and an employee is a person whose work is recorded. One person can be either or both.

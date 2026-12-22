@@ -1,9 +1,13 @@
 "use client";
 
 import {
+  BriefcaseBusiness,
   Building2,
+  CalendarDays,
+  IdCard,
   LayoutDashboard,
   LogOut,
+  Network,
   ScrollText,
   ShieldCheck,
   UserRound,
@@ -21,11 +25,22 @@ import { Logo } from "./logo";
 import { Button } from "./ui/button";
 import { controlStyles } from "./ui/field";
 
-type Item = { href: string; label: string; icon: typeof Users; permission?: Permission };
+type Item = {
+  href: string;
+  label: string;
+  icon: typeof Users;
+  permission?: Permission;
+  /** Only for people who have an employee record here. */
+  ownRecord?: boolean;
+};
 
 const ITEMS: Item[] = [
   { href: "/app", label: "Overview", icon: LayoutDashboard },
-  { href: "/app/members", label: "Members", icon: Users, permission: "members.read" },
+  { href: "/app/me", label: "My work", icon: BriefcaseBusiness, ownRecord: true },
+  { href: "/app/employees", label: "Employees", icon: IdCard, permission: "employees.read" },
+  { href: "/app/teams", label: "Teams", icon: Network, permission: "employees.read" },
+  { href: "/app/schedules", label: "Schedules", icon: CalendarDays, permission: "employees.read" },
+  { href: "/app/members", label: "Access", icon: Users, permission: "members.read" },
   { href: "/app/roles", label: "Roles", icon: ShieldCheck, permission: "roles.read" },
   { href: "/app/audit", label: "Audit log", icon: ScrollText, permission: "audit.read" },
   {
@@ -40,6 +55,13 @@ const ITEMS: Item[] = [
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, org, memberships, can, selectOrg, signOut } = useSession();
   const pathname = usePathname();
+  const administers = can("employees.read") || can("members.read");
+  const visible = (item: Item) => {
+    if (item.ownRecord) return org.employee_id !== null;
+    // An overview of the organization has nothing to show an ordinary employee.
+    if (item.href === "/app") return administers || org.employee_id === null;
+    return !item.permission || can(item.permission);
+  };
   return (
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[15.5rem_minmax(0,1fr)]">
       <aside className="flex flex-col gap-5 border-b border-line bg-surface px-4 py-4 lg:sticky lg:top-0 lg:h-dvh lg:border-b-0 lg:border-r lg:py-6">
@@ -65,7 +87,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </div>
         <nav aria-label="Main" className="-mx-1 flex gap-1 overflow-x-auto px-1 lg:grid">
-          {ITEMS.filter((item) => !item.permission || can(item.permission)).map((item) => {
+          {ITEMS.filter(visible).map((item) => {
             const active = pathname === item.href;
             return (
               <Link

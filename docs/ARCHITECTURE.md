@@ -19,8 +19,10 @@ different commands, so they scale separately and always run the same code.
 | `auth` | Accounts, sessions, tokens, tenant context | Phase 2 |
 | `organizations` | Organizations, settings, members, roles | Phase 2 |
 | `audit` | Append-only audit log | Phase 2 |
+| `structure` | Departments, teams, locations, schedules, holidays | Phase 3 |
+| `employees` | Employee records, invitations, employee portal | Phase 3 |
 
-Later phases add `employees`, `devices`, `attendance`, `activity`, `screenshots`, `analytics`,
+Later phases add `devices`, `attendance`, `activity`, `screenshots`, `analytics`,
 `ai`, `billing`, `reports` and `admin`.
 
 ## Tenant isolation

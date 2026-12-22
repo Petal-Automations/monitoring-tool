@@ -2,19 +2,26 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 import { PageHeader, Panel } from "@/components/ui/panel";
-import { api, type AuditLog, type Member, type OrgSettings, type Page } from "@/lib/api";
+import { api, type AuditLog, type Employee, type OrgSettings, type Page } from "@/lib/api";
 import { describeAction, formatDateTime } from "@/lib/format";
 import { useSession } from "@/lib/session";
 
 export default function OverviewPage() {
   const { user, org, can } = useSession();
+  const router = useRouter();
   const orgId = org.organization_id;
-  const members = useQuery({
-    queryKey: [orgId, "members", "count"],
-    queryFn: () => api<Page<Member>>("/members", { orgId, query: { page_size: 1 } }),
-    enabled: can("members.read"),
+  const portalOnly = org.employee_id !== null && !can("employees.read") && !can("members.read");
+  useEffect(() => {
+    if (portalOnly) router.replace("/app/me");
+  }, [portalOnly, router]);
+  const employees = useQuery({
+    queryKey: [orgId, "employees", "count"],
+    queryFn: () => api<Page<Employee>>("/employees", { orgId, query: { page_size: 1 } }),
+    enabled: can("employees.read"),
   });
   const settings = useQuery({
     queryKey: [orgId, "settings"],
@@ -28,18 +35,19 @@ export default function OverviewPage() {
   });
 
   const facts: [string, string | number | undefined, boolean][] = [
-    ["Members", members.data?.total, members.isError],
+    ["Employees", employees.data?.total, employees.isError],
     ["Your role", org.role_name, false],
     ["Reporting time zone", settings.data?.timezone, settings.isError],
   ];
 
+  if (portalOnly) return null;
   return (
     <>
       <PageHeader title={org.organization_name} description={`Signed in as ${user.email}`} />
       <Panel>
         <dl className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           {facts
-            .filter(([label]) => label !== "Members" || can("members.read"))
+            .filter(([label]) => label !== "Employees" || can("employees.read"))
             .map(([label, value, failed]) => (
               <div key={label} className="px-5 py-4">
                 <dt className="text-sm text-muted">{label}</dt>

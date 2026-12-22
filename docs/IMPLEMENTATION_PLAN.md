@@ -14,10 +14,11 @@ technology stack is used as written, with the deviations listed in
 | Phase | Status |
 |---|---|
 | 0. Inspection and planning | Done |
-| 1. Foundation | Done, except that CI has not run |
+| 1. Foundation | Done |
 | 2. Sign-in and multi-tenancy | Done, except MFA |
-| 3. Organization and employee management | Next |
-| 4 to 14 | `NOT_STARTED` |
+| 3. Organization and employee management | Done, except items listed below |
+| 4. Windows agent foundation | Next |
+| 5 to 14 | `NOT_STARTED` |
 
 ## Feature status
 
@@ -26,7 +27,7 @@ technology stack is used as written, with the deviations listed in
 | Settings, logs, errors, health, metrics | `VERIFIED` |
 | Docker Compose stack | `VERIFIED` on Linux |
 | Setup script for Windows | `TESTED` in PowerShell on Linux |
-| CI workflow | `IMPLEMENTED`, linted, needs GitHub to run |
+| CI workflow | `VERIFIED` on GitHub |
 | Registration, email verification, sign-in, sign-out | `VERIFIED` |
 | Refresh rotation and reuse detection | `VERIFIED` |
 | Password reset | `VERIFIED` |
@@ -37,21 +38,30 @@ technology stack is used as written, with the deviations listed in
 | Audit log | `VERIFIED` |
 | Tenant isolation in API and database | `TESTED` |
 | Purge of expired sessions and tokens | `TESTED` |
+| Departments, teams, team leads, locations | `VERIFIED` |
+| Work schedules, including night shifts, and holidays | `VERIFIED` |
+| Employees: create, change, deactivate | `VERIFIED` |
+| Employees: activate again | `TESTED` in the API |
+| Invitations by email | `VERIFIED` |
+| Team scope for managers and supervisors | `VERIFIED` |
+| Employee portal: record, schedule, holidays, monitoring status | `VERIFIED` |
+| Bulk import of employees | `NOT_STARTED` |
+| Company domains | `NOT_STARTED` |
+| Leave records | `NOT_STARTED`, planned with attendance in Phase 5 |
 | Public website: landing page | `VERIFIED` |
 | Public website: features, pricing, security, contact | `NOT_STARTED` |
 | Multi-factor authentication | `NOT_STARTED` |
 
-## Phase 3: next
+## Phase 4: next
 
-1. Departments, teams, locations, holidays and work schedules.
-2. Employees, with profile, manager and department, separate from sign-in accounts.
-3. Invitations by email, with a role that the inviter may grant.
-4. Team scope for managers and supervisors, enforced in queries. Today their roles cover the whole
-   organization.
-5. Employee portal: own profile, schedule and monitoring status.
+1. Windows agent in C#: a visible tray application, with its logic in a platform-neutral library.
+2. Enrollment with a one-time code created by an administrator, and a separate credential per device.
+3. Heartbeats, device status, and revoking a device.
+4. Monitoring policies and the notice that an employee sees before anything is collected.
+5. An encrypted offline queue with retries.
 
-Done when an owner can invite an employee who then signs in and sees only their own portal, and a
-team manager cannot see another team.
+Done when an enrolled agent shows its state to the employee, reports to the server, and stops working
+as soon as an administrator revokes it. No activity is collected before Phase 5.
 
 ## Risks
 
@@ -68,7 +78,6 @@ team manager cannot see another team.
 
 | Item | Needed for |
 |---|---|
-| GitHub repository access | Running CI now |
 | Windows PC for trials | Phase 4 |
 | Code-signing certificate | Phase 4, before a pilot |
 | Payment gateway account with test keys | Phase 10 |

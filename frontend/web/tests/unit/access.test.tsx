@@ -27,6 +27,7 @@ function renderAs(permissions: string[] | null) {
               role_key: "employee",
               role_name: "Employee",
               permissions,
+              employee_id: null,
             },
           ],
         }),
