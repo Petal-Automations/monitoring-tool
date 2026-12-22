@@ -28,6 +28,11 @@ class AttendanceDay(BaseModel):
     idle_seconds: int
     break_seconds: int
     late_seconds: int
+    # Active and idle time. For a corrected day, attendance without breaks.
+    worked_seconds: int
+    # The shift without its planned break, or 0 on a day off, a holiday or leave.
+    planned_seconds: int
+    overtime_seconds: int
     adjustment_reason: str | None
     # Whether this working day runs now. A night shift belongs to the day on which it began.
     is_current: bool

@@ -53,7 +53,7 @@ def test_every_tenant_endpoint_refuses_another_organization(
 
 
 def test_the_operation_list_is_not_empty() -> None:
-    assert len(tenant_operations()) > 35
+    assert len(tenant_operations()) > 80
 
 
 def test_ids_of_another_tenant_fail_inside_own_context(

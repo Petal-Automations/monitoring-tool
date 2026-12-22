@@ -1,13 +1,16 @@
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, Result, delete, func, or_, select
+from sqlalchemy import CursorResult, Result, delete, func, or_, select, update
 
 from app.auth.models import UserSession, UserToken
 from app.core.db import worker_session
 from app.core.logging import get_logger
 from app.core.storage import StorageError, get_storage, is_configured
+from app.reports.models import ReportJob, ReportStatus
+from app.reports.service import key_for
 from app.screenshots.models import Screenshot, ScreenshotStatus
 from app.screenshots.service import KEEP_WAITING
 from app.worker.celery_app import celery_app
@@ -15,6 +18,7 @@ from app.worker.celery_app import celery_app
 log = get_logger(__name__)
 
 KEEP_ENDED_SESSIONS = timedelta(days=30)
+GIVE_UP_REPORTS = timedelta(hours=2)
 
 
 def _deleted(result: Result[Any]) -> int:
@@ -47,25 +51,60 @@ def purge_screenshots() -> dict[str, int]:
     The object goes first, its row second. If the job stops in between, the next run finds the row
     again, so no image is ever left behind without a record of it.
     """
+    return {"deleted": _for_each_organization("screenshots", _purge_batch)}
+
+
+@celery_app.task(name="maintenance.purge_reports")
+def purge_reports() -> dict[str, int]:
+    """Delete report files after their time, and give up on reports that never finished."""
+    return {"deleted": _for_each_organization("reports", _purge_report_batch)}
+
+
+def _for_each_organization(what: str, purge: Callable[[uuid.UUID], int]) -> int:
     if not is_configured():
-        return {"deleted": 0}
+        return 0
     with worker_session() as db:
         organizations = db.scalars(select(func.organization_ids())).all()
     deleted = failed = 0
     for org_id in organizations:
         try:
-            while count := _purge_batch(org_id):
+            while count := purge(org_id):
                 deleted += count
         except StorageError as error:
-            # One organization must not keep the images of the others alive.
+            # One organization must not keep the files of the others alive.
             failed += 1
             log.error(
-                "screenshot_purge_failed", organization_id=str(org_id), error=type(error).__name__
+                "purge_failed", what=what, organization_id=str(org_id), error=type(error).__name__
             )
-    log.info("screenshots_purged", deleted=deleted, failed_organizations=failed)
+    log.info("purged", what=what, deleted=deleted, failed_organizations=failed)
     if failed:
-        raise RuntimeError(f"screenshots of {failed} organizations were not deleted")
-    return {"deleted": deleted}
+        raise RuntimeError(f"{what} of {failed} organizations were not deleted")
+    return deleted
+
+
+def _purge_report_batch(org_id: uuid.UUID) -> int:
+    now = datetime.now(UTC)
+    with worker_session(org_id) as db:
+        db.execute(
+            update(ReportJob)
+            .where(
+                ReportJob.organization_id == org_id,
+                ReportJob.status.in_([ReportStatus.WAITING, ReportStatus.RUNNING]),
+                ReportJob.created_at < now - GIVE_UP_REPORTS,
+            )
+            .values(status=ReportStatus.FAILED, error="took_too_long", finished_at=now)
+        )
+        expired = db.scalars(
+            select(ReportJob)
+            .where(ReportJob.organization_id == org_id, ReportJob.expires_at <= now)
+            .limit(500)
+            .with_for_update(skip_locked=True)
+        ).all()
+        if expired:
+            # By name and not by what the row says, in case a worker crashed after the upload.
+            get_storage().delete([key_for(job) for job in expired])
+            db.execute(delete(ReportJob).where(ReportJob.id.in_([job.id for job in expired])))
+    return len(expired)
 
 
 def _purge_batch(org_id: uuid.UUID) -> int:

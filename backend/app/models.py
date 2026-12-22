@@ -1,5 +1,6 @@
 """Imports every model module, so that Alembic and the mapper see the full schema."""
 
+from app.analytics.models import CategoryRule, DailyUsage, UsageCategory
 from app.attendance.models import AttendanceAdjustment, AttendanceRecord, LeaveRecord
 from app.audit.models import AuditLog
 from app.auth.models import RefreshToken, User, UserSession, UserToken
@@ -19,6 +20,7 @@ from app.organizations.models import (
     OrganizationSettings,
     Role,
 )
+from app.reports.models import ReportJob
 from app.screenshots.models import Screenshot, ScreenshotView
 from app.structure.models import (
     Department,
@@ -36,6 +38,8 @@ __all__ = [
     "AttendanceRecord",
     "AuditLog",
     "Base",
+    "CategoryRule",
+    "DailyUsage",
     "Department",
     "Device",
     "DeviceCredential",
@@ -53,11 +57,13 @@ __all__ = [
     "OrganizationSettings",
     "PolicyAssignment",
     "RefreshToken",
+    "ReportJob",
     "Role",
     "Screenshot",
     "ScreenshotView",
     "Team",
     "TeamLead",
+    "UsageCategory",
     "UsageSpan",
     "User",
     "UserSession",

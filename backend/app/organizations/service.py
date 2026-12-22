@@ -6,6 +6,7 @@ import uuid
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.analytics.defaults import standard_categories
 from app.auth.deps import TenantContext
 from app.auth.models import User
 from app.core.db import set_rls_context
@@ -51,6 +52,7 @@ async def create_organization(
             OrganizationSettings(organization_id=org_id, timezone=timezone),
             standard_week(org_id),
             standard_policy(org_id),
+            *standard_categories(org_id),
             *roles,
         ]
     )

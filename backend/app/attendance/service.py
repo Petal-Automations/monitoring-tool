@@ -151,6 +151,7 @@ async def attendance_days(
         zone = ZoneInfo(location.timezone if location else settings.timezone)
         hours = monitoring.hours_of(schedule)
         grace = timedelta(minutes=schedule.grace_minutes)
+        pauses = {d.weekday: timedelta(minutes=d.break_minutes) for d in schedule.days}
         rows = result[person.id] = []
         current = working_day(now, hours, zone)
         for i in range((last - first).days, -1, -1):
@@ -172,6 +173,7 @@ async def attendance_days(
                     on_leave=on_leave,
                     shift=shift,
                     grace=grace,
+                    pause=pauses.get(day.weekday(), timedelta()),
                     now=now,
                     is_current=day == current,
                 )
@@ -203,11 +205,20 @@ def _one_day(
     on_leave: bool,
     shift: tuple[datetime, datetime] | None,
     grace: timedelta,
+    pause: timedelta,
     now: datetime,
     is_current: bool,
 ) -> AttendanceDay:
     times = adjustment or record
     late = record.late_seconds if record else 0
+    attendance = round((times.last_out - times.first_in).total_seconds()) if times else 0
+    active = record.active_seconds if record else 0
+    idle = record.idle_seconds if record else 0
+    on_break = record.break_seconds if record else 0
+    worked = max(attendance - on_break, 0) if adjustment else active + idle
+    planned = 0
+    if shift and not holiday and not on_leave:
+        planned = max(round((shift[1] - shift[0] - pause).total_seconds()), 0)
     if adjustment:
         expected = record.expected_start if record else shift[0] if shift else None
         delay = adjustment.first_in - expected if expected else timedelta()
@@ -234,12 +245,13 @@ def _one_day(
         holiday=holiday,
         first_in=times.first_in if times else None,
         last_out=times.last_out if times else None,
-        attendance_seconds=(
-            round((times.last_out - times.first_in).total_seconds()) if times else 0
-        ),
-        active_seconds=record.active_seconds if record else 0,
-        idle_seconds=record.idle_seconds if record else 0,
-        break_seconds=record.break_seconds if record else 0,
+        attendance_seconds=attendance,
+        active_seconds=active,
+        idle_seconds=idle,
+        break_seconds=on_break,
+        worked_seconds=worked,
+        planned_seconds=planned,
+        overtime_seconds=max(worked - planned, 0),
         late_seconds=0 if on_leave or holiday else late,
         adjustment_reason=adjustment.reason if adjustment else None,
         is_current=is_current,

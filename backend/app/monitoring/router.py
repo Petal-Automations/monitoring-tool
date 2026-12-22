@@ -5,9 +5,11 @@ from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Request, Response
-from sqlalchemy import delete, func, null, select, update
+from sqlalchemy import delete, null, select, update
 from sqlalchemy.dialects.postgresql import insert
 
+from app.analytics import service as analytics
+from app.analytics.service import Scope
 from app.attendance import service as attendance
 from app.attendance.calculation import DAY, day_start
 from app.audit import service as audit
@@ -17,7 +19,7 @@ from app.core.errors import ApiError, forbidden, not_found
 from app.core.integrity import flush_or_reject
 from app.devices.service import CurrentDevice, clock_correction
 from app.employees.models import Employee
-from app.employees.service import get_employee, visible_to, work_plan
+from app.employees.service import get_employee, work_plan
 from app.monitoring import service
 from app.monitoring.models import (
     ActivitySpan,
@@ -342,7 +344,7 @@ async def store_activity(body: ActivityBatch, db: DbSession, current: CurrentDev
         )
     ]
     stored = 0
-    touched: list[datetime] = []
+    touched: dict[type, list[datetime]] = {}
     for model, rows in ((ActivitySpan, spans), (UsageSpan, usage)):
         if not rows:
             continue
@@ -351,10 +353,11 @@ async def store_activity(body: ActivityBatch, db: DbSession, current: CurrentDev
         )
         starts = list(result.scalars())
         stored += len(starts)
-        if model is ActivitySpan:
-            touched = starts
-    if touched:
-        await attendance.recalculate(db, employee, touched)
+        touched[model] = starts
+    if starts := touched.get(ActivitySpan, []):
+        await attendance.recalculate(db, employee, starts)
+    if starts := touched.get(UsageSpan, []):
+        await analytics.recalculate_usage(db, employee, starts)
     return BatchOut(stored=stored, ignored=received - stored)
 
 
@@ -411,41 +414,6 @@ async def timeline(employee_id: uuid.UUID, day: date, db: DbSession, tenant: Vie
     return await build_timeline(db, await get_employee(db, tenant, employee_id), day)
 
 
-async def _usage(
-    db: DbSession,
-    tenant: TenantContext,
-    kind: UsageKind,
-    first_day: date,
-    last_day: date,
-    employee_id: uuid.UUID | None,
-    team_id: uuid.UUID | None,
-) -> list[UsageTotal]:
-    zone = await attendance.check_range(db, tenant, first_day, last_day)
-    seconds = func.sum(func.extract("epoch", UsageSpan.ended_at - UsageSpan.started_at))
-    query = (
-        select(UsageSpan.name, seconds, func.count(UsageSpan.employee_id.distinct()))
-        .join(Employee, Employee.id == UsageSpan.employee_id)
-        .where(
-            UsageSpan.organization_id == tenant.org_id,
-            UsageSpan.kind == kind,
-            UsageSpan.started_at >= datetime.combine(first_day, datetime.min.time(), zone),
-            UsageSpan.started_at < datetime.combine(last_day + DAY, datetime.min.time(), zone),
-            visible_to(tenant),
-        )
-        .group_by(UsageSpan.name)
-        .order_by(seconds.desc(), UsageSpan.name)
-        .limit(100)
-    )
-    if employee_id:
-        query = query.where(UsageSpan.employee_id == employee_id)
-    if team_id:
-        query = query.where(Employee.team_id == team_id)
-    return [
-        UsageTotal(name=name, seconds=round(total), employees=people)
-        for name, total, people in await db.execute(query)
-    ]
-
-
 @activity.get("/applications")
 async def applications(
     first_day: date,
@@ -455,10 +423,9 @@ async def applications(
     employee_id: uuid.UUID | None = None,
     team_id: uuid.UUID | None = None,
 ) -> list[UsageTotal]:
-    """The 100 most used programs. Days follow the organization's time zone."""
-    return await _usage(
-        db, tenant, UsageKind.APPLICATION, first_day, last_day, employee_id, team_id
-    )
+    """The 100 most used programs."""
+    scope = Scope(first_day, last_day, team_id=team_id, employee_id=employee_id)
+    return await analytics.usage_totals(db, tenant, scope, UsageKind.APPLICATION, limit=100)
 
 
 @activity.get("/websites")
@@ -470,5 +437,6 @@ async def websites(
     employee_id: uuid.UUID | None = None,
     team_id: uuid.UUID | None = None,
 ) -> list[UsageTotal]:
-    """The 100 most used website domains. Days follow the organization's time zone."""
-    return await _usage(db, tenant, UsageKind.WEBSITE, first_day, last_day, employee_id, team_id)
+    """The 100 most used website domains."""
+    scope = Scope(first_day, last_day, team_id=team_id, employee_id=employee_id)
+    return await analytics.usage_totals(db, tenant, scope, UsageKind.WEBSITE, limit=100)

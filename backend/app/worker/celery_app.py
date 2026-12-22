@@ -8,7 +8,9 @@ from celery.signals import setup_logging
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 
-celery_app = Celery("workpulse", include=["app.notifications.tasks", "app.worker.maintenance"])
+celery_app = Celery(
+    "workpulse", include=["app.notifications.tasks", "app.reports.tasks", "app.worker.maintenance"]
+)
 celery_app.conf.update(
     broker_url=get_settings().broker_url,
     task_ignore_result=True,
@@ -30,6 +32,10 @@ celery_app.conf.update(
         },
         "purge-screenshots": {
             "task": "maintenance.purge_screenshots",
+            "schedule": 900.0,
+        },
+        "purge-reports": {
+            "task": "maintenance.purge_reports",
             "schedule": 900.0,
         },
     },

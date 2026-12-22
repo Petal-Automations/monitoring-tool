@@ -3,9 +3,11 @@
 import base64
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import boto3
+from boto3.exceptions import S3UploadFailedError
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
@@ -15,11 +17,11 @@ from app.core.errors import ApiError
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client
 
-StorageError = (BotoCoreError, ClientError)
+StorageError = (BotoCoreError, ClientError, S3UploadFailedError)
 
 
 def unavailable() -> ApiError:
-    return ApiError(503, "storage_unavailable", "Image storage is not available. Try again later.")
+    return ApiError(503, "storage_unavailable", "File storage is not available. Try again later.")
 
 
 @dataclass(frozen=True)
@@ -78,13 +80,21 @@ class Storage:
         )
         return SignedUpload(url, {"Content-Type": content_type, "x-amz-checksum-sha256": checksum})
 
-    def sign_download(self, key: str, *, seconds: int) -> str:
+    def put_file(self, key: str, path: Path, *, content_type: str) -> None:
+        self._client.upload_file(
+            str(path), self._bucket, key, ExtraArgs={"ContentType": content_type}
+        )
+
+    def sign_download(self, key: str, *, seconds: int, file_name: str | None = None) -> str:
+        """With a file name, a browser saves the object instead of opening it."""
+        disposition = f'attachment; filename="{file_name}"' if file_name else "inline"
         return self._signer.generate_presigned_url(
             "get_object",
             Params={
                 "Bucket": self._bucket,
                 "Key": key,
                 "ResponseCacheControl": "private, no-store",
+                "ResponseContentDisposition": disposition,
             },
             ExpiresIn=seconds,
         )
