@@ -4,22 +4,16 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     defaults: { run: { shell: pwsh, working-directory: desktop-agent } }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v5
         with: { dotnet-version: 10.0.x }
-      - run: dotnet publish src/WorkPulse.Agent.Windows -c Release -r win-x64 --self-contained -o out
       - run: |
-          dotnet tool install -g dotnet-stack
-          $p = Start-Process .\out\WorkPulseAgent.exe -PassThru
-          Start-Sleep 4
-          $watch = [Diagnostics.Stopwatch]::StartNew()
-          $q = Start-Process .\out\WorkPulseAgent.exe '--quit' -PassThru
-          Start-Sleep 3
-          "agent ended: $($p.HasExited) after $($watch.Elapsed)"
-          if (-not $p.HasExited) { & "$env:USERPROFILE\.dotnet\tools\dotnet-stack.exe" report -p $p.Id }
-          for ($i=0; $i -lt 60 -and -not $p.HasExited; $i++) { Start-Sleep -Milliseconds 500 }
-          "agent ended: $($p.HasExited) after $($watch.Elapsed), code $($p.ExitCode); quit ended $($q.HasExited) code $($q.ExitCode)"
-          Get-Content "$env:LOCALAPPDATA\WorkPulse\logs\*.log"
+          $ProgressPreference = 'SilentlyContinue'
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          ./installer/build.ps1
+      - run: ./installer/test.ps1
+      - run: ./installer/test-update.ps1
+        timeout-minutes: 15
