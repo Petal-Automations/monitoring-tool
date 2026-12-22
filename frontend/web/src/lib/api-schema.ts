@@ -2513,17 +2513,6 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
-        /** Page[ScreenshotOut] */
-        Page_ScreenshotOut_: {
-            /** Items */
-            items: components["schemas"]["ScreenshotOut"][];
-            /** Total */
-            total: number;
-            /** Page */
-            page: number;
-            /** Page Size */
-            page_size: number;
-        };
         /**
          * Permission
          * @enum {string}
@@ -2924,6 +2913,19 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+        };
+        /** ScreenshotPage */
+        ScreenshotPage: {
+            /** Items */
+            items: components["schemas"]["ScreenshotOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Timezone */
+            timezone: string;
         };
         /** SessionOut */
         SessionOut: {
@@ -8236,7 +8238,9 @@ export interface operations {
     };
     my_screenshots_api_v1_employee_screenshots_get: {
         parameters: {
-            query?: {
+            query: {
+                first_day: string;
+                last_day: string;
                 page?: number;
                 page_size?: number;
             };
@@ -8254,7 +8258,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_ScreenshotOut_"];
+                    "application/json": components["schemas"]["ScreenshotPage"];
                 };
             };
             /** @description Bad Request */
@@ -9752,7 +9756,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_ScreenshotOut_"];
+                    "application/json": components["schemas"]["ScreenshotPage"];
                 };
             };
             /** @description Bad Request */

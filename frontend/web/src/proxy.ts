@@ -9,7 +9,8 @@ export function proxy(request: NextRequest) {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     // Radix, Sonner and chart libraries write inline styles.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' blob: data:",
+    // Pictures of screens come straight from the object storage, unless a gateway puts it on this origin.
+    `img-src 'self' blob: data: ${process.env.STORAGE_ORIGIN ?? ""}`.trim(),
     "font-src 'self'",
     "connect-src 'self'",
     "object-src 'none'",

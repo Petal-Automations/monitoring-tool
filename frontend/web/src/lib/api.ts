@@ -22,6 +22,8 @@ export type AttendanceDay = Schemas["AttendanceDay"];
 export type Leave = Schemas["LeaveOut"];
 export type Timeline = Schemas["Timeline"];
 export type UsageTotal = Schemas["UsageTotal"];
+export type Screenshot = Schemas["ScreenshotOut"];
+export type ScreenshotPage = Schemas["ScreenshotPage"];
 
 export type Page<T> = { items: T[]; total: number; page: number; page_size: number };
 

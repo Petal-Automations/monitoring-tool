@@ -4,9 +4,10 @@ import { useState } from "react";
 
 import { DayField } from "@/components/day-field";
 import { DayView } from "@/components/day-view";
+import { Gallery } from "@/components/gallery";
 import { LoadState } from "@/components/load-state";
 import { PageHeader, Panel } from "@/components/ui/panel";
-import type { AttendanceDay, Schemas, Timeline } from "@/lib/api";
+import type { AttendanceDay, Schemas, ScreenshotPage, Timeline } from "@/lib/api";
 import { describeHours, formatDateTime, formatDay, WEEKDAYS } from "@/lib/format";
 import { useOrgQuery } from "@/lib/use-org";
 
@@ -127,6 +128,28 @@ function OwnDay({ today }: { today: string }) {
             {(recorded) => <DayView entry={entry} timeline={recorded} />}
           </LoadState>
         )}
+      </LoadState>
+      <OwnScreenshots key={day} day={day} />
+    </section>
+  );
+}
+
+/** Shown only when there are pictures of this day. */
+function OwnScreenshots({ day }: { day: string }) {
+  const [page, setPage] = useState(1);
+  const path = "/employee/screenshots";
+  const shots = useOrgQuery<ScreenshotPage>(path, {
+    first_day: day,
+    last_day: day,
+    page,
+    page_size: 12,
+  });
+  if (shots.data?.total === 0) return null;
+  return (
+    <section aria-label="Pictures of your screens" className="mt-6">
+      <h3 className="mb-3 font-semibold">Pictures of your screens</h3>
+      <LoadState query={shots}>
+        {(data) => <Gallery key={page} path={path} data={data} onPage={setPage} />}
       </LoadState>
     </section>
   );

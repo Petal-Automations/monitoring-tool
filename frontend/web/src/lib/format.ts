@@ -63,6 +63,7 @@ const ACTIONS: Record<string, string> = {
   "policy.deleted": "Deleted a monitoring policy",
   "policy.assigned": "Assigned a monitoring policy",
   "attendance.adjusted": "Corrected attendance",
+  "screenshot.deleted": "Deleted a screenshot",
   "leave.created": "Added leave",
   "leave.deleted": "Deleted leave",
   "department.created": "Created a department",

@@ -7,7 +7,7 @@ import { EmployeeSearch } from "@/components/employee-search";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Notice } from "@/components/ui/feedback";
-import { TextField } from "@/components/ui/field";
+import { SelectField, TextField } from "@/components/ui/field";
 import { api, ApiError, type Policy, type Team } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { useOrgChange, useOrgQuery } from "@/lib/use-org";
@@ -23,6 +23,9 @@ export function PolicyDialog({ policy, onClose }: { policy: Policy | null; onClo
     record_activity: policy?.record_activity ?? true,
     record_applications: policy?.record_applications ?? false,
     record_websites: policy?.record_websites ?? false,
+    take_screenshots: policy?.take_screenshots ?? false,
+    screenshot_seconds: policy?.screenshot_seconds ?? 120,
+    screenshot_keep_days: policy?.screenshot_keep_days ?? 30,
     only_scheduled_hours: policy?.only_scheduled_hours ?? true,
     idle_after_minutes: policy?.idle_after_minutes ?? 5,
   });
@@ -40,6 +43,7 @@ export function PolicyDialog({ policy, onClose }: { policy: Policy | null; onClo
         ...values,
         record_applications: values.record_activity && values.record_applications,
         record_websites: values.record_activity && values.record_websites,
+        take_screenshots: values.record_activity && values.take_screenshots,
         excluded_applications: lines(programs),
         excluded_websites: lines(websites),
       };
@@ -70,7 +74,12 @@ export function PolicyDialog({ policy, onClose }: { policy: Policy | null; onClo
       : save.error?.message;
 
   const check = (
-    field: "record_activity" | "record_applications" | "record_websites" | "only_scheduled_hours",
+    field:
+      | "record_activity"
+      | "record_applications"
+      | "record_websites"
+      | "take_screenshots"
+      | "only_scheduled_hours",
     label: string,
     note: string,
   ) => (
@@ -117,6 +126,48 @@ export function PolicyDialog({ policy, onClose }: { policy: Policy | null; onClo
           {check("record_applications", "Programs in front", "Names only, never window titles.")}
           {check("record_websites", "Websites in front", "Domains only, in Edge and Chrome.")}
           {check(
+            "take_screenshots",
+            "Pictures of the screens",
+            "Only while someone is active. The employee sees a sign for each one, and can see the pictures too.",
+          )}
+          {values.record_activity && values.take_screenshots && (
+            <div className="ml-6.5 grid gap-4 sm:grid-cols-2">
+              <SelectField
+                label="How often"
+                value={values.screenshot_seconds}
+                onChange={(event) => set({ screenshot_seconds: Number(event.target.value) })}
+              >
+                {[...new Set([60, 120, 300, 600, 900, 1800, 3600, values.screenshot_seconds])]
+                  .sort((a, b) => a - b)
+                  .map((seconds) => (
+                    <option key={seconds} value={seconds}>
+                      {seconds % 60
+                        ? `Every ${seconds} seconds`
+                        : seconds === 60
+                          ? "Every minute"
+                          : `Every ${seconds / 60} minutes`}
+                    </option>
+                  ))}
+              </SelectField>
+              <TextField
+                label="Delete after days"
+                hint="Also applies to the pictures you already have."
+                type="number"
+                list="keep-days"
+                required
+                min={1}
+                max={365}
+                value={Number.isNaN(values.screenshot_keep_days) ? "" : values.screenshot_keep_days}
+                onChange={(event) => set({ screenshot_keep_days: event.target.valueAsNumber })}
+              />
+              <datalist id="keep-days">
+                {[7, 30, 60, 90].map((days) => (
+                  <option key={days} value={days} />
+                ))}
+              </datalist>
+            </div>
+          )}
+          {check(
             "only_scheduled_hours",
             "Only during working hours",
             "Nothing is recorded outside the schedule, on holidays or on leave.",
@@ -133,12 +184,14 @@ export function PolicyDialog({ policy, onClose }: { policy: Policy | null; onClo
         />
         <List
           label="Programs that are never recorded"
+          note="No picture is taken while one is open and not minimized."
           example="keepass.exe"
           value={programs}
           onChange={setPrograms}
         />
         <List
           label="Websites that are never recorded"
+          note="No picture is taken while one is open and not minimized."
           example="bank.example, which also covers www.bank.example"
           value={websites}
           onChange={setWebsites}
@@ -178,6 +231,7 @@ export function PolicyDialog({ policy, onClose }: { policy: Policy | null; onClo
 function List(props: {
   label: string;
   example: string;
+  note: string;
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -190,7 +244,9 @@ function List(props: {
         value={props.value}
         onChange={(event) => props.onChange(event.target.value)}
       />
-      <span className="text-sm text-muted">One on each line, such as {props.example}.</span>
+      <span className="text-sm text-muted">
+        One on each line, such as {props.example}. {props.note}
+      </span>
     </label>
   );
 }

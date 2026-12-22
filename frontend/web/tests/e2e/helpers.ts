@@ -1,6 +1,12 @@
+import { spawn } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 const MAILPIT = process.env.E2E_MAILPIT_URL ?? "http://localhost:8025";
+export const AGENT = process.env.E2E_AGENT;
 export const PASSWORD = "Correct-Horse-Battery-9";
 
 /** Link from the newest email with this subject, delivered by the real worker over SMTP. */
@@ -56,4 +62,52 @@ export function watchForProblems(page: Page): string[] {
   });
   page.on("pageerror", (error) => problems.push(String(error)));
   return problems;
+}
+
+/** An organization with working days from midnight to midnight, so that the time of day does not matter. */
+export async function openOrganization(request: APIRequestContext, owner: string, name: string) {
+  await registerOwner(request, owner, name);
+  const login = await request.post("/api/v1/auth/login", {
+    data: { email: owner, password: PASSWORD },
+  });
+  const authorization = `Bearer ${(await login.json()).access_token}`;
+  const me = await request.get("/api/v1/auth/me", { headers: { authorization } });
+  const headers = {
+    authorization,
+    "X-Organization-ID": (await me.json()).memberships[0].organization_id,
+  };
+  const create = async (path: string, data: object) => {
+    const response = await request.post(`/api/v1${path}`, { headers, data });
+    expect(response.status(), await response.text()).toBe(201);
+    return response.json();
+  };
+  const schedules = await (await request.get("/api/v1/schedules", { headers })).json();
+  const days = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+    weekday,
+    start_time: "00:00",
+    end_time: "00:00",
+  }));
+  await request.patch(`/api/v1/schedules/${schedules[0].id}`, { headers, data: { days } });
+  return { headers, create };
+}
+
+/** Starts the real agent core on this computer and links it. */
+export async function startAgent(link: string) {
+  const folder = await mkdtemp(join(tmpdir(), "workpulse-agent-"));
+  const agent = spawn("dotnet", [AGENT!, folder, link]);
+  let output = "";
+  agent.stdout.on("data", (data) => (output += data));
+  agent.stderr.on("data", (data) => (output += data));
+  const ended = new Promise<number | null>((resolve) => agent.on("exit", resolve));
+  const say = (command: string) => agent.stdin.write(`${command}\n`);
+  return {
+    say,
+    agentSays: (text: string, timeout = 20_000) =>
+      expect.poll(() => output, { timeout }).toContain(text),
+    quit: async () => {
+      say("quit");
+      expect(await ended, output).toBe(0);
+      await rm(folder, { recursive: true });
+    },
+  };
 }

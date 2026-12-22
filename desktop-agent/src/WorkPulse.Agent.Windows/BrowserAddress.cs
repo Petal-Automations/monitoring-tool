@@ -143,11 +143,13 @@ internal sealed class BrowserAddress
         return bar;
     }
 
-    private static string? DomainShownIn(AutomationElement bar) =>
+    private static string? DomainShownIn(AutomationElement bar)
+    {
         // While someone types there, it holds what they type and not where they are.
-        bar.Current.HasKeyboardFocus || !bar.TryGetCurrentPattern(ValuePattern.Pattern, out var value)
+        return bar.Current.HasKeyboardFocus || !bar.TryGetCurrentPattern(ValuePattern.Pattern, out var value)
             ? null
             : WebAddress.DomainOf(((ValuePattern)value).Current.Value);
+    }
 
     private static bool IsWindowGone(Exception exception) => exception is ElementNotAvailableException
         or COMException or InvalidOperationException or TimeoutException;

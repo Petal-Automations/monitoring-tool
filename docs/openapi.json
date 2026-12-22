@@ -6663,6 +6663,26 @@
     ],
     "parameters": [
      {
+      "name": "first_day",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "First Day"
+      }
+     },
+     {
+      "name": "last_day",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Last Day"
+      }
+     },
+     {
       "name": "page",
       "in": "query",
       "required": false,
@@ -6703,7 +6723,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/Page_ScreenshotOut_"
+         "$ref": "#/components/schemas/ScreenshotPage"
         }
        }
       }
@@ -8816,7 +8836,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/Page_ScreenshotOut_"
+         "$ref": "#/components/schemas/ScreenshotPage"
         }
        }
       }
@@ -14461,37 +14481,6 @@
     ],
     "title": "Page[OrganizationOut]"
    },
-   "Page_ScreenshotOut_": {
-    "properties": {
-     "items": {
-      "items": {
-       "$ref": "#/components/schemas/ScreenshotOut"
-      },
-      "type": "array",
-      "title": "Items"
-     },
-     "total": {
-      "type": "integer",
-      "title": "Total"
-     },
-     "page": {
-      "type": "integer",
-      "title": "Page"
-     },
-     "page_size": {
-      "type": "integer",
-      "title": "Page Size"
-     }
-    },
-    "type": "object",
-    "required": [
-     "items",
-     "total",
-     "page",
-     "page_size"
-    ],
-    "title": "Page[ScreenshotOut]"
-   },
    "Permission": {
     "type": "string",
     "enum": [
@@ -15453,6 +15442,42 @@
      "expires_at"
     ],
     "title": "ScreenshotOut"
+   },
+   "ScreenshotPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ScreenshotOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "page": {
+      "type": "integer",
+      "title": "Page"
+     },
+     "page_size": {
+      "type": "integer",
+      "title": "Page Size"
+     },
+     "timezone": {
+      "type": "string",
+      "title": "Timezone"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "page",
+     "page_size",
+     "timezone"
+    ],
+    "title": "ScreenshotPage"
    },
    "SessionOut": {
     "properties": {

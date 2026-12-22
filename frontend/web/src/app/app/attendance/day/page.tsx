@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { z } from "zod";
@@ -68,6 +69,13 @@ function EmployeeDay() {
                     router.replace(`/app/attendance/day?employee=${employee}&day=${value}`)
                   }
                 />
+                {can("screenshots.read") && (
+                  <Button variant="secondary" asChild>
+                    <Link href={`/app/screenshots?employee=${employee}&day=${day}`}>
+                      Screenshots
+                    </Link>
+                  </Button>
+                )}
                 {can("attendance.manage") && (
                   <Button variant="secondary" onClick={() => setCorrecting(true)}>
                     Correct…

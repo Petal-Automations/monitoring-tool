@@ -11,7 +11,7 @@ from app.attendance import service as attendance
 from app.attendance.schemas import AttendanceDay
 from app.auth.deps import DbSession, TenantContext, tenant_with
 from app.core.errors import not_found
-from app.core.pagination import Page, Pagination
+from app.core.pagination import Pagination
 from app.devices.models import Device
 from app.devices.schemas import OwnDevice
 from app.devices.service import is_online
@@ -25,7 +25,7 @@ from app.organizations.models import OrganizationSettings
 from app.organizations.permissions import Permission
 from app.screenshots.models import Screenshot
 from app.screenshots.router import page_of, views_of
-from app.screenshots.schemas import OpenIn, OpenOut, ScreenshotDetail, ScreenshotOut
+from app.screenshots.schemas import OpenIn, OpenOut, ScreenshotDetail, ScreenshotPage
 from app.screenshots.service import open_images, out, visible
 from app.structure.models import Department, Team, TeamLead
 from app.structure.schemas import ScheduleDay
@@ -144,8 +144,11 @@ def _own_screenshots(employee: Employee) -> Select[Screenshot, str, str]:
 
 
 @portal.get("/screenshots")
-async def my_screenshots(db: DbSession, tenant: Member, page: Pagination) -> Page[ScreenshotOut]:
-    return await page_of(db, _own_screenshots(await service.own_employee(db, tenant)), page)
+async def my_screenshots(
+    first_day: date, last_day: date, db: DbSession, tenant: Member, page: Pagination
+) -> ScreenshotPage:
+    query = _own_screenshots(await service.own_employee(db, tenant))
+    return await page_of(db, tenant, query, (first_day, last_day), page)
 
 
 @portal.get("/screenshots/{screenshot_id}")

@@ -37,8 +37,12 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run ruff check .
       - run: uv run mypy
+      # The one exception is a crash in Pillow's ImageMath with 32-bit TIFF images. WorkPulse opens only
+      # JPEG files and never uses ImageMath. No fixed version exists yet: remove this when one does.
       - name: Audit dependencies
-        run: uv export --frozen --no-hashes -o /tmp/requirements.txt && uv run pip-audit -r /tmp/requirements.txt
+        run: |
+          uv export --frozen --no-hashes -o /tmp/requirements.txt
+          uv run pip-audit -r /tmp/requirements.txt --ignore-vuln CVE-2026-137940
       - name: Start PostgreSQL, Redis and object storage
         run: |
           docker run -d --name pg -p 127.0.0.1:5432:5432 \

@@ -11,7 +11,7 @@ from app.auth.deps import DbSession, TenantContext, tenant_with
 from app.auth.models import User
 from app.core.errors import not_found
 from app.core.integrity import flush_or_reject
-from app.core.pagination import Page, Pagination
+from app.core.pagination import PageParams, Pagination
 from app.core.storage import get_storage, is_configured, unavailable
 from app.devices.models import Device
 from app.devices.service import CurrentDevice, clock_correction
@@ -27,7 +27,7 @@ from app.screenshots.schemas import (
     OpenOut,
     ScreenshotDetail,
     ScreenshotIn,
-    ScreenshotOut,
+    ScreenshotPage,
     StoredOut,
     UploadOut,
     ViewOut,
@@ -136,15 +136,27 @@ def _query(tenant: TenantContext) -> Select[Screenshot, str, str]:
 
 
 async def page_of(
-    db: DbSession, query: Select[Screenshot, str, str], page: Pagination
-) -> Page[ScreenshotOut]:
+    db: DbSession,
+    tenant: TenantContext,
+    query: Select[Screenshot, str, str],
+    days: tuple[date, date],
+    page: PageParams,
+) -> ScreenshotPage:
+    first_day, last_day = days
+    zone = await check_range(db, tenant, first_day, last_day)
+    midnight = datetime.min.time()
+    query = query.where(
+        Screenshot.taken_at >= datetime.combine(first_day, midnight, zone),
+        Screenshot.taken_at < datetime.combine(last_day + timedelta(days=1), midnight, zone),
+    )
     total = await db.scalar(query.with_only_columns(func.count(), maintain_column_froms=True))
     rows = await db.execute(
         query.order_by(Screenshot.taken_at.desc(), Screenshot.id)
         .offset(page.offset)
         .limit(page.page_size)
     )
-    return Page(
+    return ScreenshotPage(
+        timezone=zone.key,
         items=[service.out(*row) for row in rows],
         total=total or 0,
         page=page.page,
@@ -162,21 +174,16 @@ async def list_screenshots(
     employee_id: uuid.UUID | None = None,
     device_id: uuid.UUID | None = None,
     team_id: uuid.UUID | None = None,
-) -> Page[ScreenshotOut]:
+) -> ScreenshotPage:
     """What is known about the images, newest first. Seeing one needs ``/screenshots/open``."""
-    zone = await check_range(db, tenant, first_day, last_day)
-    query = _query(tenant).where(
-        Screenshot.taken_at >= datetime.combine(first_day, datetime.min.time(), zone),
-        Screenshot.taken_at
-        < datetime.combine(last_day + timedelta(days=1), datetime.min.time(), zone),
-    )
+    query = _query(tenant)
     if employee_id:
         query = query.where(Screenshot.employee_id == employee_id)
     if device_id:
         query = query.where(Screenshot.device_id == device_id)
     if team_id:
         query = query.where(Employee.team_id == team_id)
-    return await page_of(db, query, page)
+    return await page_of(db, tenant, query, (first_day, last_day), page)
 
 
 @screenshots.post("/open")

@@ -257,7 +257,7 @@ def test_only_the_right_people_see_images(
     assert taken.status_code == 409
 
     own = org.join(inside)
-    mine = own.call("GET", "/employee/screenshots").json()["items"]
+    mine = own.call("GET", "/employee/screenshots", params=days).json()["items"]
     assert [s["id"] for s in mine] == [inside_shot]
     opened = own.call("POST", "/employee/screenshots/open", json={"ids": [inside_shot]})
     assert fetch(opened.json()["images"][0]["url"]).status_code == 200

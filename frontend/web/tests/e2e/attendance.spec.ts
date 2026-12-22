@@ -1,55 +1,18 @@
-import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
 import { expect, test } from "@playwright/test";
 
-import { PASSWORD, registerOwner, signIn, watchForProblems } from "./helpers";
-
-const AGENT = process.env.E2E_AGENT;
+import { AGENT, openOrganization, signIn, startAgent, watchForProblems } from "./helpers";
 
 test("activity follows the policy, from the computer to attendance", async ({ page, request }) => {
   test.skip(!AGENT, "Set E2E_AGENT to the built WorkPulse.Agent.Harness.dll");
   test.setTimeout(120_000);
   const problems = watchForProblems(page);
   const owner = `hr-${Date.now()}@example.com`;
-  await registerOwner(request, owner, "Lotus Support");
-  const login = await request.post("/api/v1/auth/login", {
-    data: { email: owner, password: PASSWORD },
-  });
-  const authorization = `Bearer ${(await login.json()).access_token}`;
-  const me = await request.get("/api/v1/auth/me", { headers: { authorization } });
-  const headers = {
-    authorization,
-    "X-Organization-ID": (await me.json()).memberships[0].organization_id,
-  };
-  const create = async (path: string, data: object) => {
-    const response = await request.post(`/api/v1${path}`, { headers, data });
-    expect(response.status(), await response.text()).toBe(201);
-    return response.json();
-  };
-  // Days from midnight to midnight, so that the test does not depend on the time at which it runs.
-  const schedules = await (await request.get("/api/v1/schedules", { headers })).json();
-  const days = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
-    weekday,
-    start_time: "00:00",
-    end_time: "00:00",
-  }));
-  await request.patch(`/api/v1/schedules/${schedules[0].id}`, { headers, data: { days } });
+  const { create } = await openOrganization(request, owner, "Lotus Support");
   const ravi = await create("/employees", { full_name: "Ravi Kumar", work_email: "r@example.com" });
   await create("/employees", { full_name: "Leela Nair", work_email: "l@example.com" });
   const { link } = await create("/devices/enrollments", { employee_id: ravi.id });
 
-  const folder = await mkdtemp(join(tmpdir(), "workpulse-agent-"));
-  const agent = spawn("dotnet", [AGENT!, folder, link]);
-  let output = "";
-  agent.stdout.on("data", (data) => (output += data));
-  agent.stderr.on("data", (data) => (output += data));
-  const ended = new Promise<number | null>((resolve) => agent.on("exit", resolve));
-  const say = (command: string) => agent.stdin.write(`${command}\n`);
-  const agentSays = (text: string) =>
-    expect.poll(() => output, { timeout: 20_000 }).toContain(text);
+  const { say, agentSays, quit } = await startAgent(link);
   await agentSays("state: Connected Off");
 
   await signIn(page, owner);
@@ -93,8 +56,7 @@ test("activity follows the policy, from the computer to attendance", async ({ pa
       say(command);
       await page.waitForTimeout(2_000);
     }
-    say("quit");
-    expect(await ended, output).toBe(0);
+    await quit();
   });
 
   await test.step("the day is in attendance", async () => {
@@ -122,6 +84,5 @@ test("activity follows the policy, from the computer to attendance", async ({ pa
     await expect(page.getByText("Corrected: Client visit")).toBeVisible();
   });
 
-  await rm(folder, { recursive: true });
   expect(problems).toEqual([]);
 });

@@ -4,6 +4,8 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
+from app.core.pagination import Page
+
 MAX_BYTES = 3_000_000
 MAX_SIDE = 10_000
 
@@ -51,6 +53,11 @@ class ScreenshotOut(BaseModel):
     width: int
     height: int
     expires_at: datetime
+
+
+class ScreenshotPage(Page[ScreenshotOut]):
+    # Days begin and end in this time zone.
+    timezone: str
 
 
 class ViewOut(BaseModel):
