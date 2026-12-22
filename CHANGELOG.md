@@ -48,6 +48,11 @@
 - API calls of each organization for each day, for the staff of the platform (Phase 14).
 - Public pages for features, how it works, security and contact (Phase 14).
 
+### Fixed
+- The Windows agent stopped with an error right after its start, in every version before 0.7.1 (Phase 14).
+- The notice of the agent could be taller than a small screen, so that its buttons could not be reached (Phase 14).
+- The notice said that the screen is not recorded, also when a policy takes screenshots (Phase 14).
+
 ### Changed
 - An impossible date from a computer is refused instead of causing a server error (Phase 12).
 - The API answers 503 instead of 500 when the database, Redis or the storage is away, and reports try again for some minutes (Phase 12).

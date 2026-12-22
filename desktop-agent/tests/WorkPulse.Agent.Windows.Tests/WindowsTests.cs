@@ -197,6 +197,12 @@ public sealed class WindowsTests
         Draw(form, "link-1");
         form.ShowNotice(Notice);
         Draw(form, "link-2");
+        // The longest list that the server sends today.
+        var longest = Notice with { DataCollected = [.. Enumerable.Repeat(new string('w', 40) + string.Concat(Enumerable.Repeat(" more words", 20)), 8)] };
+        form.ShowNotice(longest);
+        Draw(form, "link-long");
+        status.Display(Status(ActivityState.Recording) with { Notice = longest, Policy = null });
+        Draw(status, "status-long");
         using var notice = new NoticeForm(runtime, Notice, Policy);
         Draw(notice, "notice");
     });
@@ -229,6 +235,8 @@ public sealed class WindowsTests
         Application.DoEvents();
         Assert.InRange(form.Width, 300, 1500);
         Assert.InRange(form.Height, 150, 1200);
+        var screen = Screen.FromControl(form).WorkingArea;
+        Assert.True(screen.Contains(form.Bounds), $"{name} at {form.Bounds} does not fit on {screen}");
         using var picture = new Bitmap(form.Width, form.Height);
         form.DrawToBitmap(picture, new Rectangle(Point.Empty, form.Size));
         var folder = Environment.GetEnvironmentVariable("SCREENSHOT_DIR")

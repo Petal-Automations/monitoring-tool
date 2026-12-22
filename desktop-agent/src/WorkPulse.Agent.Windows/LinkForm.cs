@@ -15,7 +15,7 @@ internal sealed class LinkForm : Form
         AccessibleName = "Link from your administrator",
         Margin = new Padding(0, 0, 0, 8),
     };
-    private readonly Label _notice = Theme.Text();
+    private readonly NoticePanel _notice = new();
     private readonly Label _problem = Theme.Text(color: Theme.Warning);
     private readonly Button _next = Theme.Button("Continue", primary: true);
     private EnrollmentLink? _link;
@@ -47,9 +47,9 @@ internal sealed class LinkForm : Form
         var contact = preview.PrivacyContactEmail is { } email
             ? $"{Environment.NewLine}{Environment.NewLine}Questions about monitoring: {email}"
             : "";
-        _notice.Text = "While the agent runs, it records:" + Environment.NewLine + Environment.NewLine
+        _notice.Notice = "While the agent runs, it records:" + Environment.NewLine + Environment.NewLine
             + Theme.Bullets(preview.DataCollected) + Environment.NewLine + Environment.NewLine
-            + "It does not record what you type, your screen, camera or microphone. "
+            + "It never records what you type, your camera or your microphone. "
             + "The WorkPulse icon next to the clock shows that the agent is running."
             + contact;
         _notice.Visible = true;

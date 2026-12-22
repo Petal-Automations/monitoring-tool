@@ -7,6 +7,7 @@ GitHub runs everything below for each push, except the load test. Production dat
 | Does each rule of the API hold, also between organizations? | Backend checks | Real PostgreSQL, Redis and object storage |
 | Do whole workflows work for a person? | Browser tests | The complete system in Docker Compose, with the real core of the agent |
 | Does the agent record only what it may? | Agent tests | The core on any system, the rest on Windows |
+| Does the installed agent work for an employee? | `windows_check.py` | The real program and the real server on one Windows computer |
 | Do installing, updating and going back work on a computer? | `test.ps1`, `test-update.ps1` | A disposable Windows computer |
 | Can somebody get in? | Security checks | The complete system |
 | Is anything lost when a part fails? | Failure and backup checks | The complete system |
@@ -110,7 +111,8 @@ dotnet test tests/WorkPulse.Agent.Core.Tests    # On Windows without the path, f
 ```
 
 `installer\test.ps1` and `installer\test-update.ps1` install and remove programs, so run them only on a
-disposable Windows computer. See [WINDOWS_AGENT](WINDOWS_AGENT.md#build-and-test).
+disposable Windows computer. The same goes for `scripts/windows_check.py`: it clicks through the windows of the
+installed agent, from linking to a break, and then asks the real server what has arrived. See [WINDOWS_AGENT](WINDOWS_AGENT.md#build-and-test).
 
 ## Not tested
 

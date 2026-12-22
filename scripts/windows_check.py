@@ -5,7 +5,7 @@ a break and quit. Then it asks the server what has arrived. Run it only on a dis
 computer with PostgreSQL (PGBIN), because it installs the agent and removes it again:
 
     uv run --project backend --with pywinauto --with "fakeredis[lua]" \
-        python scripts/windows_check.py desktop-agent/artifacts/installer/WorkPulseAgent-0.7.0.exe
+        python scripts/windows_check.py desktop-agent/artifacts/installer/WorkPulseAgent-0.7.1.exe
 """
 
 import asyncio
@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-PORT, DATABASE, REDIS, STORAGE = 8010, 55440, 56390, 58340
+PORT, DATABASE, REDIS, STORAGE = 8010, 55440, 56390, 8333
 SERVER = f"http://127.0.0.1:{PORT}"
 PASSWORD = "Correct-Horse-Battery-9"  # noqa: S105  # only for this throwaway system
 PROGRAM = Path(os.environ.get("PROGRAMFILES", "")) / "WorkPulse" / "WorkPulseAgent.exe"
@@ -238,12 +238,17 @@ def work_as_employee(owner: Api, employee: str) -> None:
     def shows(text: str) -> Callable[[], bool]:
         return lambda: any(text in label.window_text() for label in window.descendants())
 
+    def press(place: Any, button: str) -> None:
+        """With the mouse, because a button that opens another window does not answer otherwise."""
+        place.set_focus()
+        place.child_window(title=button, control_type="Button").click_input()
+
     eventually("the agent says that nothing is recorded", shows("Recording is off"))
-    window.child_window(title="Link this computer…", control_type="Button").click()
+    press(window, "Link this computer…")
     form = window.child_window(title="Link this computer", control_type="Window")
     form.wait("ready", timeout=20)
     form.child_window(control_type="Edit").set_edit_text(link)
-    form.child_window(title="Continue", control_type="Button").click()
+    press(form, "Continue")
     agree = form.child_window(title="I understand, link this computer", control_type="Button")
     agree.wait("ready", timeout=30)
     notice = " ".join(label.window_text() for label in form.descendants(control_type="Text"))
@@ -254,7 +259,7 @@ def work_as_employee(owner: Api, employee: str) -> None:
         "the employee reads who records what, before anything is sent",
     )
     check(owner.call("GET", "/devices")["total"] == 0, "the computer is not linked before that")
-    agree.click()
+    press(form, "I understand, link this computer")
     eventually("the agent says that recording is on", shows("Recording is on"))
     device = owner.call("GET", "/devices")["items"][0]
     check((device["status"], device["employee_name"]) == ("online", "Ravi Kumar"), "it is linked")
@@ -278,20 +283,31 @@ def work_as_employee(owner: Api, employee: str) -> None:
 
     live = owner.call("GET", "/live")["items"][0]
     check(live["state"] == "active", "the live page shows the employee as active")
-    window.set_focus()
-    window.child_window(title="Start a break", control_type="Button").click()
+    press(window, "Start a break")
     eventually("the agent shows the break", shows("You are on a break"))
     eventually(
         "so does the live page",
-        lambda: owner.call("GET", "/live")["items"][0]["state"] == "on_break",
+        lambda: owner.call("GET", "/live")["items"][0]["state"] == "break",
     )
     taken = owner.call("GET", f"/screenshots?{days}")["total"]
     time.sleep(75)
     check(
         owner.call("GET", f"/screenshots?{days}")["total"] == taken, "no picture during the break"
     )
-    window.child_window(title="End the break", control_type="Button").click()
+    press(window, "End the break")
     eventually("recording goes on after the break", shows("Recording is on"))
+    edge = Path(os.environ["PROGRAMFILES(X86)"]) / "Microsoft/Edge/Application/msedge.exe"
+    browser = subprocess.Popen(
+        [
+            edge,
+            f"--user-data-dir={Path(tempfile.gettempdir()) / uuid.uuid4().hex}",
+            "--no-first-run",
+            "--host-resolver-rules=MAP shop.example 127.0.0.1",
+            f"http://shop.example:{PORT}/health/live?private=words",
+        ]
+    )
+    time.sleep(25)
+    subprocess.run(["taskkill", "/F", "/T", "/PID", str(browser.pid)], capture_output=True)
     time.sleep(6)
 
     subprocess.run([PROGRAM, "--quit"], check=True, timeout=30)
@@ -306,6 +322,9 @@ def work_as_employee(owner: Api, employee: str) -> None:
     programs = owner.call("GET", f"/activity/applications?{days}")
     print(programs)
     check(any("notepad" in p["name"].lower() for p in programs), "the program in use was recorded")
+    websites = owner.call("GET", f"/activity/websites?{days}")
+    print(websites)
+    check([w["name"] for w in websites] == ["shop.example"], "the website is there by its domain")
     (today, *_) = (d for d in owner.call("GET", f"/attendance/{employee}?{days}") if d["first_in"])
     print(today)
     check(
@@ -318,6 +337,7 @@ def work_as_employee(owner: Api, employee: str) -> None:
         ]
     )
     check(typed not in line and typed.split()[1] not in line, "what was typed is nowhere")
+    check("private=words" not in line, "and neither is the address of the page")
     logs = Path(os.environ["LOCALAPPDATA"]) / "WorkPulse" / "logs"
     written = "".join(p.read_text("utf-8") for p in logs.glob("*.log"))
     check("crashed" not in written, "the log of the agent has no crash")
@@ -327,7 +347,9 @@ def work_as_employee(owner: Api, employee: str) -> None:
 def main() -> None:
     setup = Path(sys.argv[1]).resolve()
     processes: list[subprocess.Popen[bytes]] = []
-    folder = Path(tempfile.mkdtemp(prefix="workpulse-"))
+    # Not mkdtemp: its folder is closed to PostgreSQL, which gives up the rights of an administrator.
+    folder = Path(tempfile.gettempdir()) / f"workpulse-{uuid.uuid4().hex[:8]}"
+    folder.mkdir()
     done = False
     try:
         start_server(folder, processes)
@@ -340,10 +362,12 @@ def main() -> None:
     finally:
         if not done:
             with contextlib.suppress(Exception):
-                from PIL import ImageGrab
+                from pywinauto import Desktop
 
-                ImageGrab.grab().save(ROOT / "windows-check.png")
-            logs = [*folder.glob("*.log")]
+                for window in Desktop(backend="uia").windows():
+                    texts = [part.window_text() for part in window.descendants()[:60]]
+                    print("== window", window.window_text(), [text for text in texts if text])
+            logs = [*folder.glob("p*.log")]
             logs += (Path(os.environ.get("LOCALAPPDATA", "/")) / "WorkPulse" / "logs").glob("*")
             for log in logs:
                 print(f"== {log.name}\n" + log.read_text("utf-8", "replace")[-4000:])

@@ -108,7 +108,7 @@ technology stack is used as written, with the deviations listed in
 | Agent on Windows: icon, windows, Data Protection, start detection | `TESTED` on GitHub's Windows Server |
 | Installer: install, start, update, remove | `TESTED` on GitHub's Windows Server |
 | Agent on an employee's Windows 10 or 11 PC, with a real shutdown | `IMPLEMENTED`, needs a trial |
-| Automatic updates with a signature, and the way back | UPDATESTATUS |
+| Automatic updates with a signature, and the way back | `TESTED` on GitHub's Windows Server |
 | Installer signed for Windows | `NOT_STARTED`, needs a certificate |
 | Public website: landing page, features, how it works, security, pricing, contact | `VERIFIED` |
 | API calls of each organization, for the staff of the platform | `TESTED` |
