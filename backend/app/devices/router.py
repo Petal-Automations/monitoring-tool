@@ -42,6 +42,7 @@ from app.devices.schemas import (
 from app.devices.service import CurrentDevice
 from app.employees.models import Employee, EmployeeStatus
 from app.employees.service import get_employee, visible_to
+from app.monitoring import service as monitoring
 from app.organizations.models import OrganizationSettings
 from app.organizations.permissions import Permission
 
@@ -67,12 +68,13 @@ async def preview_enrollment(
     await enforce(ENROLL_PER_IP, audit.client_ip(request) or "unknown")
     _, employee, organization = await service.open_enrollment(db, body.token)
     settings = await db.get_one(OrganizationSettings, organization.id)
+    lines = monitoring.describe(await monitoring.policy_for(db, employee))
     return EnrollmentPreview(
         organization_name=organization.name,
         employee_name=employee.full_name,
         privacy_contact_email=settings.privacy_contact_email,
-        notice_version=service.NOTICE_VERSION,
-        data_collected=service.DATA_COLLECTED,
+        notice_version=monitoring.notice_version(lines),
+        data_collected=lines,
     )
 
 
@@ -80,7 +82,9 @@ async def preview_enrollment(
 async def enroll_device(body: EnrollIn, request: Request, db: DbSession) -> EnrollOut:
     await enforce(ENROLL_PER_IP, audit.client_ip(request) or "unknown")
     enrollment, employee, _ = await service.open_enrollment(db, body.token)
-    if body.accepted_notice_version != service.NOTICE_VERSION:
+    policy = await monitoring.policy_for(db, employee)
+    lines = monitoring.describe(policy)
+    if body.accepted_notice_version != monitoring.notice_version(lines):
         raise ApiError(409, "notice_changed", "Read the current notice, then link again.")
     now = datetime.now(UTC)
     device = Device(
@@ -91,6 +95,7 @@ async def enroll_device(body: EnrollIn, request: Request, db: DbSession) -> Enro
         os_version=body.os_version,
         agent_version=body.agent_version,
         notice_version=body.accepted_notice_version,
+        accepted_kinds=monitoring.recorded_kinds(policy),
         last_seen_at=now,
     )
     db.add(device)
@@ -118,7 +123,7 @@ async def enroll_device(body: EnrollIn, request: Request, db: DbSession) -> Enro
         org_id=device.organization_id,
         target_type="device",
         target_id=device.id,
-        details={"notice_version": body.accepted_notice_version},
+        details={"data_collected": lines},
     )
     return EnrollOut(
         device_id=device.id,
@@ -146,10 +151,12 @@ async def heartbeat(body: HeartbeatIn, db: DbSession, current: CurrentDevice) ->
     device.clock_skew_seconds = _skew_seconds(body.sent_at, now)
     for field in ("os_version", "agent_version", "pending_events", "lost_events", "last_error"):
         setattr(device, field, getattr(body, field))
+    employee = await db.get_one(Employee, device.employee_id)
     return HeartbeatOut(
         server_time=now,
         heartbeat_seconds=int(service.HEARTBEAT.total_seconds()),
         rotate_credential=now - current.credential.created_at > service.ROTATE_AFTER,
+        policy_version=await monitoring.fingerprint(db, employee, now),
     )
 
 
@@ -164,9 +171,7 @@ async def store_events(body: EventsIn, db: DbSession, current: CurrentDevice) ->
     """Store a batch. Sending the same event again changes nothing."""
     device = current.device
     now = datetime.now(UTC)
-    ahead = body.sent_at - now
-    # A computer with a wrong clock still reports the right order and distances.
-    correction = ahead if abs(ahead) > service.CLOCK_TOLERANCE else ahead * 0
+    correction = service.clock_correction(body.sent_at, now)
     rows = [
         {
             "organization_id": device.organization_id,

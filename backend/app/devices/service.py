@@ -26,15 +26,6 @@ ROTATE_AFTER = timedelta(days=30)
 CLOCK_TOLERANCE = timedelta(minutes=5)
 WAITING_EVENTS_LIMIT = 500
 
-# What the agent sends today. Raise the version whenever this list changes, so that an employee
-# accepts the new description before a new kind of data is collected.
-NOTICE_VERSION = 1
-DATA_COLLECTED = [
-    "When this computer starts and shuts down, and when you sign out of Windows",
-    "When the WorkPulse agent starts, stops and is connected",
-    "The computer's name, its Windows version and the agent's version",
-]
-
 DEVICE_CALLS = Limit("device-calls", 120, 60)
 
 
@@ -177,3 +168,9 @@ def issues_of(device: Device) -> list[Issue]:
         ("agent_error", device.last_error is not None),
     ]
     return [issue for issue, present in found if present and device.revoked_at is None]
+
+
+def clock_correction(sent_at: datetime, now: datetime) -> timedelta:
+    """What to subtract from a device's times. A wrong clock still has the right distances."""
+    ahead = sent_at - now
+    return ahead if abs(ahead) > CLOCK_TOLERANCE else timedelta()

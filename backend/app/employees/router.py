@@ -17,27 +17,22 @@ from app.core.integrity import flush_or_reject
 from app.core.pagination import Page, Pagination
 from app.core.ratelimit import Limit, enforce
 from app.core.security import hash_password
-from app.devices.models import Device
-from app.devices.schemas import OwnDevice
-from app.devices.service import DATA_COLLECTED, close_enrollments, is_online, revoke_devices
+from app.devices.service import close_enrollments, revoke_devices
 from app.employees import service
 from app.employees.models import Employee, EmployeeInvitation, EmployeeStatus
 from app.employees.schemas import (
     AcceptInvitationIn,
-    EmployeeDashboard,
     EmployeeIn,
     EmployeeOut,
     EmployeePatch,
     EmployeeSort,
-    HolidayBrief,
     InvitationIn,
     InvitationOut,
     InvitationPreview,
     InvitationTokenIn,
-    MonitoringStatus,
 )
 from app.notifications.queue import enqueue_invitation
-from app.organizations.models import OrganizationMembership, OrganizationSettings
+from app.organizations.models import OrganizationMembership
 from app.organizations.permissions import OWNER_ROLE, Permission
 from app.organizations.service import (
     assert_can_change_member,
@@ -45,12 +40,10 @@ from app.organizations.service import (
     get_membership,
     get_role,
 )
-from app.structure.models import Department, Location, Team, TeamLead, WorkSchedule
-from app.structure.schemas import ScheduleDay
+from app.structure.models import Department, Location, Team, WorkSchedule
 
 employees = APIRouter(prefix="/employees", tags=["employees"])
 invitations = APIRouter(prefix="/invitations", tags=["invitations"])
-portal = APIRouter(prefix="/employee", tags=["employee portal"])
 
 Reader = Annotated[TenantContext, Depends(tenant_with(Permission.EMPLOYEES_READ))]
 Member = Annotated[TenantContext, Depends(tenant_with(Permission.ORGANIZATION_READ))]
@@ -394,88 +387,3 @@ async def accept_invitation(
         target_id=employee.id,
     )
     return MessageOut(message="You have joined. Sign in to continue.")
-
-
-# Employee portal
-
-
-@portal.get("/dashboard")
-async def my_dashboard(db: DbSession, tenant: Member) -> EmployeeDashboard:
-    employee = await service.own_employee(db, tenant)
-    plan = await service.work_plan(db, employee, datetime.now(UTC))
-    department = (
-        await db.get(Department, employee.department_id) if employee.department_id else None
-    )
-    team = await db.get(Team, employee.team_id) if employee.team_id else None
-    leads = await db.scalars(
-        select(Employee.full_name)
-        .join(TeamLead, TeamLead.employee_id == Employee.id)
-        .where(TeamLead.team_id == employee.team_id, Employee.id != employee.id)
-        .order_by(Employee.full_name)
-    )
-    return EmployeeDashboard(
-        full_name=employee.full_name,
-        work_email=employee.work_email,
-        employee_code=employee.employee_code,
-        job_title=employee.job_title,
-        department_name=department.name if department else None,
-        team_name=team.name if team else None,
-        team_leads=list(leads),
-        location_name=plan.location_name,
-        timezone=plan.timezone,
-        schedule_name=plan.schedule.name,
-        schedule_days=[ScheduleDay.model_validate(d) for d in plan.schedule.days],
-        today=plan.today,
-        today_hours=ScheduleDay.model_validate(plan.today_hours) if plan.today_hours else None,
-        today_holiday=plan.today_holiday,
-        upcoming_holidays=[HolidayBrief(day=h.day, name=h.name) for h in plan.holidays],
-    )
-
-
-@portal.get("/monitoring-status")
-async def my_monitoring_status(db: DbSession, tenant: Member) -> MonitoringStatus:
-    employee = await service.own_employee(db, tenant)
-    settings = await db.get_one(OrganizationSettings, tenant.org_id)
-    linked = len(await _own_devices(db, employee))
-    if linked:
-        explanation = (
-            "Your computer is linked and reports the items below."
-            if linked == 1
-            else f"{linked} of your computers are linked and report the items below."
-        )
-    else:
-        explanation = (
-            "No computer is linked to your record, so nothing about your work is recorded."
-        )
-    return MonitoringStatus(
-        monitoring_active=linked > 0,
-        explanation=explanation,
-        data_collected=DATA_COLLECTED if linked else [],
-        privacy_contact_email=settings.privacy_contact_email,
-    )
-
-
-async def _own_devices(db: DbSession, employee: Employee) -> list[Device]:
-    return list(
-        await db.scalars(
-            select(Device)
-            .where(Device.employee_id == employee.id, Device.revoked_at.is_(None))
-            .order_by(Device.name, Device.id)
-        )
-    )
-
-
-@portal.get("/devices")
-async def my_devices(db: DbSession, tenant: Member) -> list[OwnDevice]:
-    employee = await service.own_employee(db, tenant)
-    now = datetime.now(UTC)
-    return [
-        OwnDevice(
-            name=device.name,
-            status="online" if is_online(device, now) else "offline",
-            last_seen_at=device.last_seen_at,
-            enrolled_at=device.enrolled_at,
-            agent_version=device.agent_version,
-        )
-        for device in await _own_devices(db, employee)
-    ]

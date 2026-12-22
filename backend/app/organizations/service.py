@@ -10,6 +10,7 @@ from app.auth.deps import TenantContext
 from app.auth.models import User
 from app.core.db import set_rls_context
 from app.core.errors import ApiError, forbidden, not_found
+from app.monitoring.defaults import standard_policy
 from app.organizations.models import (
     Organization,
     OrganizationMembership,
@@ -49,6 +50,7 @@ async def create_organization(
         [
             OrganizationSettings(organization_id=org_id, timezone=timezone),
             standard_week(org_id),
+            standard_policy(org_id),
             *roles,
         ]
     )

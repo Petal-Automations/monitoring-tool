@@ -32,12 +32,12 @@ class Agent:
         self.id = device_id
         self.credential = credential
 
-    def call(self, action: str, body: dict[str, Any] | None = None, **kwargs: Any) -> Any:
-        return self.client.post(
+    def call(self, action: str, body: Any = None, method: str = "POST") -> Any:
+        return self.client.request(
+            method,
             f"/api/v1/devices/{self.id}/{action}",
             json=body,
             headers={"Authorization": f"Bearer {self.credential}"},
-            **kwargs,
         )
 
     def beat(self, **fields: Any) -> Any:
@@ -51,7 +51,10 @@ def event(kind: str = "agent_started", offset: timedelta = timedelta()) -> dict[
     return {"id": str(uuid.uuid4()), "kind": kind, "occurred_at": stamp(offset)}
 
 
-def enroll(new_client: MakeClient, token: str, notice: int = 1) -> Any:
+def enroll(new_client: MakeClient, token: str, notice: str | None = None) -> Any:
+    if notice is None:
+        preview = new_client().post("/api/v1/devices/enroll/preview", json={"token": token})
+        notice = preview.json().get("notice_version", "none")
     body = {"token": token, "accepted_notice_version": notice, "name": "DESK-7", **INFO}
     return new_client().post("/api/v1/devices/enroll", json=body)
 
@@ -80,7 +83,7 @@ def test_link_and_report(org: Org, new_client: MakeClient) -> None:  # noqa: F81
     assert preview.json()["data_collected"]
 
     # Nobody can accept a notice that was not shown, and the link survives the attempt.
-    assert enroll(new_client, token, notice=99).json()["error"]["code"] == "notice_changed"
+    assert enroll(new_client, token, notice="unseen").json()["error"]["code"] == "notice_changed"
     body = enroll(new_client, token).json()
     agent = Agent(new_client, body["device_id"], body["credential"])
     assert agent.beat().json()["rotate_credential"] is False

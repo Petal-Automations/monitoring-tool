@@ -3,6 +3,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import (
+    ARRAY,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -67,7 +68,8 @@ class Device(_TenantRow, IdMixin, Base):
         DateTime(timezone=True), server_default=func.now()
     )
     # Which description of the collected data the employee accepted when linking the computer.
-    notice_version: Mapped[int] = mapped_column(Integer)
+    notice_version: Mapped[str] = mapped_column(String(40))
+    accepted_kinds: Mapped[list[str]] = mapped_column(ARRAY(String(20)), default=list)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # The latest heartbeat. Only changes between online and offline are kept as history.

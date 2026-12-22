@@ -39,13 +39,13 @@ class EnrollmentPreview(BaseModel):
     organization_name: str
     employee_name: str
     privacy_contact_email: str | None
-    notice_version: int
+    notice_version: str
     data_collected: list[str]
 
 
 class EnrollIn(EnrollmentTokenIn):
     # Must be the version that the agent showed, so that nobody accepts something unseen.
-    accepted_notice_version: int
+    accepted_notice_version: Annotated[str, Field(max_length=40)]
     name: Label
     os_version: Label
     agent_version: Version
@@ -70,6 +70,8 @@ class HeartbeatOut(BaseModel):
     server_time: datetime
     heartbeat_seconds: int
     rotate_credential: bool
+    # Working hours and holidays change too, so the agent asks for its policy when this differs.
+    policy_version: str
 
 
 class CredentialOut(BaseModel):

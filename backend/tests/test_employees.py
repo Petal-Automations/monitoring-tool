@@ -321,6 +321,6 @@ def test_today_follows_the_employee_time_zone(org: Org, monkeypatch: pytest.Monk
         def now(cls, tz: Any = None) -> datetime:
             return datetime(2026, 12, 24, 18, tzinfo=UTC)  # already the 25th in Auckland
 
-    monkeypatch.setattr("app.employees.router.datetime", Clock)
+    monkeypatch.setattr("app.portal.router.datetime", Clock)
     mine = person.call("GET", "/employee/dashboard").json()
     assert (mine["today"], mine["today_holiday"]) == ("2026-12-25", "Christmas")

@@ -23,6 +23,11 @@ class Permission(StrEnum):
     STRUCTURE_MANAGE = "structure.manage"
     DEVICES_READ = "devices.read"
     DEVICES_MANAGE = "devices.manage"
+    POLICIES_READ = "policies.read"
+    POLICIES_MANAGE = "policies.manage"
+    ATTENDANCE_READ = "attendance.read"
+    ATTENDANCE_MANAGE = "attendance.manage"
+    ACTIVITY_READ = "activity.read"
 
 
 PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
@@ -40,6 +45,11 @@ PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
     Permission.STRUCTURE_MANAGE: "Manage departments, teams, locations, schedules and holidays",
     Permission.DEVICES_READ: "View the computers of employees they can see",
     Permission.DEVICES_MANAGE: "Link and revoke the computers of employees they can see",
+    Permission.POLICIES_READ: "View monitoring policies",
+    Permission.POLICIES_MANAGE: "Decide what is recorded, and about whom",
+    Permission.ATTENDANCE_READ: "View the attendance and leave of employees they can see",
+    Permission.ATTENDANCE_MANAGE: "Correct attendance and enter leave",
+    Permission.ACTIVITY_READ: "View activity, programs and websites of employees they can see",
 }
 
 ALL_PERMISSIONS = frozenset(Permission)
@@ -55,7 +65,13 @@ class RoleTemplate:
 
 
 _TEAM_ACCESS = frozenset(
-    {Permission.ORGANIZATION_READ, Permission.EMPLOYEES_READ, Permission.DEVICES_READ}
+    {
+        Permission.ORGANIZATION_READ,
+        Permission.EMPLOYEES_READ,
+        Permission.DEVICES_READ,
+        Permission.ATTENDANCE_READ,
+        Permission.ACTIVITY_READ,
+    }
 )
 
 DEFAULT_ROLES = (
@@ -73,6 +89,8 @@ DEFAULT_ROLES = (
             Permission.EMPLOYEES_MANAGE,
             Permission.STRUCTURE_MANAGE,
             Permission.DEVICES_MANAGE,
+            Permission.POLICIES_READ,
+            Permission.ATTENDANCE_MANAGE,
         },
     ),
     # These two see only the teams they lead.
