@@ -129,6 +129,9 @@ jobs:
   security:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # With the stand-ins, so that payments and AI are tried as well.
+      COMPOSE_FILE: compose.yaml:compose.e2e.yaml
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7

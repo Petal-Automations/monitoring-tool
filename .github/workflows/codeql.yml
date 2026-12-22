@@ -28,3 +28,13 @@ jobs:
           build-mode: none
           queries: security-extended
       - uses: github/codeql-action/analyze@v4
+        with:
+          output: /tmp/results
+      - name: List the findings, and fail for serious ones
+        run: |
+          jq -r '.runs[] | (.tool.driver.rules + [.tool.extensions[]?.rules[]?] | map({(.id): .}) | add) as $rules
+            | .results[] | [($rules[.ruleId].properties["security-severity"] // "0"), .ruleId,
+              .locations[0].physicalLocation.artifactLocation.uri,
+              .locations[0].physicalLocation.region.startLine, .message.text[:160]] | @tsv' /tmp/results/*.sarif \
+            | sort -rn | tee /tmp/found
+          awk -F'\t' '$1 >= 7 { bad = 1 } END { exit bad }' /tmp/found

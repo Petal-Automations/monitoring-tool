@@ -101,7 +101,9 @@ def test_migrations_match_models_and_reverse(owner_engine: Engine) -> None:
     assert left == 1  # only alembic_version
 
 
-@pytest.mark.parametrize("path", ["/employees?search=%00", "/attendance?day=2026-01-05&search=a%00b"])
+@pytest.mark.parametrize(
+    "path", ["/employees?search=%00", "/attendance?day=2026-01-05&search=a%00b"]
+)
 def test_a_null_character_is_a_wrong_request_and_no_fault(
     make_account: Callable[..., Account], path: str
 ) -> None:
