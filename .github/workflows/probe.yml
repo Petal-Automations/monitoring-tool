@@ -10,6 +10,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v5
         with: { dotnet-version: 10.0.x }
-      - uses: astral-sh/setup-uv@v8
+      - uses: astral-sh/setup-uv@v7
       - run: ./desktop-agent/installer/build.ps1
       - run: uv run --project backend --with pywinauto --with "fakeredis[lua]" python scripts/windows_check.py (Get-Item desktop-agent/artifacts/installer/*.exe).FullName
