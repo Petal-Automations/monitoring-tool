@@ -71,6 +71,16 @@ const ACTIONS: Record<string, string> = {
   "report.created": "Made a report",
   "report.downloaded": "Downloaded a report",
   "report.deleted": "Deleted a report",
+  "report.schedule_created": "Scheduled a report",
+  "report.schedule_deleted": "Deleted a scheduled report",
+  "support.allowed": "Allowed support access",
+  "support.ended": "Refused or ended support access",
+  "support.viewed": "Looked into the organization with support access",
+  "platform.support_requested": "Asked for support access",
+  "platform.organization_suspended": "Suspended the organization",
+  "platform.organization_restored": "Ended the suspension of the organization",
+  "platform.plan_given": "Gave the organization an individual plan",
+  "platform.plan_ended": "Ended the individual plan or trial",
   "ai.settings_updated": "Changed the AI settings",
   "ai.requested": "Asked the AI for a text",
   "ai.deleted": "Deleted an AI text",
@@ -104,6 +114,9 @@ export function describeAction(action: string) {
 
 /** Employees link computers and accept notices in the agent, where nobody is signed in. */
 export function actorOf(entry: AuditLog) {
+  if (entry.action.startsWith("platform.") || entry.action === "support.viewed") {
+    return `${entry.actor_name ?? "Deleted user"}, WorkPulse staff`;
+  }
   if (entry.actor_name) return entry.actor_name;
   if (entry.action.startsWith("billing.")) return "The payment provider";
   return ["device.enrolled", "device.notice_accepted"].includes(entry.action)

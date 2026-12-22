@@ -15,7 +15,7 @@ export function useOrgQuery<T>(path: string, query?: Record<string, string | num
   });
 }
 
-type Change = { method: "POST" | "PATCH" | "DELETE"; path: string; body?: unknown };
+export type Change = { method: "POST" | "PATCH" | "DELETE"; path: string; body?: unknown };
 
 /** Changes something in the current organization and reloads what is on screen. */
 export function useOrgChange() {

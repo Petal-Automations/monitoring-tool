@@ -12,79 +12,14 @@ import { RequirePermission } from "@/components/require-permission";
 import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/field";
 import { PageHeader, Panel } from "@/components/ui/panel";
-import { api, type Permission, type Report } from "@/lib/api";
+import { api, type Report } from "@/lib/api";
 import { formatDateTime, formatDay } from "@/lib/format";
 import { daysOf } from "@/lib/period";
 import { useSession } from "@/lib/session";
 import { today } from "@/lib/time";
 import { useOrgAction } from "@/lib/use-org";
-
-type Kind = { label: string; about: string; permission: Permission };
-
-const KINDS: Record<Report["kind"], Kind> = {
-  attendance: {
-    label: "Attendance",
-    about: "Each person's days, with first and last activity, breaks and late arrivals.",
-    permission: "attendance.read",
-  },
-  working_hours: {
-    label: "Working hours",
-    about: "Planned and worked hours of each person in the period.",
-    permission: "attendance.read",
-  },
-  active_idle: {
-    label: "Active and idle time",
-    about: "Time with and without keyboard or mouse input, for each person.",
-    permission: "attendance.read",
-  },
-  overtime: {
-    label: "Overtime",
-    about: "Days on which someone worked longer than planned.",
-    permission: "attendance.read",
-  },
-  teams: {
-    label: "Teams",
-    about: "Attendance and hours of each team.",
-    permission: "attendance.read",
-  },
-  departments: {
-    label: "Departments",
-    about: "Attendance and hours of each department.",
-    permission: "attendance.read",
-  },
-  applications: {
-    label: "Programs",
-    about: "How long each program was in front, with its category.",
-    permission: "activity.read",
-  },
-  websites: {
-    label: "Websites",
-    about: "How long each website was in front, with its category.",
-    permission: "activity.read",
-  },
-  screenshots: {
-    label: "Screenshots",
-    about: "A list of the pictures and how often they were opened, without the pictures.",
-    permission: "screenshots.read",
-  },
-  devices: {
-    label: "Computers",
-    about: "The status of every linked computer at this moment.",
-    permission: "devices.read",
-  },
-  subscription: {
-    label: "Subscription usage",
-    about: "Active employees, seats and storage of the whole organization on each day.",
-    permission: "billing.read",
-  },
-};
-
-const ERRORS: Record<string, string> = {
-  too_many_rows: "Too many rows. Choose fewer days or one team, or CSV instead of PDF.",
-  took_too_long: "It took too long. Choose fewer days or one team.",
-  permission_denied: "You may no longer see this data.",
-  unavailable: "The report service was not reachable. Please try again.",
-};
+import { ERRORS, KINDS } from "./kinds";
+import { Schedules } from "./schedules";
 
 export default function ReportsPage() {
   return (
@@ -110,6 +45,7 @@ function Reports() {
       <div className="grid grid-cols-1 gap-6">
         <NewReport />
         <LoadState query={reports}>{(rows) => <ReportList rows={rows} />}</LoadState>
+        <Schedules />
       </div>
     </>
   );

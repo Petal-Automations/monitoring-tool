@@ -11,10 +11,10 @@ from app.notifications.kinds import KINDS, allowed_kinds
 from app.notifications.models import Notification, NotificationSetting
 from app.notifications.schemas import (
     NotificationOut,
+    NotificationSettingIn,
+    NotificationSettingOut,
     NotificationsOut,
     ReadIn,
-    SettingIn,
-    SettingOut,
 )
 from app.organizations.permissions import Permission
 
@@ -81,7 +81,7 @@ async def mark_notifications_read(body: ReadIn, db: DbSession, tenant: Member) -
 
 
 @router.get("/settings")
-async def get_notification_settings(db: DbSession, tenant: Member) -> list[SettingOut]:
+async def get_notification_settings(db: DbSession, tenant: Member) -> list[NotificationSettingOut]:
     """How the caller hears about each kind of message that their role covers."""
     chosen = {
         row.kind: row
@@ -96,15 +96,17 @@ async def get_notification_settings(db: DbSession, tenant: Member) -> list[Setti
     for kind in allowed_kinds(tenant.permissions):
         ways = chosen.get(kind, KINDS[kind])
         found.append(
-            SettingOut.model_validate({"kind": kind, "in_app": ways.in_app, "email": ways.email})
+            NotificationSettingOut.model_validate(
+                {"kind": kind, "in_app": ways.in_app, "email": ways.email}
+            )
         )
     return found
 
 
 @router.patch("/settings")
 async def change_notification_setting(
-    body: SettingIn, db: DbSession, tenant: Member
-) -> list[SettingOut]:
+    body: NotificationSettingIn, db: DbSession, tenant: Member
+) -> list[NotificationSettingOut]:
     if body.kind not in allowed_kinds(tenant.permissions):
         raise forbidden()
     ways = {"in_app": body.in_app, "email": body.email}

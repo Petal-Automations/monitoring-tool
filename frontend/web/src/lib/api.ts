@@ -42,6 +42,11 @@ export type AiResult = Schemas["Result"];
 export type LivePerson = Schemas["LivePerson"];
 export type Live = Schemas["LiveOut"];
 
+export type Notification = Schemas["NotificationOut"];
+export type NotificationSetting = Schemas["NotificationSettingOut"];
+export type ReportSchedule = Schemas["ReportScheduleOut"];
+export type SupportAccess = Schemas["SupportOut"];
+
 export type Page<T> = { items: T[]; total: number; page: number; page_size: number };
 
 export class ApiError extends Error {

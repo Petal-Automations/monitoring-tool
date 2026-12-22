@@ -30,7 +30,7 @@ class ReadIn(BaseModel):
     ids: Annotated[list[uuid.UUID], Field(max_length=100)] | None = None
 
 
-class SettingIn(BaseModel):
+class NotificationSettingIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     kind: Kind
@@ -38,5 +38,5 @@ class SettingIn(BaseModel):
     email: bool
 
 
-class SettingOut(SettingIn):
+class NotificationSettingOut(NotificationSettingIn):
     model_config = ConfigDict(from_attributes=True)

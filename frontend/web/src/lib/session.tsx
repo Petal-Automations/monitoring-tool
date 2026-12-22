@@ -18,6 +18,7 @@ import {
 
 type Session = {
   user: Me["user"];
+  isStaff: boolean;
   memberships: Membership[];
   org: Membership;
   can: (permission: Permission) => boolean;
@@ -28,14 +29,12 @@ type Session = {
 const SessionContext = createContext<Session | null>(null);
 const ORG_KEY = "wp.organization";
 
+type Signed = { me: Me; signOut: () => Promise<void> };
+
 /** Loads the signed-in user, or sends the visitor to the sign-in page. */
-export function SessionProvider({ children }: { children: ReactNode }) {
+export function SignedIn({ children }: { children: (signed: Signed) => ReactNode }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  // A hint for the next visit only. The server checks membership on every request.
-  const [orgId, setOrgId] = useState<string | null>(() =>
-    typeof window === "undefined" ? null : localStorage.getItem(ORG_KEY),
-  );
   const me = useQuery({
     queryKey: ["me"],
     queryFn: async () => {
@@ -72,15 +71,29 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     );
   }
 
-  const { user, memberships } = me.data;
-  const org = memberships.find((m) => m.organization_id === orgId) ?? memberships[0];
-
   async function signOut() {
     await api("/auth/logout", { method: "POST" });
     setAccessToken(null);
     queryClient.clear();
     router.replace("/login");
   }
+
+  return children({ me: me.data, signOut });
+}
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  return (
+    <SignedIn>
+      {(signed) => <OrganizationSession {...signed}>{children}</OrganizationSession>}
+    </SignedIn>
+  );
+}
+
+function OrganizationSession({ me, signOut, children }: Signed & { children: ReactNode }) {
+  const { user, memberships } = me;
+  // A hint for the next visit only. The server checks membership on every request.
+  const [orgId, setOrgId] = useState<string | null>(() => localStorage.getItem(ORG_KEY));
+  const org = memberships.find((m) => m.organization_id === orgId) ?? memberships[0];
 
   if (!org) {
     return (
@@ -100,6 +113,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     <SessionContext.Provider
       value={{
         user,
+        isStaff: me.is_platform_admin,
         memberships,
         org,
         can: (permission) => org.permissions.includes(permission),

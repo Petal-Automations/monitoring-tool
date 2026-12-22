@@ -15,6 +15,8 @@ export function statusText(found: Subscription) {
       return `Trial until ${onDay(found.access_until)}. After that, nothing new is recorded until you choose a plan.`;
     case "past_due":
       return `The last payment failed, and the payment provider will try again. Without a payment, recording stops on ${onDay(found.grace_until)}.`;
+    case "granted":
+      return `Individual plan until ${onDay(found.access_until)}. After that, nothing new is recorded until you choose a plan or WorkPulse extends it.`;
     case "ended":
       return "No active subscription. Nothing new is recorded. Everything that exists stays readable until its retention time is over.";
     default:
@@ -37,5 +39,6 @@ export function warning(found: Subscription, now: number) {
   const days = (new Date(found.access_until).getTime() - now) / 86_400_000;
   if (days > 5) return null;
   if (found.status === "trial") return `Your trial ends on ${onDay(found.access_until)}.`;
+  if (found.status === "granted") return `Your plan ends on ${onDay(found.access_until)}.`;
   return found.cancel_at_end ? `Your subscription ends on ${onDay(found.access_until)}.` : null;
 }

@@ -4287,7 +4287,7 @@
         "schema": {
          "type": "array",
          "items": {
-          "$ref": "#/components/schemas/app__structure__schemas__ScheduleOut"
+          "$ref": "#/components/schemas/ScheduleOut"
          },
          "title": "Response List Schedules Api V1 Schedules Get"
         }
@@ -4394,7 +4394,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/app__structure__schemas__ScheduleIn"
+        "$ref": "#/components/schemas/ScheduleIn"
        }
       }
      }
@@ -4405,7 +4405,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/app__structure__schemas__ScheduleOut"
+         "$ref": "#/components/schemas/ScheduleOut"
         }
        }
       }
@@ -4533,7 +4533,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/app__structure__schemas__ScheduleOut"
+         "$ref": "#/components/schemas/ScheduleOut"
         }
        }
       }
@@ -14048,7 +14048,7 @@
         "schema": {
          "type": "array",
          "items": {
-          "$ref": "#/components/schemas/app__reports__schedules__ScheduleOut"
+          "$ref": "#/components/schemas/ReportScheduleOut"
          },
          "title": "Response List Schedules Api V1 Report Schedules Get"
         }
@@ -14155,7 +14155,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/app__reports__schedules__ScheduleIn"
+        "$ref": "#/components/schemas/ReportScheduleIn"
        }
       }
      }
@@ -14166,7 +14166,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/app__reports__schedules__ScheduleOut"
+         "$ref": "#/components/schemas/ReportScheduleOut"
         }
        }
       }
@@ -14637,7 +14637,7 @@
         "schema": {
          "type": "array",
          "items": {
-          "$ref": "#/components/schemas/SettingOut"
+          "$ref": "#/components/schemas/NotificationSettingOut"
          },
          "title": "Response Get Notification Settings Api V1 Notifications Settings Get"
         }
@@ -14744,7 +14744,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/SettingIn"
+        "$ref": "#/components/schemas/NotificationSettingIn"
        }
       }
      }
@@ -14757,7 +14757,7 @@
         "schema": {
          "type": "array",
          "items": {
-          "$ref": "#/components/schemas/SettingOut"
+          "$ref": "#/components/schemas/NotificationSettingOut"
          },
          "title": "Response Change Notification Setting Api V1 Notifications Settings Patch"
         }
@@ -22794,6 +22794,72 @@
     ],
     "title": "NotificationOut"
    },
+   "NotificationSettingIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "device_linked",
+       "device_problem",
+       "device_silent",
+       "attendance_summary",
+       "subscription",
+       "support_access",
+       "report_ready"
+      ],
+      "title": "Kind"
+     },
+     "in_app": {
+      "type": "boolean",
+      "title": "In App"
+     },
+     "email": {
+      "type": "boolean",
+      "title": "Email"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "kind",
+     "in_app",
+     "email"
+    ],
+    "title": "NotificationSettingIn"
+   },
+   "NotificationSettingOut": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "device_linked",
+       "device_problem",
+       "device_silent",
+       "attendance_summary",
+       "subscription",
+       "support_access",
+       "report_ready"
+      ],
+      "title": "Kind"
+     },
+     "in_app": {
+      "type": "boolean",
+      "title": "In App"
+     },
+     "email": {
+      "type": "boolean",
+      "title": "Email"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "kind",
+     "in_app",
+     "email"
+    ],
+    "title": "NotificationSettingOut"
+   },
    "NotificationsOut": {
     "properties": {
      "unread": {
@@ -24683,6 +24749,185 @@
     ],
     "title": "ReportOut"
    },
+   "ReportScheduleIn": {
+    "properties": {
+     "kind": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReportKind"
+       },
+       {
+        "type": "string",
+        "const": "ai_summary"
+       }
+      ],
+      "title": "Kind"
+     },
+     "format": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "csv",
+         "pdf"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Format"
+     },
+     "period": {
+      "type": "string",
+      "enum": [
+       "day",
+       "week",
+       "month"
+      ],
+      "title": "Period"
+     },
+     "team_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Team Id"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "kind",
+     "period"
+    ],
+    "title": "ReportScheduleIn"
+   },
+   "ReportScheduleOut": {
+    "properties": {
+     "kind": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReportKind"
+       },
+       {
+        "type": "string",
+        "const": "ai_summary"
+       }
+      ],
+      "title": "Kind"
+     },
+     "format": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "csv",
+         "pdf"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Format"
+     },
+     "period": {
+      "type": "string",
+      "enum": [
+       "day",
+       "week",
+       "month"
+      ],
+      "title": "Period"
+     },
+     "team_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Team Id"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     },
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "next_run_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Next Run At"
+     },
+     "last_run_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Run At"
+     },
+     "last_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Error"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "kind",
+     "period",
+     "id",
+     "next_run_at",
+     "last_run_at",
+     "last_error"
+    ],
+    "title": "ReportScheduleOut"
+   },
    "ResetPasswordIn": {
     "properties": {
      "token": {
@@ -24965,6 +25210,75 @@
      "end_time"
     ],
     "title": "ScheduleDay"
+   },
+   "ScheduleIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "grace_minutes": {
+      "type": "integer",
+      "maximum": 120.0,
+      "minimum": 0.0,
+      "title": "Grace Minutes",
+      "default": 10
+     },
+     "days": {
+      "items": {
+       "$ref": "#/components/schemas/ScheduleDay"
+      },
+      "type": "array",
+      "maxItems": 7,
+      "minItems": 1,
+      "title": "Days"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "days"
+    ],
+    "title": "ScheduleIn"
+   },
+   "ScheduleOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "is_default": {
+      "type": "boolean",
+      "title": "Is Default"
+     },
+     "grace_minutes": {
+      "type": "integer",
+      "title": "Grace Minutes"
+     },
+     "days": {
+      "items": {
+       "$ref": "#/components/schemas/ScheduleDay"
+      },
+      "type": "array",
+      "title": "Days"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "is_default",
+     "grace_minutes",
+     "days"
+    ],
+    "title": "ScheduleOut"
    },
    "SchedulePatch": {
     "properties": {
@@ -25331,72 +25645,6 @@
      "is_current"
     ],
     "title": "SessionOut"
-   },
-   "SettingIn": {
-    "properties": {
-     "kind": {
-      "type": "string",
-      "enum": [
-       "device_linked",
-       "device_problem",
-       "device_silent",
-       "attendance_summary",
-       "subscription",
-       "support_access",
-       "report_ready"
-      ],
-      "title": "Kind"
-     },
-     "in_app": {
-      "type": "boolean",
-      "title": "In App"
-     },
-     "email": {
-      "type": "boolean",
-      "title": "Email"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "kind",
-     "in_app",
-     "email"
-    ],
-    "title": "SettingIn"
-   },
-   "SettingOut": {
-    "properties": {
-     "kind": {
-      "type": "string",
-      "enum": [
-       "device_linked",
-       "device_problem",
-       "device_silent",
-       "attendance_summary",
-       "subscription",
-       "support_access",
-       "report_ready"
-      ],
-      "title": "Kind"
-     },
-     "in_app": {
-      "type": "boolean",
-      "title": "In App"
-     },
-     "email": {
-      "type": "boolean",
-      "title": "Email"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "kind",
-     "in_app",
-     "email"
-    ],
-    "title": "SettingOut"
    },
    "SettingsOut": {
     "properties": {
@@ -26516,254 +26764,6 @@
      "end"
     ],
     "title": "Window"
-   },
-   "app__reports__schedules__ScheduleIn": {
-    "properties": {
-     "kind": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/ReportKind"
-       },
-       {
-        "type": "string",
-        "const": "ai_summary"
-       }
-      ],
-      "title": "Kind"
-     },
-     "format": {
-      "anyOf": [
-       {
-        "type": "string",
-        "enum": [
-         "csv",
-         "pdf"
-        ]
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Format"
-     },
-     "period": {
-      "type": "string",
-      "enum": [
-       "day",
-       "week",
-       "month"
-      ],
-      "title": "Period"
-     },
-     "team_id": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "uuid"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Team Id"
-     },
-     "department_id": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "uuid"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Department Id"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "kind",
-     "period"
-    ],
-    "title": "ScheduleIn"
-   },
-   "app__reports__schedules__ScheduleOut": {
-    "properties": {
-     "kind": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/ReportKind"
-       },
-       {
-        "type": "string",
-        "const": "ai_summary"
-       }
-      ],
-      "title": "Kind"
-     },
-     "format": {
-      "anyOf": [
-       {
-        "type": "string",
-        "enum": [
-         "csv",
-         "pdf"
-        ]
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Format"
-     },
-     "period": {
-      "type": "string",
-      "enum": [
-       "day",
-       "week",
-       "month"
-      ],
-      "title": "Period"
-     },
-     "team_id": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "uuid"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Team Id"
-     },
-     "department_id": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "uuid"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Department Id"
-     },
-     "id": {
-      "type": "string",
-      "format": "uuid",
-      "title": "Id"
-     },
-     "next_run_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Next Run At"
-     },
-     "last_run_at": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "date-time"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Last Run At"
-     },
-     "last_error": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Last Error"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "kind",
-     "period",
-     "id",
-     "next_run_at",
-     "last_run_at",
-     "last_error"
-    ],
-    "title": "ScheduleOut"
-   },
-   "app__structure__schemas__ScheduleIn": {
-    "properties": {
-     "name": {
-      "type": "string",
-      "maxLength": 80,
-      "minLength": 1,
-      "title": "Name"
-     },
-     "grace_minutes": {
-      "type": "integer",
-      "maximum": 120.0,
-      "minimum": 0.0,
-      "title": "Grace Minutes",
-      "default": 10
-     },
-     "days": {
-      "items": {
-       "$ref": "#/components/schemas/ScheduleDay"
-      },
-      "type": "array",
-      "maxItems": 7,
-      "minItems": 1,
-      "title": "Days"
-     }
-    },
-    "type": "object",
-    "required": [
-     "name",
-     "days"
-    ],
-    "title": "ScheduleIn"
-   },
-   "app__structure__schemas__ScheduleOut": {
-    "properties": {
-     "id": {
-      "type": "string",
-      "format": "uuid",
-      "title": "Id"
-     },
-     "name": {
-      "type": "string",
-      "title": "Name"
-     },
-     "is_default": {
-      "type": "boolean",
-      "title": "Is Default"
-     },
-     "grace_minutes": {
-      "type": "integer",
-      "title": "Grace Minutes"
-     },
-     "days": {
-      "items": {
-       "$ref": "#/components/schemas/ScheduleDay"
-      },
-      "type": "array",
-      "title": "Days"
-     }
-    },
-    "type": "object",
-    "required": [
-     "id",
-     "name",
-     "is_default",
-     "grace_minutes",
-     "days"
-    ],
-    "title": "ScheduleOut"
    }
   },
   "securitySchemes": {

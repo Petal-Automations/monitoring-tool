@@ -14,6 +14,7 @@ export async function emailedLink(
   request: APIRequestContext,
   to: string,
   subject: string,
+  timeout = 20_000,
 ): Promise<string> {
   let link = "";
   await expect
@@ -27,7 +28,7 @@ export async function emailedLink(
         link = message.Text.match(/https?:\S+/)?.[0] ?? "";
         return link !== "";
       },
-      { timeout: 20_000 },
+      { timeout },
     )
     .toBe(true);
   return link;

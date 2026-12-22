@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
+  Bell,
   BriefcaseBusiness,
   Building2,
   CalendarCheck,
@@ -13,6 +14,7 @@ import {
   Eye,
   FileDown,
   IdCard,
+  LifeBuoy,
   Images,
   LayoutDashboard,
   LogOut,
@@ -23,6 +25,7 @@ import {
   Sparkles,
   UserRound,
   Users,
+  Wrench,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -30,8 +33,11 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { warning } from "@/app/app/billing/status";
-import { api, type Permission, type Schemas } from "@/lib/api";
+import { NEWS_PERMISSIONS, useNews } from "@/lib/use-news";
+import { api, type Permission, type Schemas, type SupportAccess } from "@/lib/api";
+import { formatDateTime } from "@/lib/format";
 import { useSession } from "@/lib/session";
+import { useOrgQuery } from "@/lib/use-org";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { Button } from "./ui/button";
@@ -49,6 +55,7 @@ type Item = {
 const ITEMS: Item[] = [
   { href: "/app", label: "Overview", icon: LayoutDashboard },
   { href: "/app/me", label: "My work", icon: BriefcaseBusiness, ownRecord: true },
+  { href: "/app/notifications", label: "Notifications", icon: Bell },
   { href: "/app/live", label: "Live", icon: Activity, permission: "activity.read" },
   {
     href: "/app/attendance",
@@ -86,6 +93,12 @@ const ITEMS: Item[] = [
     permission: "organization.read",
   },
   { href: "/app/billing", label: "Subscription", icon: CreditCard, permission: "billing.read" },
+  {
+    href: "/app/support-access",
+    label: "Support access",
+    icon: LifeBuoy,
+    permission: "support.manage",
+  },
   { href: "/app/account", label: "Your account", icon: UserRound },
 ];
 
@@ -109,14 +122,54 @@ function BillingWarning() {
   );
 }
 
+/** Staff of the platform always see whose data is on the screen, and that this is recorded. */
+function SupportBanner({ name, until }: { name: string; until: string }) {
+  return (
+    <p className="mb-6 rounded-md bg-danger-soft px-4 py-3 text-sm text-danger" role="note">
+      Support access to {name} until {formatDateTime(until)}. You can only look, and each page that
+      you open is written to their audit log.
+    </p>
+  );
+}
+
+function OpenSupportNotice() {
+  const open = useOrgQuery<SupportAccess[]>("/support-access").data?.filter(
+    (access) => access.status !== "ended",
+  );
+  if (!open?.length) return null;
+  const inside = open.some((access) => access.status === "open");
+  return (
+    <p className="mb-6 rounded-md bg-brand-soft px-4 py-3 text-sm">
+      {inside
+        ? "WorkPulse staff can look into your organization at the moment."
+        : "WorkPulse staff ask to look into your organization."}{" "}
+      <Link href="/app/support-access" className="font-medium underline">
+        {inside ? "See or end it" : "Decide"}
+      </Link>
+    </p>
+  );
+}
+
+function Unread() {
+  const unread = useNews().data?.unread;
+  if (!unread) return null;
+  return (
+    <span className="ml-auto rounded-full bg-brand px-2 text-xs font-semibold leading-5 text-white">
+      {unread > 99 ? "99+" : unread}
+      <span className="sr-only"> unread</span>
+    </span>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
-  const { user, org, memberships, can, selectOrg, signOut } = useSession();
+  const { user, isStaff, org, memberships, can, selectOrg, signOut } = useSession();
   const pathname = usePathname();
   const administers = can("employees.read") || can("members.read");
   const visible = (item: Item) => {
     if (item.ownRecord) return org.employee_id !== null;
     // An overview of the organization has nothing to show an ordinary employee.
     if (item.href === "/app") return administers || org.employee_id === null;
+    if (item.href === "/app/notifications") return NEWS_PERMISSIONS.some(can);
     return !item.permission || can(item.permission);
   };
   return (
@@ -162,9 +215,19 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <item.icon className="size-[1.125rem]" aria-hidden />
                 {item.label}
+                {item.href === "/app/notifications" && <Unread />}
               </Link>
             );
           })}
+          {isStaff && (
+            <Link
+              href="/platform"
+              className="flex shrink-0 items-center gap-3 rounded-md px-3 py-2 font-medium text-muted hover:bg-canvas hover:text-ink lg:py-1.5"
+            >
+              <Wrench className="size-[1.125rem]" aria-hidden />
+              Platform
+            </Link>
+          )}
         </nav>
         <div className="flex items-center justify-between gap-2 lg:mt-auto lg:border-t lg:border-line lg:pt-4">
           <div className="min-w-0 text-sm lg:px-3">
@@ -183,6 +246,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
       {/* A new key drops page state, such as filters, that belongs to the previous organization. */}
       <main key={org.organization_id} className="mx-auto w-full max-w-6xl px-4 py-8 lg:px-10">
+        {org.support_until && (
+          <SupportBanner name={org.organization_name} until={org.support_until} />
+        )}
+        {can("support.manage") && pathname !== "/app/support-access" && <OpenSupportNotice />}
         {can("billing.read") && pathname !== "/app/billing" && <BillingWarning />}
         {children}
       </main>

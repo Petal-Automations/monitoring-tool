@@ -3921,6 +3921,30 @@ export interface components {
             /** Read At */
             read_at: string | null;
         };
+        /** NotificationSettingIn */
+        NotificationSettingIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "device_linked" | "device_problem" | "device_silent" | "attendance_summary" | "subscription" | "support_access" | "report_ready";
+            /** In App */
+            in_app: boolean;
+            /** Email */
+            email: boolean;
+        };
+        /** NotificationSettingOut */
+        NotificationSettingOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "device_linked" | "device_problem" | "device_silent" | "attendance_summary" | "subscription" | "support_access" | "report_ready";
+            /** In App */
+            in_app: boolean;
+            /** Email */
+            email: boolean;
+        };
         /** NotificationsOut */
         NotificationsOut: {
             /** Unread */
@@ -4632,6 +4656,52 @@ export interface components {
              */
             expires_at: string;
         };
+        /** ReportScheduleIn */
+        ReportScheduleIn: {
+            /** Kind */
+            kind: components["schemas"]["ReportKind"] | "ai_summary";
+            /** Format */
+            format?: ("csv" | "pdf") | null;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "day" | "week" | "month";
+            /** Team Id */
+            team_id?: string | null;
+            /** Department Id */
+            department_id?: string | null;
+        };
+        /** ReportScheduleOut */
+        ReportScheduleOut: {
+            /** Kind */
+            kind: components["schemas"]["ReportKind"] | "ai_summary";
+            /** Format */
+            format?: ("csv" | "pdf") | null;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "day" | "week" | "month";
+            /** Team Id */
+            team_id?: string | null;
+            /** Department Id */
+            department_id?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Next Run At
+             * Format: date-time
+             */
+            next_run_at: string;
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Last Error */
+            last_error: string | null;
+        };
         /** ResetPasswordIn */
         ResetPasswordIn: {
             /** Token */
@@ -4740,6 +4810,34 @@ export interface components {
              * @default 0
              */
             break_minutes: number;
+        };
+        /** ScheduleIn */
+        ScheduleIn: {
+            /** Name */
+            name: string;
+            /**
+             * Grace Minutes
+             * @default 10
+             */
+            grace_minutes: number;
+            /** Days */
+            days: components["schemas"]["ScheduleDay"][];
+        };
+        /** ScheduleOut */
+        ScheduleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Is Default */
+            is_default: boolean;
+            /** Grace Minutes */
+            grace_minutes: number;
+            /** Days */
+            days: components["schemas"]["ScheduleDay"][];
         };
         /** SchedulePatch */
         SchedulePatch: {
@@ -4891,30 +4989,6 @@ export interface components {
             last_seen_at: string;
             /** Is Current */
             is_current: boolean;
-        };
-        /** SettingIn */
-        SettingIn: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "device_linked" | "device_problem" | "device_silent" | "attendance_summary" | "subscription" | "support_access" | "report_ready";
-            /** In App */
-            in_app: boolean;
-            /** Email */
-            email: boolean;
-        };
-        /** SettingOut */
-        SettingOut: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "device_linked" | "device_problem" | "device_silent" | "attendance_summary" | "subscription" | "support_access" | "report_ready";
-            /** In App */
-            in_app: boolean;
-            /** Email */
-            email: boolean;
         };
         /** SettingsOut */
         SettingsOut: {
@@ -5331,80 +5405,6 @@ export interface components {
              * Format: date-time
              */
             end: string;
-        };
-        /** ScheduleIn */
-        app__reports__schedules__ScheduleIn: {
-            /** Kind */
-            kind: components["schemas"]["ReportKind"] | "ai_summary";
-            /** Format */
-            format?: ("csv" | "pdf") | null;
-            /**
-             * Period
-             * @enum {string}
-             */
-            period: "day" | "week" | "month";
-            /** Team Id */
-            team_id?: string | null;
-            /** Department Id */
-            department_id?: string | null;
-        };
-        /** ScheduleOut */
-        app__reports__schedules__ScheduleOut: {
-            /** Kind */
-            kind: components["schemas"]["ReportKind"] | "ai_summary";
-            /** Format */
-            format?: ("csv" | "pdf") | null;
-            /**
-             * Period
-             * @enum {string}
-             */
-            period: "day" | "week" | "month";
-            /** Team Id */
-            team_id?: string | null;
-            /** Department Id */
-            department_id?: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Next Run At
-             * Format: date-time
-             */
-            next_run_at: string;
-            /** Last Run At */
-            last_run_at: string | null;
-            /** Last Error */
-            last_error: string | null;
-        };
-        /** ScheduleIn */
-        app__structure__schemas__ScheduleIn: {
-            /** Name */
-            name: string;
-            /**
-             * Grace Minutes
-             * @default 10
-             */
-            grace_minutes: number;
-            /** Days */
-            days: components["schemas"]["ScheduleDay"][];
-        };
-        /** ScheduleOut */
-        app__structure__schemas__ScheduleOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
-            /** Is Default */
-            is_default: boolean;
-            /** Grace Minutes */
-            grace_minutes: number;
-            /** Days */
-            days: components["schemas"]["ScheduleDay"][];
         };
     };
     responses: never;
@@ -8726,7 +8726,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__structure__schemas__ScheduleOut"][];
+                    "application/json": components["schemas"]["ScheduleOut"][];
                 };
             };
             /** @description Bad Request */
@@ -8805,7 +8805,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__structure__schemas__ScheduleIn"];
+                "application/json": components["schemas"]["ScheduleIn"];
             };
         };
         responses: {
@@ -8815,7 +8815,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__structure__schemas__ScheduleOut"];
+                    "application/json": components["schemas"]["ScheduleOut"];
                 };
             };
             /** @description Bad Request */
@@ -8991,7 +8991,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__structure__schemas__ScheduleOut"];
+                    "application/json": components["schemas"]["ScheduleOut"];
                 };
             };
             /** @description Bad Request */
@@ -15338,7 +15338,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__reports__schedules__ScheduleOut"][];
+                    "application/json": components["schemas"]["ReportScheduleOut"][];
                 };
             };
             /** @description Bad Request */
@@ -15417,7 +15417,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__reports__schedules__ScheduleIn"];
+                "application/json": components["schemas"]["ReportScheduleIn"];
             };
         };
         responses: {
@@ -15427,7 +15427,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__reports__schedules__ScheduleOut"];
+                    "application/json": components["schemas"]["ReportScheduleOut"];
                 };
             };
             /** @description Bad Request */
@@ -15772,7 +15772,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SettingOut"][];
+                    "application/json": components["schemas"]["NotificationSettingOut"][];
                 };
             };
             /** @description Bad Request */
@@ -15851,7 +15851,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SettingIn"];
+                "application/json": components["schemas"]["NotificationSettingIn"];
             };
         };
         responses: {
@@ -15861,7 +15861,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SettingOut"][];
+                    "application/json": components["schemas"]["NotificationSettingOut"][];
                 };
             };
             /** @description Bad Request */

@@ -2,7 +2,8 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useDeferredValue, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useDeferredValue, useState } from "react";
 import { z } from "zod";
 
 import { AttendanceSummary, presence, StatusBadges } from "@/components/attendance";
@@ -25,7 +26,9 @@ import { useOrgChange } from "@/lib/use-org";
 export default function AttendancePage() {
   return (
     <RequirePermission permission="attendance.read">
-      <Attendance />
+      <Suspense>
+        <Attendance />
+      </Suspense>
     </RequirePermission>
   );
 }
@@ -33,7 +36,10 @@ export default function AttendancePage() {
 function Attendance() {
   const { org, can } = useSession();
   const orgId = org.organization_id;
-  const [day, setDay] = useState(today);
+  const asked = useSearchParams().get("day");
+  const [day, setDay] = useState(() =>
+    asked && /^\d{4}-\d\d-\d\d$/.test(asked) ? asked : today(),
+  );
   const [teamId, setTeamId] = useState("");
   const [text, setText] = useState("");
   const [page, setPage] = useState(1);

@@ -45,7 +45,7 @@ MOST = 20
 RUN_AT = time(6)
 
 
-class ScheduleIn(BaseModel):
+class ReportScheduleIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     kind: ReportKind | Literal["ai_summary"]
@@ -63,7 +63,7 @@ class ScheduleIn(BaseModel):
         return self
 
 
-class ScheduleOut(ScheduleIn):
+class ReportScheduleOut(ReportScheduleIn):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
@@ -108,7 +108,7 @@ async def _assert_may(db: AsyncSession, tenant: TenantContext, kind: str) -> Non
 
 
 @router.get("")
-async def list_schedules(db: DbSession, tenant: Reader) -> list[ScheduleOut]:
+async def list_schedules(db: DbSession, tenant: Reader) -> list[ReportScheduleOut]:
     """The caller's own schedules."""
     rows = await db.scalars(
         select(ReportSchedule)
@@ -118,13 +118,13 @@ async def list_schedules(db: DbSession, tenant: Reader) -> list[ScheduleOut]:
         )
         .order_by(ReportSchedule.created_at, ReportSchedule.id)
     )
-    return [ScheduleOut.model_validate(row) for row in rows]
+    return [ReportScheduleOut.model_validate(row) for row in rows]
 
 
 @router.post("", status_code=201)
 async def create_schedule(
-    body: ScheduleIn, request: Request, db: DbSession, tenant: Reader
-) -> ScheduleOut:
+    body: ReportScheduleIn, request: Request, db: DbSession, tenant: Reader
+) -> ReportScheduleOut:
     await _assert_may(db, tenant, body.kind)
     if body.team_id:
         await owned(db, Team, tenant.org_id, body.team_id)
@@ -153,7 +153,7 @@ async def create_schedule(
     db.add(row)
     _record(db, request, tenant, "report.schedule_created", row)
     await db.flush()
-    return ScheduleOut.model_validate(row)
+    return ReportScheduleOut.model_validate(row)
 
 
 @router.delete("/{schedule_id}", status_code=204)
