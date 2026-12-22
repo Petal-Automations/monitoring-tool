@@ -90,17 +90,17 @@ public sealed class CurrentStateTests : IDisposable
         var attempts = 0;
         Server.Fail = _ =>
         {
-            attempts++;
+            Interlocked.Increment(ref attempts);
             return new ApiUnreachableException("down");
         };
         using var cancel = new CancellationTokenSource();
         var running = runtime.RunAsync(cancel.Token);
-        await Until(() => runtime.Status.State == ConnectionState.Disconnected);
-        await Task.Delay(100);
-        var before = attempts;
+        // The activity before the start asked for one more attempt right after the first. A slow computer
+        // makes it later, so waiting for a fixed time is not enough.
+        await Until(() => Volatile.Read(ref attempts) == 2);
         runtime.SetBreak(true);
         await Task.Delay(200);
-        Assert.Equal(before, attempts);
+        Assert.Equal(2, Volatile.Read(ref attempts));
         await cancel.CancelAsync();
         await running;
     }
