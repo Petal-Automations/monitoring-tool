@@ -5,6 +5,7 @@ description = "WorkPulse AI backend API and background worker"
 requires-python = ">=3.13,<3.14"
 dependencies = [
   "alembic>=1.20",
+  "anthropic>=2.24",
   "argon2-cffi>=25.1",
   "boto3>=1.45.6",
   "celery[redis]>=5.7",

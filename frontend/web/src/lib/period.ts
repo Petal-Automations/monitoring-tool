@@ -1,6 +1,7 @@
 import { addDays } from "./time";
 
 export const PERIODS = {
+  "1": "Yesterday",
   "7": "Last 7 days",
   "28": "Last 4 weeks",
   "91": "Last 13 weeks",

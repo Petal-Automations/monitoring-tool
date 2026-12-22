@@ -28,9 +28,10 @@ different commands, so they scale separately and always run the same code.
 | `live` | What people do now, and news about it | Phase 7 |
 | `analytics` | Totals for each day, categories, comparisons | Phase 8 |
 | `reports` | CSV and PDF files, made in the background | Phase 8 |
+| `ai` | Summaries and questions, with an exchangeable provider | Phase 9 |
 | `portal` | What employees see about themselves | Phase 5 |
 
-Later phases add `ai`, `billing` and `admin`.
+Later phases add `billing` and `admin`.
 
 ## Tenant isolation
 
@@ -102,6 +103,12 @@ for the API. In Compose, the gateway serves both from one origin.
 
 [ANALYTICS](ANALYTICS.md) explains the calculations.
 
+## The way of an AI summary
+
+A separate worker makes it, because a provider can take a minute. It acts with the rights that the person has at
+that moment, and holds no database connection while it waits. The provider returns a query or text in a fixed
+form, and never reaches the database. [AI](AI.md) explains the steps, what is sent and how it is checked.
+
 ## Decisions
 
 | Decision | Reason |
@@ -117,6 +124,7 @@ for the API. In Compose, the gateway serves both from one origin.
 | Tokens in the `#` part of links | Browsers do not send it to servers, so tokens stay out of access logs. |
 | The WebSocket carries no data | One place decides what a person may see, and a mistake in the live channel cannot leak anything. |
 | Attendance numbers are calculated when asked, usage is stored for each day | Corrections, leave and holidays change past days, and 40,000 days take 1.4 seconds. Usage has far more rows, so its daily totals are stored. |
+| The AI chooses from a list of numbers and does not calculate | Each number can be compared with the data by a program. A wrong one is left out instead of shown. |
 | Rate limits fail closed | They guard credentials. Without Redis, sign-in answers 503. |
 | SeaweedFS as local object storage | MinIO's open-source repository is archived. The application uses only the S3 API. |
 | `user_sessions` instead of `employee_sessions` | Sessions belong to a user, who can be in several organizations. |

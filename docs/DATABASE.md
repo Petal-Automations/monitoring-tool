@@ -32,6 +32,9 @@ PostgreSQL 17. Primary keys are UUIDs and all timestamps are stored in UTC with 
 | `daily_usage` | Time of each program and website for each person and working day, calculated from `usage_spans` | Yes |
 | `usage_categories`, `category_rules` | Categories, and which programs and domains are in them | Yes |
 | `report_jobs` | Requested reports, their state and storage key | Yes |
+| `ai_settings` | Which AI provider an organization agreed to, and whether names of programs may be sent | Yes |
+| `ai_insights` | Summaries and answers with the numbers they are based on, for 30 days | Yes |
+| `ai_usage` | Tokens of each organization and month. It stays when summaries are deleted. | Yes |
 
 Only digests of refresh, verification, reset and invitation tokens are stored. References between
 tenant tables use a composite key that includes the organization, so a role, team or schedule from

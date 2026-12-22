@@ -1,0 +1,28 @@
+# Only for the browser tests: a stand-in for the AI provider, so that no test costs money or needs
+# a key. Use it with: docker compose -f compose.yaml -f compose.e2e.yaml up -d --wait
+x-stand-in: &stand-in
+  WP_AI_PROVIDER: anthropic
+  WP_AI_API_KEY: not-a-real-key
+  # The browser test runs only if it sees this name.
+  WP_AI_MODEL: stand-in
+  WP_AI_BASE_URL: http://ai-stand-in:8900
+
+services:
+  api:
+    environment: *stand-in
+
+  ai-worker:
+    environment: *stand-in
+
+  ai-stand-in:
+    image: workpulse/backend:local
+    command: [python, /stand-in/ai_stand_in.py]
+    volumes: ["./scripts/ai_stand_in.py:/stand-in/ai_stand_in.py:ro"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8900), 2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 10

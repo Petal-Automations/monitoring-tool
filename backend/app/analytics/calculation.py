@@ -109,5 +109,9 @@ class Metrics:
         for name in _SECONDS:
             setattr(self, name, getattr(self, name) + getattr(day, name))
 
+    def merge(self, other: "Metrics") -> None:
+        for field in fields(self):
+            setattr(self, field.name, getattr(self, field.name) + getattr(other, field.name))
+
 
 _SECONDS = [f.name for f in fields(Metrics) if f.name.endswith("_seconds")]

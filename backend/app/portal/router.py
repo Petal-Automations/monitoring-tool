@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from sqlalchemy import Select, select
 
+from app.ai.service import agreed_provider
 from app.attendance import service as attendance
 from app.attendance.schemas import AttendanceDay
 from app.auth.deps import DbSession, TenantContext, tenant_with
@@ -98,6 +99,7 @@ async def my_monitoring_status(db: DbSession, tenant: Member) -> MonitoringStatu
         monitoring_active=linked > 0,
         explanation=explanation,
         data_collected=monitoring.describe(policy) if linked else [],
+        ai_provider=await agreed_provider(db, tenant.org_id),
         privacy_contact_email=settings.privacy_contact_email,
     )
 

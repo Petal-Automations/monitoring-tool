@@ -5,13 +5,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from billiard.exceptions import SoftTimeLimitExceeded
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.pool import NullPool
 
-from app.auth.deps import resolve_tenant
-from app.auth.models import User
-from app.core.config import get_settings
-from app.core.db import set_rls_context, worker_session
+from app.core.db import worker_session
 from app.core.errors import ApiError
 from app.core.logging import get_logger
 from app.core.storage import get_storage
@@ -22,6 +17,7 @@ from app.reports.models import ReportJob, ReportStatus
 from app.reports.schemas import Filters, ReportKind
 from app.reports.tables import describe_days, make_table
 from app.worker.celery_app import celery_app
+from app.worker.tenant import acting_for
 
 log = get_logger(__name__)
 
@@ -69,25 +65,13 @@ def make_report(organization_id: str, report_id: str) -> None:
 
 
 async def _write(job: ReportJob, path: Path) -> tuple[int, str]:
-    """Read the data with the rights that the person has now, not when they asked."""
-    # An engine belongs to one event loop, and each job has its own.
-    engine = create_async_engine(get_settings().database_url.get_secret_value(), poolclass=NullPool)
-    try:
-        async with AsyncSession(engine, expire_on_commit=False) as db:
-            await set_rls_context(db, user_id=job.user_id)
-            user = await db.get(User, job.user_id)
-            if user is None or user.disabled_at is not None:
-                raise ApiError(403, "permission_denied", "This account is disabled.")
-            tenant = await resolve_tenant(db, user, job.organization_id)
-            if Permission.REPORTS_CREATE not in tenant.permissions:
-                raise ApiError(403, "permission_denied", "You may not make reports.")
-            kind, scope = ReportKind(job.kind), Filters.model_validate(job.filters).scope()
-            service.assert_may(tenant, kind)
-            seen = await service.scope_of(db, tenant)
-            table = await make_table(db, tenant, kind, scope)
-            subtitle = (
-                f"{tenant.organization.name}, {describe_days(scope.first_day, scope.last_day)}"
-            )
-            return await WRITERS[job.format][0](table, path, subtitle), seen
-    finally:
-        await engine.dispose()
+    async with acting_for(job.user_id, job.organization_id, Permission.REPORTS_CREATE) as (
+        db,
+        tenant,
+    ):
+        kind, scope = ReportKind(job.kind), Filters.model_validate(job.filters).scope()
+        service.assert_may(tenant, kind)
+        seen = await service.scope_of(db, tenant)
+        table = await make_table(db, tenant, kind, scope)
+        subtitle = f"{tenant.organization.name}, {describe_days(scope.first_day, scope.last_day)}"
+        return await WRITERS[job.format][0](table, path, subtitle), seen

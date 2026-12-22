@@ -50,6 +50,9 @@ also shows it at `/api/docs`; staging and production do not.
 | `GET /analytics/usage`, `/analytics/categories`, `GET /categories`, `/categories/rules` | `activity.read` |
 | `POST /categories`, `PATCH, DELETE /categories/{id}`, `POST /categories/rules` | `categories.manage` |
 | `GET, POST /reports`, `POST /reports/{id}/download`, `DELETE /reports/{id}` | `reports.create`, and the permission for the data. Only one's own reports |
+| `GET /ai/settings` | `ai.use` |
+| `PATCH /ai/settings` | `ai.manage` |
+| `GET, POST /ai/insights`, `GET, DELETE /ai/insights/{id}` | `ai.use` and `attendance.read`. Only one's own. Categories and programs also need `activity.read` |
 | `GET /live`, WebSocket `/live/changes` | `activity.read` |
 | `GET /screenshots`, `GET /screenshots/{id}`, `POST /screenshots/open` | `screenshots.read` |
 | `DELETE /screenshots/{id}` | `screenshots.delete` |
@@ -96,4 +99,6 @@ The other endpoints in the brief arrive with their phases. These differ:
   contains an address.
 - The brief's `/reports/attendance`, `/reports/activity` and similar are one `POST /reports` with a `kind`. It answers
   202, and `GET /reports` shows when the file is ready.
+- `POST /ai/insights` takes a question or the days of a summary and answers 202. `GET /ai/insights/{id}` has the text
+  when its status is `ready`.
 - `POST /policies/{id}/assign` replaces the teams and employees of that policy.

@@ -22,8 +22,9 @@ technology stack is used as written, with the deviations listed in
 | 6. Screenshots | Done, except a trial on an ordinary PC |
 | 7. Live dashboard | Done |
 | 8. Analytics and reports | Done |
-| 9. AI summaries | Next |
-| 10 to 14 | `NOT_STARTED` |
+| 9. AI summaries | Done, except a trial with a real provider |
+| 10. Billing and subscriptions | Next |
+| 11 to 14 | `NOT_STARTED` |
 
 ## Feature status
 
@@ -77,6 +78,9 @@ technology stack is used as written, with the deviations listed in
 | Reports as CSV and PDF, in the background, with links that expire | `VERIFIED` |
 | Reports only about one's own teams, also after a change of teams | `TESTED` |
 | Deletion of report files after 7 days | `TESTED` |
+| AI: consent, codes instead of names, limits, own teams only, deletion | `TESTED` |
+| AI: summaries and questions with checked numbers, and their page | `VERIFIED` with a stand-in for the provider |
+| AI: quality of the texts with a real provider | `IMPLEMENTED`, needs a key |
 | Reports by schedule and email, notifications | `NOT_STARTED`, planned for Phase 11 |
 | Subscription report | `NOT_STARTED`, with Phase 10 |
 | Time partitions and load test for activity data | `NOT_STARTED`, moved to Phase 12 |
@@ -92,16 +96,16 @@ technology stack is used as written, with the deviations listed in
 | Public website: features, pricing, security, contact | `NOT_STARTED` |
 | Multi-factor authentication | `NOT_STARTED` |
 
-## Phase 9: next
+## Phase 10: next
 
-1. Summaries of a day or week for an employee, a team or the organization, written by an AI provider that can be
-   exchanged.
-2. Questions in plain language, answered only from data that the person can see.
-3. Every statement names the numbers behind it. AI text is marked, and never the sole basis for a decision about a person.
-4. Off by default. Nothing goes to an external provider until the organization turns it on, and never screenshots.
+1. Plans with prices, limits and features as data that can be changed: Basic, Professional, Business and Enterprise.
+2. A trial, monthly and yearly subscriptions, upgrades, downgrades and cancellation, with correct states.
+3. Seats, storage and features limited by the server. The AI allowance becomes part of a plan.
+4. A payment provider that can be exchanged. Webhooks are checked, stored, and used only once.
+5. Invoices, usage records, and the subscription report.
 
-Done when a summary can be checked against its numbers, a manager gets no answer about other teams, and the
-feature stays silent without a configured provider.
+Done when a paid feature opens only after a checked webhook, a repeated or false webhook changes nothing, and an
+organization cannot pass its seat limit in any way.
 
 The brief lists notifications without a phase. Email and in-app alerts and scheduled reports are planned for Phase 11.
 
@@ -123,7 +127,7 @@ The brief lists notifications without a phase. Email and in-app alerts and sched
 | Windows PC for trials | Now, to confirm Phases 4 to 6 |
 | Code-signing certificate | Before a pilot, and for automatic updates |
 | Payment gateway account with test keys | Phase 10 |
-| AI provider key, and the decision on what data may be sent | Phase 9 |
+| Key from the Claude Console, and the decision on what data may be sent | Now, to try Phase 9 with a real provider |
 | Domain, SMTP service, Kubernetes cluster, managed PostgreSQL, S3 bucket | Phase 13, or earlier for staging |
 
 Work that does not depend on an item continues without it.

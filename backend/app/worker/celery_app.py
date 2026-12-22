@@ -9,7 +9,13 @@ from app.core.config import get_settings
 from app.core.logging import configure_logging
 
 celery_app = Celery(
-    "workpulse", include=["app.notifications.tasks", "app.reports.tasks", "app.worker.maintenance"]
+    "workpulse",
+    include=[
+        "app.ai.tasks",
+        "app.notifications.tasks",
+        "app.reports.tasks",
+        "app.worker.maintenance",
+    ],
 )
 celery_app.conf.update(
     broker_url=get_settings().broker_url,
@@ -19,9 +25,10 @@ celery_app.conf.update(
     enable_utc=True,
     # A job is acknowledged after it finishes, so a crashed worker does not lose it.
     task_acks_late=True,
-    # Long reports have their own worker, so that they do not hold up emails and deletions.
+    # Long reports and slow AI providers have their own workers, so that they do not hold up
+    # emails and deletions.
     task_default_queue="default",
-    task_routes={"reports.*": {"queue": "reports"}},
+    task_routes={"reports.*": {"queue": "reports"}, "ai.*": {"queue": "ai"}},
     task_reject_on_worker_lost=True,
     worker_prefetch_multiplier=1,
     task_time_limit=300,
@@ -35,6 +42,10 @@ celery_app.conf.update(
         },
         "purge-screenshots": {
             "task": "maintenance.purge_screenshots",
+            "schedule": 900.0,
+        },
+        "purge-insights": {
+            "task": "maintenance.purge_insights",
             "schedule": 900.0,
         },
         "purge-reports": {

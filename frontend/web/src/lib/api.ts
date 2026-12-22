@@ -34,6 +34,10 @@ export type UsageAnalytics = Schemas["UsageAnalytics"];
 export type Category = Schemas["CategoryOut"];
 export type CategoryRule = Schemas["RuleOut"];
 export type Report = Schemas["ReportOut"];
+export type AiSettings = Schemas["AiSettingsOut"];
+export type Insight = Schemas["InsightOut"];
+export type InsightDetail = Schemas["InsightDetail"];
+export type AiResult = Schemas["Result"];
 
 export type LivePerson = Schemas["LivePerson"];
 export type Live = Schemas["LiveOut"];

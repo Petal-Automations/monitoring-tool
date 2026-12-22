@@ -22,6 +22,7 @@ it operates, what notice or consent it needs, and how long it may keep data.
 | Who opened which picture, and when | Accountability | No limit yet |
 | Daily totals of programs and websites | Analytics and reports | No deletion workflow yet |
 | Report files with any of this data | Download by the person who asked for it | 7 days, then deleted by a job |
+| AI summaries, questions and answers, with the names of employees | Shown to the person who asked | 30 days, then deleted by a job |
 | Leave days, paid or unpaid. There is no field for a reason. | Attendance | No deletion workflow yet |
 
 The computer and activity data comes from the [Windows agent](WINDOWS_AGENT.md), only after the employee
@@ -31,7 +32,7 @@ policy change alters that list, activity recording waits until the employee acce
 
 ## Rules for monitoring
 
-Rules 1 to 7 are built, and 8 for screenshots. The rest are requirements for later phases.
+Rules 1 to 7, 9 and 10 are built, and 8 for screenshots, reports and AI texts.
 
 1. An employee sees a notice that names the data collected before monitoring starts.
 2. The agent shows its state at all times and cannot be hidden.
@@ -42,7 +43,7 @@ Rules 1 to 7 are built, and 8 for screenshots. The rest are requirements for lat
 7. Screenshots stay off until a policy enables them. Viewing one needs a permission and is recorded, and the employee sees who looked.
 8. Scheduled jobs delete expired data from the database and from object storage.
 9. Employees can see their own records and ask for an export.
-10. Nothing goes to an external AI provider unless the organization turns that on.
+10. Nothing goes to an external AI provider unless the organization turns that on. Employees see it on their page. [AI](AI.md) lists what is sent.
 
 Employees can already see their own attendance, worked time and overtime, live state, timeline, programs, websites and screenshots, as
 their managers do. They can download all of it for up to 31 days at a time, with the list of people who opened

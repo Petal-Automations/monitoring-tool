@@ -32,6 +32,8 @@ class Permission(StrEnum):
     SCREENSHOTS_DELETE = "screenshots.delete"
     REPORTS_CREATE = "reports.create"
     CATEGORIES_MANAGE = "categories.manage"
+    AI_USE = "ai.use"
+    AI_MANAGE = "ai.manage"
 
 
 PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
@@ -58,6 +60,8 @@ PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
     Permission.SCREENSHOTS_DELETE: "Delete screenshots of employees they can see",
     Permission.REPORTS_CREATE: "Make and download reports from the data they can see",
     Permission.CATEGORIES_MANAGE: "Decide which programs and websites count as work",
+    Permission.AI_USE: "Ask the AI about the data they can see",
+    Permission.AI_MANAGE: "Decide whether numbers are sent to an AI provider",
 }
 
 ALL_PERMISSIONS = frozenset(Permission)
@@ -80,6 +84,7 @@ _TEAM_ACCESS = frozenset(
         Permission.ATTENDANCE_READ,
         Permission.ACTIVITY_READ,
         Permission.REPORTS_CREATE,
+        Permission.AI_USE,
     }
 )
 

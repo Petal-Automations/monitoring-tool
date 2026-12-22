@@ -20,6 +20,10 @@ This describes what is built today. No external penetration test has been done.
 | A report shows more than its reader may see | Made with the reader's current role and teams, by the same functions as the pages; checked again at each download; personal; downloads are audited; files are private and deleted after 7 days | Yes |
 | Formulas in CSV files | Text that a spreadsheet would run as a formula gets an apostrophe in front | Yes |
 | Many or huge reports | 30 an hour for each person, limits on days and rows, 14 minutes of time, and an own worker | Yes, except the time limit |
+| Employee data reaches an AI provider without a decision | Off on the server and in each organization; the agreement is for one provider; names are replaced with codes; names of programs need a second decision; no screenshots; every request is audited | Yes, with a stand-in for the provider |
+| Instructions hidden in a question, a team name or a program name | The model has no tools and no database access, and returns only a fixed form. The server checks teams, people and rights itself, and shows the text without formatting or links | Rights and form, yes |
+| An AI invents numbers, or answers about other teams | Statements with a number or person that is not in their facts are left out; facts are read with the reader's rights, which are checked again when a text is opened | Yes |
+| Costs through many AI requests | 30 an hour for each person, a monthly limit for each organization that also counts failed requests | Yes |
 | Harmful or false uploads | The signed address fixes size, type and SHA-256; the server decodes the whole JPEG before anyone can see it, and deletes anything else | Yes |
 | Screenshots kept too long | A job deletes expired pictures from storage and database every 15 minutes, and nobody can open one after its time; the agent also deletes expired pictures that wait on the computer | Yes |
 | A live page that stays open after access ended | The connection proves token, membership and permission every minute; it carries no data; the token is in a message, not in the address | Yes |
@@ -49,6 +53,8 @@ session until either side refreshes later, and that reuse ends it.
 - Looking at a person's activity is not in the audit log. Each opened screenshot is in its access history.
 - Someone who loses access to a live page still hears "changed" for up to a minute. That word says only that
   something happened in the organization.
+- The wording of AI texts is not checked, only numbers and people. The page says so and shows the facts.
+- A nickname or a misspelled name in a question goes to the AI provider as it was typed.
 - An employee's export is not in the audit log.
 - A signed address works for anyone who has it, for 60 seconds. Uploads have 5 minutes.
 - A changed agent could upload the same picture again within 5 minutes after it was deleted. Nobody could

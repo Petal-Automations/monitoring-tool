@@ -1,5 +1,6 @@
 """Imports every model module, so that Alembic and the mapper see the full schema."""
 
+from app.ai.models import AiInsight, AiSettings, AiUsage
 from app.analytics.models import CategoryRule, DailyUsage, UsageCategory
 from app.attendance.models import AttendanceAdjustment, AttendanceRecord, LeaveRecord
 from app.audit.models import AuditLog
@@ -34,6 +35,9 @@ from app.structure.models import (
 
 __all__ = [
     "ActivitySpan",
+    "AiInsight",
+    "AiSettings",
+    "AiUsage",
     "AttendanceAdjustment",
     "AttendanceRecord",
     "AuditLog",

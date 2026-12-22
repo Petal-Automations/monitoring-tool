@@ -24,6 +24,8 @@
   departments and employees (Phase 8).
 - Categories for programs and websites, which each organization decides for itself (Phase 8).
 - Ten reports as CSV and PDF, made in the background and deleted after 7 days (Phase 8).
+- AI summaries and questions in plain language, off by default. Each statement shows its numbers, statements with
+  other numbers are left out, and employees appear at the provider only as codes (Phase 9).
 
 ### Changed
 - Days before an employee was added or hired no longer count as absent (Phase 8).

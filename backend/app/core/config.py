@@ -2,7 +2,7 @@
 
 from enum import StrEnum
 from functools import lru_cache
-from typing import Self
+from typing import Literal, Self
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, model_validator
@@ -19,7 +19,9 @@ class Environment(StrEnum):
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="WP_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix="WP_", env_file=".env", env_ignore_empty=True, extra="ignore"
+    )
 
     environment: Environment = Environment.DEVELOPMENT
     log_level: str = "INFO"
@@ -66,6 +68,15 @@ class Settings(BaseSettings):
     smtp_starttls: bool = False
     email_from: str = "WorkPulse AI <no-reply@workpulse.invalid>"
 
+    # AI is off for every organization until its own administrators turn it on as well.
+    ai_provider: Literal["anthropic"] | None = None
+    ai_api_key: SecretStr | None = None
+    ai_model: str = "claude-opus-5-6"
+    # Only for a gateway in front of the provider.
+    ai_base_url: str | None = None
+    # Read and written tokens that each organization can use in a calendar month.
+    ai_tokens_per_month: int = Field(default=2_000_000, ge=0)
+
     @property
     def is_deployed(self) -> bool:
         return self.environment in (Environment.STAGING, Environment.PRODUCTION)
@@ -83,6 +94,8 @@ class Settings(BaseSettings):
         """Fail at startup instead of running a deployed environment insecurely."""
         if (self.s3_access_key is None) != (self.s3_secret_key is None):
             raise ValueError("Set both WP_S3_ACCESS_KEY and WP_S3_SECRET_KEY, or neither")
+        if self.ai_provider and not self.ai_api_key:
+            raise ValueError("WP_AI_PROVIDER needs WP_AI_API_KEY")
         if "*" in self.cors_origins:
             raise ValueError("WP_CORS_ORIGINS must list explicit origins")
         if not self.is_deployed:
@@ -96,6 +109,8 @@ class Settings(BaseSettings):
             raise ValueError("WP_JWT_SECRET still holds the example value")
         if (self.s3_public_url or self.s3_endpoint_url or "https:").startswith("http:"):
             raise ValueError("The address of the object storage for clients must use https")
+        if (self.ai_base_url or "https:").startswith("http:"):
+            raise ValueError("WP_AI_BASE_URL must use https when deployed")
         if not self.smtp_starttls:
             raise ValueError("WP_SMTP_STARTTLS must be true when deployed")
         return self

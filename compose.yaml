@@ -25,6 +25,11 @@ x-backend: &backend
     WP_S3_PUBLIC_URL: http://localhost:${WP_PORT:-8080}
     WP_S3_ACCESS_KEY: ${WP_S3_ACCESS_KEY:?run scripts/setup-env first}
     WP_S3_SECRET_KEY: ${WP_S3_SECRET_KEY:?run scripts/setup-env first}
+    # AI stays off without these. See docs/AI.md.
+    WP_AI_PROVIDER: ${WP_AI_PROVIDER:-}
+    WP_AI_API_KEY: ${WP_AI_API_KEY:-}
+    WP_AI_MODEL: ${WP_AI_MODEL:-}
+    WP_AI_TOKENS_PER_MONTH: ${WP_AI_TOKENS_PER_MONTH:-}
     # Safe here only because the API port is not published: every caller is the gateway.
     FORWARDED_ALLOW_IPS: "*"
 
@@ -78,6 +83,13 @@ services:
   report-worker:
     <<: *backend
     command: [celery, -A, app.worker.celery_app, worker, -Q, reports, --concurrency=2, --loglevel=INFO]
+    depends_on: *worker-needs
+    healthcheck: *worker-health
+
+  # An AI provider can take a minute for an answer, and nothing else should wait for it.
+  ai-worker:
+    <<: *backend
+    command: [celery, -A, app.worker.celery_app, worker, -Q, ai, --concurrency=2, --loglevel=INFO]
     depends_on: *worker-needs
     healthcheck: *worker-health
 

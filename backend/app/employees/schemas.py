@@ -133,4 +133,6 @@ class MonitoringStatus(BaseModel):
     monitoring_active: bool
     explanation: str
     data_collected: list[str]
+    # The AI provider that gets numbers about employees, if the organization allows it.
+    ai_provider: str | None
     privacy_contact_email: str | None

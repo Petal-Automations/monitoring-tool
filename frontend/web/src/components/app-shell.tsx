@@ -18,6 +18,7 @@ import {
   Network,
   ScrollText,
   ShieldCheck,
+  Sparkles,
   UserRound,
   Users,
 } from "lucide-react";
@@ -65,6 +66,7 @@ const ITEMS: Item[] = [
     icon: Images,
     permission: "screenshots.read",
   },
+  { href: "/app/ai", label: "AI summaries", icon: Sparkles, permission: "ai.use" },
   { href: "/app/reports", label: "Reports", icon: FileDown, permission: "reports.create" },
   { href: "/app/employees", label: "Employees", icon: IdCard, permission: "employees.read" },
   { href: "/app/teams", label: "Teams", icon: Network, permission: "employees.read" },
@@ -117,7 +119,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </p>
           )}
         </div>
-        <nav aria-label="Main" className="-mx-1 flex gap-1 overflow-x-auto px-1 lg:grid">
+        <nav aria-label="Main" className="-mx-1 flex gap-1 overflow-x-auto px-1 lg:grid lg:gap-0.5">
           {ITEMS.filter(visible).map((item) => {
             const active =
               pathname === item.href ||
@@ -128,7 +130,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex shrink-0 items-center gap-3 rounded-md px-3 py-2 font-medium",
+                  "flex shrink-0 items-center gap-3 rounded-md px-3 py-2 font-medium lg:py-1.5",
                   active
                     ? "bg-brand-soft text-brand-strong"
                     : "text-muted hover:bg-canvas hover:text-ink",

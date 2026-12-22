@@ -55,6 +55,13 @@ export default function MyWorkPage() {
                       ))}
                     </ul>
                   )}
+                  {status.ai_provider && (
+                    <p className="mt-2 max-w-prose">
+                      Managers can have AI summaries written by {status.ai_provider}. It receives
+                      numbers about attendance and computer use, with a code instead of your name,
+                      and no screenshots.
+                    </p>
+                  )}
                   <OwnDevices />
                   {status.privacy_contact_email && (
                     <p className="mt-2">

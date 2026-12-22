@@ -131,6 +131,7 @@ def test_migration_upgrades_existing_organizations(
     roles = {r["key"]: r["permissions"] for r in account.call("GET", "/roles").json()}
     assert roles["supervisor"] == [
         "activity.read",
+        "ai.use",
         "attendance.read",
         "devices.read",
         "employees.read",
@@ -138,7 +139,8 @@ def test_migration_upgrades_existing_organizations(
         "reports.create",
     ]
     assert "employees.manage" in roles["hr_manager"]
-    assert "categories.manage" in roles["admin"]
+    assert {"ai.manage", "categories.manage"} <= set(roles["admin"])
+    assert "ai.manage" not in roles["hr_manager"]
     assert len(account.call("GET", "/categories").json()) == 7
     assert len(account.call("GET", "/schedules").json()[0]["days"]) == 5
     policy = account.call("GET", "/policies").json()[0]

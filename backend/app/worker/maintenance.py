@@ -5,6 +5,7 @@ from typing import Any, cast
 
 from sqlalchemy import CursorResult, Result, delete, func, or_, select, update
 
+from app.ai.models import AiInsight, InsightStatus
 from app.auth.models import UserSession, UserToken
 from app.core.db import worker_session
 from app.core.logging import get_logger
@@ -18,7 +19,7 @@ from app.worker.celery_app import celery_app
 log = get_logger(__name__)
 
 KEEP_ENDED_SESSIONS = timedelta(days=30)
-GIVE_UP_REPORTS = timedelta(hours=2)
+GIVE_UP = timedelta(hours=2)
 
 
 def _deleted(result: Result[Any]) -> int:
@@ -51,18 +52,26 @@ def purge_screenshots() -> dict[str, int]:
     The object goes first, its row second. If the job stops in between, the next run finds the row
     again, so no image is ever left behind without a record of it.
     """
-    return {"deleted": _for_each_organization("screenshots", _purge_batch)}
+    return {
+        "deleted": _for_each_organization("screenshots", _purge_batch) if is_configured() else 0
+    }
 
 
 @celery_app.task(name="maintenance.purge_reports")
 def purge_reports() -> dict[str, int]:
     """Delete report files after their time, and give up on reports that never finished."""
-    return {"deleted": _for_each_organization("reports", _purge_report_batch)}
+    return {
+        "deleted": _for_each_organization("reports", _purge_report_batch) if is_configured() else 0
+    }
+
+
+@celery_app.task(name="maintenance.purge_insights")
+def purge_insights() -> dict[str, int]:
+    """Delete AI summaries after their time, and give up on those that never finished."""
+    return {"deleted": _for_each_organization("insights", _purge_insight_batch)}
 
 
 def _for_each_organization(what: str, purge: Callable[[uuid.UUID], int]) -> int:
-    if not is_configured():
-        return 0
     with worker_session() as db:
         organizations = db.scalars(select(func.organization_ids())).all()
     deleted = failed = 0
@@ -82,6 +91,27 @@ def _for_each_organization(what: str, purge: Callable[[uuid.UUID], int]) -> int:
     return deleted
 
 
+def _purge_insight_batch(org_id: uuid.UUID) -> int:
+    now = datetime.now(UTC)
+    with worker_session(org_id) as db:
+        db.execute(
+            update(AiInsight)
+            .where(
+                AiInsight.organization_id == org_id,
+                AiInsight.status.in_([InsightStatus.WAITING, InsightStatus.RUNNING]),
+                AiInsight.created_at < now - GIVE_UP,
+            )
+            .values(status=InsightStatus.FAILED, error="took_too_long", finished_at=now)
+        )
+        db.execute(
+            delete(AiInsight).where(
+                AiInsight.organization_id == org_id, AiInsight.expires_at <= now
+            )
+        )
+    # One statement deletes all of them, so there is no second batch.
+    return 0
+
+
 def _purge_report_batch(org_id: uuid.UUID) -> int:
     now = datetime.now(UTC)
     with worker_session(org_id) as db:
@@ -90,7 +120,7 @@ def _purge_report_batch(org_id: uuid.UUID) -> int:
             .where(
                 ReportJob.organization_id == org_id,
                 ReportJob.status.in_([ReportStatus.WAITING, ReportStatus.RUNNING]),
-                ReportJob.created_at < now - GIVE_UP_REPORTS,
+                ReportJob.created_at < now - GIVE_UP,
             )
             .values(status=ReportStatus.FAILED, error="took_too_long", finished_at=now)
         )

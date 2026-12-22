@@ -69,6 +69,12 @@ npx playwright install chromium
 npm run e2e
 ```
 
+The test of AI summaries needs a stand-in for the provider, and is skipped without it. No test uses a real one:
+
+```sh
+docker compose -f compose.yaml -f compose.e2e.yaml up -d --wait
+```
+
 Set `E2E_BROWSER_PATH` to use an installed Chrome or Chromium instead.
 
 For live reload, run `API_ORIGIN=http://localhost:8000 npm run dev` with the API running on that
@@ -89,6 +95,7 @@ CORS or SMTP without TLS.
 | `WP_PUBLIC_WEB_URL` | all | Origin of the web application |
 | `WP_JWT_SECRET` | all | Signs access tokens, at least 32 characters |
 | `WP_SMTP_*`, `WP_EMAIL_FROM` | worker | Outgoing email |
+| `WP_AI_*` | API, AI worker | Optional AI provider, see [AI](docs/AI.md) |
 | `FORWARDED_ALLOW_IPS` | API | Proxies whose `X-Forwarded-For` is trusted (read by Uvicorn) |
 
 ## Common changes
@@ -112,5 +119,6 @@ endpoint, and write a migration that grants it to the built-in roles of existing
 | API stops with `bypasses row-level security` | `WP_DATABASE_URL` uses the owner or a superuser. Use `workpulse_app`. |
 | Sign-in answers 429 | A rate limit. Wait, or clear local limits with `docker compose exec redis redis-cli --scan --pattern 'rl:*'` and `DEL`. |
 | No email arrives | Run `docker compose logs worker`, then look at http://localhost:8025. |
+| An AI summary stays at "Reading the numbers" | Run `docker compose logs ai-worker`. |
 | A report stays at "Waiting to start" | Run `docker compose logs report-worker`. It is a separate worker for the `reports` queue. |
 | Port 8080 is in use | Change `WP_PORT` in `.env`. |

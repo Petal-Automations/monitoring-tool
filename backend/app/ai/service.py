@@ -1,0 +1,84 @@
+import hashlib
+import uuid
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
+
+from app.ai.models import AiSettings, AiUsage
+from app.ai.provider import PROVIDERS, Tokens, configured
+from app.auth.deps import TenantContext
+from app.core.config import get_settings
+from app.core.errors import ApiError
+from app.organizations.models import OrganizationSettings
+from app.organizations.permissions import Permission
+from app.reports.service import EVERYONE, scope_of
+
+INSIGHT_TASK = "ai.make"
+KEEP = timedelta(days=30)
+NEEDED = (Permission.AI_USE, Permission.ATTENDANCE_READ)
+
+
+async def assert_enabled(db: AsyncSession, tenant: TenantContext) -> AiSettings:
+    """Nothing is sent before the organization has agreed to the provider that is in use now."""
+    provider = configured()
+    if provider is None:
+        raise ApiError(503, "ai_unavailable", "No AI provider is set up on this server.")
+    settings = await db.get(AiSettings, tenant.org_id)
+    if settings is None or settings.allowed_provider != provider:
+        raise ApiError(403, "ai_disabled", "Your organization has not turned AI on.")
+    if await tokens_used(db, tenant.org_id) >= get_settings().ai_tokens_per_month:
+        raise ApiError(429, "ai_limit", "The AI allowance of your organization is used up.")
+    return settings
+
+
+async def agreed_provider(db: AsyncSession, org_id: uuid.UUID) -> str | None:
+    """The title of the provider in use, if the organization agreed to it."""
+    provider, settings = configured(), await db.get(AiSettings, org_id)
+    if provider is None or settings is None or settings.allowed_provider != provider:
+        return None
+    return PROVIDERS[provider].title
+
+
+def this_month() -> date:
+    return datetime.now(UTC).date().replace(day=1)
+
+
+async def tokens_used(db: AsyncSession, org_id: uuid.UUID) -> int:
+    row = await db.get(AiUsage, (org_id, this_month()), populate_existing=True)
+    return row.input_tokens + row.output_tokens if row else 0
+
+
+def add_usage(db: Session, org_id: uuid.UUID, tokens: Tokens) -> None:
+    query = insert(AiUsage).values(
+        organization_id=org_id,
+        month=this_month(),
+        input_tokens=tokens.input,
+        output_tokens=tokens.output,
+    )
+    db.execute(
+        query.on_conflict_do_update(
+            index_elements=["organization_id", "month"],
+            set_={
+                "input_tokens": AiUsage.input_tokens + query.excluded.input_tokens,
+                "output_tokens": AiUsage.output_tokens + query.excluded.output_tokens,
+            },
+        )
+    )
+
+
+async def access_of(db: AsyncSession, tenant: TenantContext) -> str:
+    """Whom and what the person can see now. Someone who sees everything is always ``EVERYONE``."""
+    scope = await scope_of(db, tenant)
+    activity = Permission.ACTIVITY_READ in tenant.permissions
+    if scope == EVERYONE and activity:
+        return EVERYONE
+    return hashlib.sha256(f"{scope} {activity}".encode()).hexdigest()
+
+
+async def today_for(db: AsyncSession, tenant: TenantContext, now: datetime) -> tuple[date, int]:
+    """The day in the organization's time zone, and the day on which its week starts."""
+    settings = await db.get_one(OrganizationSettings, tenant.org_id)
+    return now.astimezone(ZoneInfo(settings.timezone)).date(), settings.week_start
