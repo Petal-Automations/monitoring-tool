@@ -28,6 +28,7 @@ Create an organization, open the email in Mailpit, follow the link, then sign in
 
 | Document | Read it for |
 |---|---|
+| [RELEASE_REPORT](docs/RELEASE_REPORT.md) | What is proven, what is not, and what is missing for production |
 | [IMPLEMENTATION_PLAN](docs/IMPLEMENTATION_PLAN.md) | Phases, feature status, risks, what is needed from you |
 | [PRD](docs/PRD.md) | What the product does and must never do |
 | [ARCHITECTURE](docs/ARCHITECTURE.md) | Components and the reasons behind them |

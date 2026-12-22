@@ -27,7 +27,7 @@ technology stack is used as written, with the deviations listed in
 | 11. Platform administration and notifications | Done, except items listed below |
 | 12. Tests for security, load and quality | Done |
 | 13. Deployment and monitoring | Done in a test cluster. Nothing runs in a real one yet |
-| 14. Final acceptance | Next |
+| 14. Final acceptance | Done. Not ready for production, see [RELEASE_REPORT](RELEASE_REPORT.md) |
 
 ## Feature status
 
@@ -92,7 +92,7 @@ technology stack is used as written, with the deviations listed in
 | Notices about computers, attendance, subscription | `TESTED` |
 | Reports by schedule | `VERIFIED`: creating and deleting. The runs are `TESTED` |
 | AI summaries by schedule | `TESTED` with a stand-in for the provider |
-| API usage for each organization, configuration in the browser | `NOT_STARTED` |
+| Changing the configuration of the server in the browser | `NOT_STARTED` on purpose. The health page shows what is set |
 | Plans, trial, limits for seats, features, storage and AI | `VERIFIED` |
 | Subscribe, upgrade, downgrade, cancel, invoices | `VERIFIED` with a stand-in for the provider: subscribe, cancel, invoices. The others `TESTED` |
 | Webhooks: signature, repetition, lost messages | `TESTED` |
@@ -105,10 +105,10 @@ technology stack is used as written, with the deviations listed in
 | Heartbeat, connection history, device problems | `VERIFIED` |
 | Computers page, and computers on "My work" | `VERIFIED` |
 | Agent core: encrypted storage, offline queue, retries | `TESTED` |
-| Agent on Windows: icon, windows, Data Protection, start detection | `TESTED` on GitHub's Windows Server |
-| Installer: install, start, update, remove | `TESTED` on GitHub's Windows Server |
+| Agent on Windows: icon, windows, Data Protection, start detection | `VERIFIED` on GitHub's Windows Server, with the real server |
+| Installer: install, start, update, remove | `VERIFIED` on GitHub's Windows Server |
 | Agent on an employee's Windows 10 or 11 PC, with a real shutdown | `IMPLEMENTED`, needs a trial |
-| Automatic updates with a signature, and the way back | `TESTED` on GitHub's Windows Server |
+| Automatic updates with a signature, and the way back | `VERIFIED` on GitHub's Windows Server |
 | Installer signed for Windows | `NOT_STARTED`, needs a certificate |
 | Public website: landing page, features, how it works, security, pricing, contact | `VERIFIED` |
 | API calls of each organization, for the staff of the platform | `TESTED` |
@@ -144,9 +144,9 @@ GitHub repeats all of them for each push, except the load test. [TESTING](TESTIN
 
 GitHub repeats all of them for each push. No cluster of a cloud provider, managed database or public certificate has been tried.
 
-## Phase 14: next
+## Phase 14: done
 
-All tests together, each important workflow, the 27 points of the brief, and the report for the release.
+[RELEASE_REPORT](RELEASE_REPORT.md) has the results, the 27 points of the brief and what is missing for production.
 
 ## Risks
 
