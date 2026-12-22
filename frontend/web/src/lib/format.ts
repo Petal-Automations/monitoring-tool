@@ -88,6 +88,14 @@ export function describeAction(action: string) {
   return ACTIONS[action] ?? action;
 }
 
+/** Employees link computers and accept notices in the agent, where nobody is signed in. */
+export function actorOf(entry: AuditLog) {
+  if (entry.actor_name) return entry.actor_name;
+  return ["device.enrolled", "device.notice_accepted"].includes(entry.action)
+    ? "The employee, on the computer"
+    : "Deleted user";
+}
+
 function show(value: unknown): string {
   if (value === null || value === undefined || value === "") return "not set";
   if (value === true) return "yes";

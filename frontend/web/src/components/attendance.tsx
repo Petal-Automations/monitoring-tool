@@ -51,7 +51,15 @@ export function Figures({ items }: { items: Numbers }) {
   );
 }
 
-export function AttendanceSummary({ day, teamId = "" }: { day: string; teamId?: string }) {
+export function AttendanceSummary({
+  day,
+  teamId = "",
+  withTimes,
+}: {
+  day: string;
+  teamId?: string;
+  withTimes?: boolean;
+}) {
   const summary = useOrgQuery<Schemas["AttendanceSummary"]>("/attendance/summary", {
     day,
     team_id: teamId,
@@ -59,15 +67,32 @@ export function AttendanceSummary({ day, teamId = "" }: { day: string; teamId?: 
   return (
     <LoadState query={summary}>
       {(data) => (
-        <Figures
-          items={[
-            { label: "Present", value: data.present },
-            { label: "Late", value: data.late },
-            { label: "Not in yet", value: data.expected },
-            { label: "Absent", value: data.absent },
-            { label: "On leave", value: data.leave },
-          ]}
-        />
+        <div className="grid gap-3">
+          <Figures
+            items={[
+              { label: "Present", value: data.present },
+              { label: "Late", value: data.late },
+              { label: "Not in yet", value: data.expected },
+              { label: "Absent", value: data.absent },
+              { label: "On leave", value: data.leave },
+            ]}
+          />
+          {withTimes && data.present > 0 && (
+            <Figures
+              items={[
+                {
+                  label: "Average active time",
+                  value: formatDuration(data.active_seconds / data.present),
+                },
+                {
+                  label: "Average idle time",
+                  value: formatDuration(data.idle_seconds / data.present),
+                },
+                { label: "Attendance in total", value: formatDuration(data.attendance_seconds) },
+              ]}
+            />
+          )}
+        </div>
       )}
     </LoadState>
   );

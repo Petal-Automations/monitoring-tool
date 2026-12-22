@@ -20,7 +20,7 @@ from app.devices.service import is_online
 from app.employees import service
 from app.employees.models import Employee
 from app.employees.schemas import EmployeeDashboard, HolidayBrief, MonitoringStatus
-from app.live.router import people_now
+from app.live.router import add_attendance, people_now
 from app.live.schemas import LivePerson
 from app.monitoring import service as monitoring
 from app.monitoring.models import ActivitySpan, UsageSpan
@@ -148,7 +148,10 @@ async def my_activity(day: date, db: DbSession, tenant: Member) -> Timeline:
 async def my_live_state(db: DbSession, tenant: Member) -> LivePerson:
     """Exactly what a manager sees at this moment."""
     employee = await service.own_employee(db, tenant)
-    return (await people_now(db, datetime.now(UTC), [Employee.id == employee.id]))[0]
+    now = datetime.now(UTC)
+    people = await people_now(db, now, [Employee.id == employee.id])
+    await add_attendance(db, now, people)
+    return people[0]
 
 
 @portal.get("/export")

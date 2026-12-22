@@ -69,6 +69,11 @@ function EmployeeDay() {
                     router.replace(`/app/attendance/day?employee=${employee}&day=${value}`)
                   }
                 />
+                {can("employees.read") && (
+                  <Button variant="secondary" asChild>
+                    <Link href={`/app/employees/details?employee=${employee}`}>Employee</Link>
+                  </Button>
+                )}
                 {can("screenshots.read") && (
                   <Button variant="secondary" asChild>
                     <Link href={`/app/screenshots?employee=${employee}&day=${day}`}>

@@ -9,6 +9,7 @@ export type Role = Schemas["RoleOut"];
 export type AuditLog = Schemas["AuditLogOut"];
 export type OrgSettings = Schemas["SettingsOut"];
 export type SessionInfo = Schemas["SessionOut"];
+export type AttendanceSummary = Schemas["AttendanceSummary"];
 export type Employee = Schemas["EmployeeOut"];
 export type Department = Schemas["DepartmentOut"];
 export type Team = Schemas["TeamOut"];

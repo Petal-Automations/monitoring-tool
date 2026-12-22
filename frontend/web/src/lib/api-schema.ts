@@ -1606,6 +1606,8 @@ export interface components {
             late_seconds: number;
             /** Adjustment Reason */
             adjustment_reason: string | null;
+            /** Is Current */
+            is_current: boolean;
         };
         /** AttendanceSummary */
         AttendanceSummary: {
@@ -1649,6 +1651,26 @@ export interface components {
              * @default 0
              */
             expected: number;
+            /**
+             * Attendance Seconds
+             * @default 0
+             */
+            attendance_seconds: number;
+            /**
+             * Active Seconds
+             * @default 0
+             */
+            active_seconds: number;
+            /**
+             * Idle Seconds
+             * @default 0
+             */
+            idle_seconds: number;
+            /**
+             * Break Seconds
+             * @default 0
+             */
+            break_seconds: number;
         };
         /** AuditLogOut */
         AuditLogOut: {
@@ -2388,6 +2410,12 @@ export interface components {
             website: string | null;
             /** Device Name */
             device_name: string | null;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** First In */
+            first_in?: string | null;
+            /** Attendance Seconds */
+            attendance_seconds?: number | null;
         };
         /** LocationIn */
         LocationIn: {
@@ -11891,6 +11919,7 @@ export interface operations {
             query?: {
                 action?: string | null;
                 actor_user_id?: string | null;
+                target_id?: string | null;
                 since?: string | null;
                 until?: string | null;
                 page?: number;
@@ -11984,6 +12013,8 @@ export interface operations {
                 team_id?: string | null;
                 department_id?: string | null;
                 state?: ("active" | "idle" | "break" | "connected" | "offline") | null;
+                search?: string | null;
+                employee_id?: string | null;
                 page?: number;
                 page_size?: number;
             };

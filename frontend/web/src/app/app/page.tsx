@@ -5,10 +5,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { AttendanceSummary } from "@/components/attendance";
+import { AttendanceSummary, Figures } from "@/components/attendance";
+import { STATE_ORDER, STATES, stateCount } from "@/components/live";
+import { LoadState } from "@/components/load-state";
 import { PageHeader, Panel } from "@/components/ui/panel";
-import { api, type AuditLog, type Employee, type OrgSettings, type Page } from "@/lib/api";
-import { describeAction, formatDateTime } from "@/lib/format";
+import {
+  api,
+  type AuditLog,
+  type Device,
+  type Employee,
+  type Live,
+  type OrgSettings,
+  type Page,
+} from "@/lib/api";
+import { actorOf, describeAction, formatDateTime } from "@/lib/format";
 import { today } from "@/lib/time";
 import { useSession } from "@/lib/session";
 
@@ -61,6 +71,8 @@ export default function OverviewPage() {
         </dl>
       </Panel>
 
+      {can("activity.read") && <LiveNow />}
+
       {can("attendance.read") && (
         <section className="mt-9">
           <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -69,7 +81,7 @@ export default function OverviewPage() {
               Open attendance
             </Link>
           </div>
-          <AttendanceSummary day={today()} />
+          <AttendanceSummary day={today()} withTimes />
         </section>
       )}
 
@@ -94,7 +106,7 @@ export default function OverviewPage() {
                     className="flex flex-wrap justify-between gap-x-6 gap-y-1 px-5 py-3"
                   >
                     <span>
-                      <span className="font-medium">{entry.actor_name ?? "Deleted user"}</span>{" "}
+                      <span className="font-medium">{actorOf(entry)}</span>{" "}
                       <span className="text-muted">{describeAction(entry.action)}</span>
                     </span>
                     <time dateTime={entry.created_at} className="text-sm tabular-nums text-muted">
@@ -108,5 +120,53 @@ export default function OverviewPage() {
         </section>
       )}
     </>
+  );
+}
+
+/** How many people are active, idle and so on, and computers that need attention. */
+function LiveNow() {
+  const { org, can } = useSession();
+  const orgId = org.organization_id;
+  const live = useQuery({
+    queryKey: [orgId, "live", "counts"],
+    queryFn: () => api<Live>("/live", { orgId, query: { page_size: 1 } }),
+    refetchInterval: 30_000,
+  });
+  const troubled = useQuery({
+    queryKey: [orgId, "devices", "problems"],
+    queryFn: () =>
+      api<Page<Device>>("/devices", { orgId, query: { status: "problems", page_size: 1 } }),
+    enabled: can("devices.read"),
+  });
+  return (
+    <section className="mt-9">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-semibold">Now</h2>
+        <Link href="/app/live" className="text-sm text-brand underline">
+          Open the live page
+        </Link>
+      </div>
+      <LoadState query={live}>
+        {(data) => (
+          <Figures
+            items={STATE_ORDER.map((state) => ({
+              label: STATES[state].label,
+              value: stateCount(data.counts, state),
+            }))}
+          />
+        )}
+      </LoadState>
+      {!!troubled.data?.total && (
+        <p className="mt-3">
+          {troubled.data.total === 1
+            ? "1 computer reports"
+            : `${troubled.data.total} computers report`}{" "}
+          a problem.{" "}
+          <Link href="/app/devices?status=problems" className="text-brand underline">
+            See which
+          </Link>
+        </p>
+      )}
+    </section>
   );
 }

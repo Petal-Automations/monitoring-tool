@@ -152,6 +152,7 @@ async def attendance_days(
         hours = monitoring.hours_of(schedule)
         grace = timedelta(minutes=schedule.grace_minutes)
         rows = result[person.id] = []
+        current = working_day(now, hours, zone)
         for i in range((last - first).days, -1, -1):
             day = first + DAY * i
             holiday = holidays.get((day, None)) or holidays.get((day, person.location_id))
@@ -172,6 +173,7 @@ async def attendance_days(
                     shift=shift,
                     grace=grace,
                     now=now,
+                    is_current=day == current,
                 )
             )
     return result
@@ -179,6 +181,15 @@ async def attendance_days(
 
 async def one_day(db: AsyncSession, employee: Employee, day: date, now: datetime) -> AttendanceDay:
     return (await attendance_days(db, [employee], day, day, now))[employee.id][0]
+
+
+async def current_days(
+    db: AsyncSession, people: Sequence[Employee], now: datetime
+) -> dict[uuid.UUID, AttendanceDay]:
+    """The working day that runs now for each employee, in their own time zone."""
+    around = now.date()
+    days = await attendance_days(db, people, around - DAY, around + DAY, now)
+    return {key: next(day for day in rows if day.is_current) for key, rows in days.items()}
 
 
 def _one_day(
@@ -193,6 +204,7 @@ def _one_day(
     shift: tuple[datetime, datetime] | None,
     grace: timedelta,
     now: datetime,
+    is_current: bool,
 ) -> AttendanceDay:
     times = adjustment or record
     late = record.late_seconds if record else 0
@@ -230,4 +242,5 @@ def _one_day(
         break_seconds=record.break_seconds if record else 0,
         late_seconds=0 if on_leave or holiday else late,
         adjustment_reason=adjustment.reason if adjustment else None,
+        is_current=is_current,
     )

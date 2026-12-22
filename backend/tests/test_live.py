@@ -76,6 +76,29 @@ def test_shows_what_happens_now(org: Org, ravi: Agent) -> None:  # noqa: F811
     assert (body["total"], body["counts"]["connected"], body["counts"]["offline"]) == (1, 1, 1)
 
 
+def test_shows_the_attendance_of_the_running_day(org: Org, ravi: Agent) -> None:  # noqa: F811
+    start = ago(minutes=30)
+    assert send(ravi, [span("active", start, 20)]).status_code == 200
+    beat(ravi, now())
+    query = "search=ravi"
+    person = shown(org.owner, query)["Ravi Kumar"]
+    assert person["first_in"] is not None
+    assert person["attendance_seconds"] == 20 * 60
+    assert person["last_seen_at"] is not None
+    assert shown(org.owner, "search=nobody") == {}
+    assert shown(org.owner, f"employee_id={person['employee_id']}") != {}
+
+    # The working day changes 4 hours before the shift, so it can be yesterday in UTC.
+    days = org.owner.call(
+        "GET", f"/attendance/{person['employee_id']}?first_day={day(-1)}&last_day={day(1)}"
+    ).json()
+    current = [entry for entry in days if entry["is_current"]]
+    assert len(current) == 1
+    assert current[0]["attendance_seconds"] == 20 * 60
+    summary = org.owner.call("GET", f"/attendance/summary?day={current[0]['day']}").json()
+    assert (summary["present"], summary["active_seconds"]) == (1, 20 * 60)
+
+
 def test_goodbye_and_silence_mean_offline(
     org: Org,  # noqa: F811
     ravi: Agent,

@@ -8,7 +8,13 @@ import { DataTable } from "@/components/ui/data-table";
 import { SelectField } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/panel";
 import { api, type AuditLog, type OrgSettings, type Page } from "@/lib/api";
-import { AUDIT_ACTIONS, describeAction, describeDetails, formatDateTime } from "@/lib/format";
+import {
+  AUDIT_ACTIONS,
+  actorOf,
+  describeAction,
+  describeDetails,
+  formatDateTime,
+} from "@/lib/format";
 import { useSession } from "@/lib/session";
 
 export default function AuditPage() {
@@ -74,7 +80,7 @@ function Audit() {
           {
             header: "Who",
             className: "whitespace-nowrap font-medium",
-            cell: (e) => e.actor_name ?? "Deleted user",
+            cell: (e) => actorOf(e),
           },
           {
             header: "What",

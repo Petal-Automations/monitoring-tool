@@ -221,6 +221,9 @@ def test_offline_and_back(
     detail = org.owner.call("GET", f"/devices/{agent.id}").json()
     assert detail["status"] == "online"
     assert detail["issues"] == ["events_waiting", "events_lost", "agent_error"]
+    assert org.owner.call("GET", "/devices?status=problems").json()["total"] == 1
+    agent.beat()
+    assert org.owner.call("GET", "/devices?status=problems").json()["total"] == 0
     changes = detail["status_changes"]
     assert [c["status"] for c in changes] == ["online", "offline", "online"]
     gap = datetime.fromisoformat(changes[0]["at"]) - datetime.fromisoformat(changes[1]["at"])

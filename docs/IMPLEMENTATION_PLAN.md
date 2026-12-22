@@ -67,6 +67,8 @@ technology stack is used as written, with the deviations listed in
 | Deletion when the time is over, from storage and database | `TESTED` |
 | Attendance, Activity and Monitoring pages, own day on "My work" | `VERIFIED` |
 | Live page: states, filters, news within seconds, lost connection | `VERIFIED` with the real agent core on Linux |
+| Employee details: profile, live state, attendance, usage, pictures, computers, changes | `VERIFIED` |
+| Overview with live numbers, average times and computers with problems | `VERIFIED` |
 | Live page only for one's own teams | `TESTED` |
 | Employees see their live state and download their own data | `VERIFIED` |
 | Time partitions and load test for activity data | `NOT_STARTED`, moved to Phase 12 |

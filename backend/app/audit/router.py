@@ -34,6 +34,7 @@ async def list_audit_logs(
     page: Pagination,
     action: Annotated[str | None, Query(max_length=80)] = None,
     actor_user_id: uuid.UUID | None = None,
+    target_id: uuid.UUID | None = None,
     since: AwareDatetime | None = None,
     until: AwareDatetime | None = None,
 ) -> Page[AuditLogOut]:
@@ -46,6 +47,8 @@ async def list_audit_logs(
         query = query.where(AuditLog.action == action)
     if actor_user_id:
         query = query.where(AuditLog.actor_user_id == actor_user_id)
+    if target_id:
+        query = query.where(AuditLog.target_id == str(target_id))
     if since:
         query = query.where(AuditLog.created_at >= since)
     if until:

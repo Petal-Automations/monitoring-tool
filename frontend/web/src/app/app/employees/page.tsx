@@ -1,6 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 
 import { RequirePermission } from "@/components/require-permission";
@@ -141,7 +142,12 @@ function Employees() {
             header: "Name",
             cell: (e) => (
               <>
-                <span className="font-medium">{e.full_name}</span>
+                <Link
+                  className="font-medium text-brand underline"
+                  href={`/app/employees/details?employee=${e.id}`}
+                >
+                  {e.full_name}
+                </Link>
                 <span className="block text-sm text-muted">{e.job_title ?? e.work_email}</span>
               </>
             ),

@@ -7,13 +7,14 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 import anyio
-from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 from redis.asyncio.client import PubSub
 from redis.exceptions import RedisError
 from redis.exceptions import TimeoutError as RedisTimeout
 from sqlalchemy import ColumnElement, select
 
+from app.attendance.service import current_days
 from app.auth.deps import DbSession, TenantContext, authenticate, resolve_tenant, tenant_with
 from app.core.db import get_db
 from app.core.errors import ApiError
@@ -85,6 +86,7 @@ async def people_now(
             program=device.program if current[0] == "active" else None,
             website=device.website if current[0] == "active" else None,
             device_name=device.name if device else None,
+            last_seen_at=device.last_seen_at if device else None,
         )
         known = people.get(employee_id)
         if known is None or _rank(entry) < _rank(known):
@@ -100,23 +102,39 @@ async def live(
     team_id: uuid.UUID | None = None,
     department_id: uuid.UUID | None = None,
     state: State | None = None,
+    search: Annotated[str | None, Query(max_length=100)] = None,
+    employee_id: uuid.UUID | None = None,
 ) -> LiveOut:
     """What each employee does now, as far as it is recorded."""
     now = datetime.now(UTC)
-    people = await people_now(db, now, active_employees(tenant, team_id, department_id))
+    conditions = active_employees(tenant, team_id, department_id, search)
+    if employee_id:
+        conditions.append(Employee.id == employee_id)
+    people = await people_now(db, now, conditions)
     counts = LiveCounts()
     for person in people:
         field = "on_break" if person.state == "break" else person.state
         setattr(counts, field, getattr(counts, field) + 1)
     chosen = [p for p in people if state in (None, p.state)]
+    items = chosen[page.offset : page.offset + page.page_size]
+    if Permission.ATTENDANCE_READ in tenant.permissions:
+        await add_attendance(db, now, items)
     return LiveOut(
         at=now,
         counts=counts,
-        items=chosen[page.offset : page.offset + page.page_size],
+        items=items,
         total=len(chosen),
         page=page.page,
         page_size=page.page_size,
     )
+
+
+async def add_attendance(db: DbSession, now: datetime, items: list[LivePerson]) -> None:
+    query = select(Employee).where(Employee.id.in_([p.employee_id for p in items]))
+    days = await current_days(db, (await db.scalars(query)).all(), now)
+    for person in items:
+        day = days[person.employee_id]
+        person.first_in, person.attendance_seconds = day.first_in, day.attendance_seconds
 
 
 def _rank(person: LivePerson) -> tuple[int, float]:

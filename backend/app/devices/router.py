@@ -323,7 +323,7 @@ async def list_devices(
     tenant: Reader,
     page: Pagination,
     search: Annotated[str | None, Query(max_length=100)] = None,
-    status: Annotated[str | None, Query(pattern="^(online|offline|revoked)$")] = None,
+    status: Annotated[str | None, Query(pattern="^(online|offline|revoked|problems)$")] = None,
     employee_id: uuid.UUID | None = None,
 ) -> Page[DeviceOut]:
     now = datetime.now(UTC)
@@ -337,7 +337,9 @@ async def list_devices(
         query = query.where(Device.revoked_at.is_not(None))
     else:
         query = query.where(Device.revoked_at.is_(None))
-        if status:
+        if status == "problems":
+            query = query.where(service.has_issues())
+        elif status:
             query = query.where(fresh if status == "online" else ~fresh)
     if employee_id:
         query = query.where(Device.employee_id == employee_id)

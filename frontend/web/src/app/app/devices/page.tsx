@@ -1,7 +1,8 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useDeferredValue, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useDeferredValue, useState } from "react";
 
 import { RequirePermission } from "@/components/require-permission";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,9 @@ const STATUS: Record<Device["status"], string> = {
 export default function DevicesPage() {
   return (
     <RequirePermission permission="devices.read">
-      <Devices />
+      <Suspense>
+        <Devices />
+      </Suspense>
     </RequirePermission>
   );
 }
@@ -35,7 +38,8 @@ function Devices() {
   const canManage = can("devices.manage");
   const [page, setPage] = useState(1);
   const [text, setText] = useState("");
-  const [status, setStatus] = useState("");
+  // The overview links here with a filter.
+  const [status, setStatus] = useState(useSearchParams().get("status") ?? "");
   const [linking, setLinking] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const search = useDeferredValue(text.trim());
@@ -83,6 +87,7 @@ function Devices() {
               {label}
             </option>
           ))}
+          <option value="problems">With a problem</option>
         </SelectField>
       </div>
       <DataTable

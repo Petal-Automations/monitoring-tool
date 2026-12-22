@@ -162,7 +162,10 @@ async def work_plan(
 
 
 def active_employees(
-    tenant: TenantContext, team_id: uuid.UUID | None, department_id: uuid.UUID | None
+    tenant: TenantContext,
+    team_id: uuid.UUID | None,
+    department_id: uuid.UUID | None,
+    search: str | None = None,
 ) -> list[ColumnElement[bool]]:
     """Conditions for the active employees that the caller may see."""
     conditions = [
@@ -174,4 +177,6 @@ def active_employees(
         conditions.append(Employee.team_id == team_id)
     if department_id:
         conditions.append(Employee.department_id == department_id)
+    if search:
+        conditions.append(Employee.full_name.icontains(search, autoescape=True))
     return conditions

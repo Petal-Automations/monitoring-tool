@@ -20,6 +20,10 @@ class LivePerson(BaseModel):
     program: str | None
     website: str | None
     device_name: str | None
+    last_seen_at: datetime | None
+    # Attendance on the working day that runs now. Null without the permission to see attendance.
+    first_in: datetime | None = None
+    attendance_seconds: int | None = None
 
 
 class LiveCounts(BaseModel):

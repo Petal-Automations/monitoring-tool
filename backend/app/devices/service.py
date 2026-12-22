@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select, update
+from sqlalchemy import ColumnElement, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import DbSession
@@ -173,6 +173,17 @@ def issues_of(device: Device) -> list[Issue]:
         ("notice_waiting", device.notice_waiting),
     ]
     return [issue for issue, present in found if present and device.revoked_at is None]
+
+
+def has_issues() -> ColumnElement[bool]:
+    """The same rules as ``issues_of``, for a query."""
+    return or_(
+        func.abs(Device.clock_skew_seconds) > CLOCK_TOLERANCE.total_seconds(),
+        Device.pending_events > WAITING_EVENTS_LIMIT,
+        Device.lost_events > 0,
+        Device.last_error.is_not(None),
+        Device.notice_waiting,
+    )
 
 
 def clock_correction(sent_at: datetime, now: datetime) -> timedelta:

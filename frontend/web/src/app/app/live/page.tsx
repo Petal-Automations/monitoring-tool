@@ -2,19 +2,19 @@
 
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useDeferredValue, useState } from "react";
 
 import { TeamField } from "@/components/day-field";
-import { InFront, StateDot, STATES } from "@/components/live";
+import { InFront, stateCount, StateDot, STATE_ORDER, STATES } from "@/components/live";
 import { RequirePermission } from "@/components/require-permission";
 import { DataTable } from "@/components/ui/data-table";
 import { Notice } from "@/components/ui/feedback";
-import { SelectField } from "@/components/ui/field";
+import { SelectField, TextField } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/panel";
 import { api, type Department, type Live, type LivePerson } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { useSession } from "@/lib/session";
-import { formatElapsed, today } from "@/lib/time";
+import { formatDuration, formatElapsed, today } from "@/lib/time";
 import { useLiveChanges } from "@/lib/use-live";
 import { useOrgQuery } from "@/lib/use-org";
 import { cn } from "@/lib/utils";
@@ -33,15 +33,17 @@ function LivePeople() {
   const { org, can } = useSession();
   const orgId = org.organization_id;
   const queryClient = useQueryClient();
-  const [filters, setFilters] = useState({ team_id: "", department_id: "", state: "" });
+  const [filters, setFilters] = useState({ search: "", team_id: "", department_id: "", state: "" });
   const [page, setPage] = useState(1);
   const choose = (change: Partial<typeof filters>) => {
     setFilters({ ...filters, ...change });
     setPage(1);
   };
+  const search = useDeferredValue(filters.search.trim());
+  const query = { ...filters, search, page };
   const live = useQuery({
-    queryKey: [orgId, "live", filters, page],
-    queryFn: () => api<Live>("/live", { orgId, query: { ...filters, page } }),
+    queryKey: [orgId, "live", query],
+    queryFn: () => api<Live>("/live", { orgId, query }),
     placeholderData: keepPreviousData,
     // Changes arrive by themselves. This also covers lost connections and computers that fell silent.
     refetchInterval: 30_000,
@@ -74,15 +76,23 @@ function LivePeople() {
           </Notice>
         </div>
       )}
-      {can("employees.read") && (
-        <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <TeamField value={filters.team_id} onChange={(team_id) => choose({ team_id })} />
+      <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <TextField
+          label="Search"
+          type="search"
+          placeholder="Employee name"
+          maxLength={100}
+          value={filters.search}
+          onChange={(event) => choose({ search: event.target.value })}
+        />
+        <TeamField value={filters.team_id} onChange={(team_id) => choose({ team_id })} />
+        {can("employees.read") && (
           <DepartmentField
             value={filters.department_id}
             onChange={(department_id) => choose({ department_id })}
           />
-        </div>
-      )}
+        )}
+      </div>
       <StateFilter
         counts={live.data?.counts}
         value={filters.state}
@@ -102,17 +112,14 @@ function LivePeople() {
           {
             header: "Employee",
             className: "min-w-32",
-            cell: (p) =>
-              can("attendance.read") ? (
-                <Link
-                  className="font-medium text-brand underline"
-                  href={`/app/attendance/day?employee=${p.employee_id}&day=${today()}`}
-                >
-                  {p.employee_name}
-                </Link>
-              ) : (
-                <span className="font-medium">{p.employee_name}</span>
-              ),
+            cell: (p) => (
+              <>
+                <EmployeeLink person={p} />
+                <span className="block text-sm text-muted">
+                  {[p.team_name, p.department_name].filter(Boolean).join(", ")}
+                </span>
+              </>
+            ),
           },
           {
             header: "Now",
@@ -129,18 +136,49 @@ function LivePeople() {
             className: "whitespace-nowrap tabular-nums",
           },
           { header: "In front", cell: (p) => <InFront person={p} /> },
-          { header: "Team", cell: (p) => p.team_name },
-          { header: "Department", cell: (p) => p.department_name },
+          {
+            header: "Today",
+            cell: (p) => !!p.attendance_seconds && formatDuration(p.attendance_seconds),
+            className: "whitespace-nowrap tabular-nums",
+          },
+          {
+            header: "Computer",
+            cell: (p) =>
+              p.last_seen_at && (
+                <>
+                  {p.device_name}
+                  <span className="block text-sm text-muted">
+                    seen {formatElapsed(p.last_seen_at, live.data!.at)} ago
+                  </span>
+                </>
+              ),
+            className: "whitespace-nowrap",
+          },
         ]}
       />
     </>
   );
 }
 
+/** Opens the most detailed page that the viewer may see. */
+function EmployeeLink({ person }: { person: LivePerson }) {
+  const { can } = useSession();
+  const id = person.employee_id;
+  const href = can("employees.read")
+    ? `/app/employees/details?employee=${id}`
+    : can("attendance.read") && `/app/attendance/day?employee=${id}&day=${today()}`;
+  if (!href) return <span className="font-medium">{person.employee_name}</span>;
+  return (
+    <Link className="font-medium text-brand underline" href={href}>
+      {person.employee_name}
+    </Link>
+  );
+}
+
 function since(person: LivePerson, now: string) {
   if (person.state === "connected") return "";
-  if (person.state !== "offline") return person.since && formatElapsed(person.since, now);
-  return person.since ? `seen ${formatElapsed(person.since, now)} ago` : "no computer linked";
+  if (person.state === "offline" && !person.since) return "no computer linked";
+  return person.since && formatElapsed(person.since, now);
 }
 
 function StateFilter({
@@ -152,10 +190,9 @@ function StateFilter({
   value: string;
   onChange: (state: "" | State) => void;
 }) {
-  const count = (state: State) => counts?.[state === "break" ? "on_break" : state];
   return (
     <div role="group" aria-label="Filter by state" className="mb-5 flex flex-wrap gap-2">
-      {(Object.keys(STATES) as State[]).map((state) => (
+      {STATE_ORDER.map((state) => (
         <button
           key={state}
           type="button"
@@ -171,7 +208,7 @@ function StateFilter({
             {STATES[state].label}
           </span>
           <span className="mt-1 block text-xl font-semibold tabular-nums">
-            {count(state) ?? "…"}
+            {counts ? stateCount(counts, state) : "…"}
           </span>
         </button>
       ))}

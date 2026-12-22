@@ -29,6 +29,8 @@ class AttendanceDay(BaseModel):
     break_seconds: int
     late_seconds: int
     adjustment_reason: str | None
+    # Whether this working day runs now. A night shift belongs to the day on which it began.
+    is_current: bool
 
 
 class AttendanceSummary(BaseModel):
@@ -40,6 +42,11 @@ class AttendanceSummary(BaseModel):
     holiday: int = 0
     day_off: int = 0
     expected: int = 0
+    # Of everyone who is present, together.
+    attendance_seconds: int = 0
+    active_seconds: int = 0
+    idle_seconds: int = 0
+    break_seconds: int = 0
 
 
 class AdjustmentIn(BaseModel):

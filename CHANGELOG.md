@@ -18,6 +18,7 @@
 - Screenshots, off by default: visible on the computer, with exclusions, an encrypted queue, private storage,
   access history, own view for employees, and deletion after 1 to 365 days (Phase 6).
 - Live page with who is active, idle, on a break or not connected, updated within seconds (Phase 7).
+- A page with everything about one employee, and live numbers on the overview (Phase 7).
 - Employees see their own live state and can download what was recorded about them (Phase 7).
 
 ### Changed

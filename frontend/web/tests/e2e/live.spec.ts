@@ -72,6 +72,21 @@ test("a change on a computer appears on the live page by itself", async ({
     await expect(row).toBeVisible();
   });
 
+  await test.step("details of one person", async () => {
+    await row.getByRole("link", { name: "Ravi Kumar" }).click();
+    await expect(page.getByRole("heading", { name: "Ravi Kumar" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Right now" })).toContainText("Idle");
+    await expect(page.getByRole("region", { name: "Programs", exact: true }).last()).toContainText(
+      "excel.exe",
+    );
+    await expect(page.getByRole("table", { name: "Computers" })).toContainText("TEST-PC");
+    await expect(page.getByRole("table", { name: "Changes" })).toContainText("Added an employee");
+    await page.getByRole("link", { name: "Overview" }).click();
+    await expect(page.getByRole("heading", { name: "Now", exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Live", exact: true }).click();
+    await expect(page.getByText("Changes appear within seconds")).toBeVisible();
+  });
+
   await test.step("the employee sees the same and can take the data along", async () => {
     await joinAsEmployee(request, organization, ravi.id, email);
     const own = await (await browser.newContext()).newPage();

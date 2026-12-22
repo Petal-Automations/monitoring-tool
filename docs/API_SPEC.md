@@ -53,6 +53,9 @@ also shows it at `/api/docs`; staging and production do not.
 | `GET /employee/screenshots`, `GET /employee/screenshots/{id}`, `POST /employee/screenshots/open` | Own employee record |
 | `GET /employee/dashboard`, `/employee/monitoring-status`, `/employee/devices`, `/employee/attendance`, `/employee/activity`, `/employee/live`, `/employee/export` | Own employee record |
 
+In `GET /live`, attendance is null without `attendance.read`. `GET /devices?status=problems` lists computers
+that report a problem, and `GET /audit-logs?target_id=` the entries about one record.
+
 Without `employees.read_all`, a caller sees only employees in the teams they lead, and any other
 employee answers 404. The same limit applies to their computers, attendance, leave,
 activity, live state and screenshots. `DELETE /employees/{id}` deactivates: it ends access and keeps the record.

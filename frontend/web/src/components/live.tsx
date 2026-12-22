@@ -1,4 +1,4 @@
-import type { LivePerson } from "@/lib/api";
+import type { Live, LivePerson } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type State = LivePerson["state"];
@@ -11,6 +11,12 @@ export const STATES: Record<State, { label: string; dot: string }> = {
   connected: { label: "Not recorded now", dot: "border-2 border-line" },
   offline: { label: "Not connected", dot: "bg-line h-0.5 rounded-none" },
 };
+
+export const STATE_ORDER = Object.keys(STATES) as State[];
+
+export function stateCount(counts: Live["counts"], state: State) {
+  return counts[state === "break" ? "on_break" : state];
+}
 
 export function StateDot({ state }: { state: State }) {
   return (

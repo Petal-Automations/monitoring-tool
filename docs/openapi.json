@@ -7982,7 +7982,7 @@
        "anyOf": [
         {
          "type": "string",
-         "pattern": "^(online|offline|revoked)$"
+         "pattern": "^(online|offline|revoked|problems)$"
         },
         {
          "type": "null"
@@ -11709,6 +11709,23 @@
       }
      },
      {
+      "name": "target_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Target Id"
+      }
+     },
+     {
       "name": "since",
       "in": "query",
       "required": false,
@@ -11930,6 +11947,40 @@
         }
        ],
        "title": "State"
+      }
+     },
+     {
+      "name": "search",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 100
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Search"
+      }
+     },
+     {
+      "name": "employee_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Employee Id"
       }
      },
      {
@@ -12405,6 +12456,10 @@
        }
       ],
       "title": "Adjustment Reason"
+     },
+     "is_current": {
+      "type": "boolean",
+      "title": "Is Current"
      }
     },
     "type": "object",
@@ -12422,7 +12477,8 @@
      "idle_seconds",
      "break_seconds",
      "late_seconds",
-     "adjustment_reason"
+     "adjustment_reason",
+     "is_current"
     ],
     "title": "AttendanceDay",
     "description": "One employee on one working day.\n\nAttendance is the time from the first to the last activity. Active, idle and break time are\nparts of it, and what is left is time in which the computer reported nothing."
@@ -12467,6 +12523,26 @@
      "expected": {
       "type": "integer",
       "title": "Expected",
+      "default": 0
+     },
+     "attendance_seconds": {
+      "type": "integer",
+      "title": "Attendance Seconds",
+      "default": 0
+     },
+     "active_seconds": {
+      "type": "integer",
+      "title": "Active Seconds",
+      "default": 0
+     },
+     "idle_seconds": {
+      "type": "integer",
+      "title": "Idle Seconds",
+      "default": 0
+     },
+     "break_seconds": {
+      "type": "integer",
+      "title": "Break Seconds",
       "default": 0
      }
     },
@@ -14434,6 +14510,41 @@
        }
       ],
       "title": "Device Name"
+     },
+     "last_seen_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Seen At"
+     },
+     "first_in": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First In"
+     },
+     "attendance_seconds": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Attendance Seconds"
      }
     },
     "type": "object",
@@ -14446,7 +14557,8 @@
      "since",
      "program",
      "website",
-     "device_name"
+     "device_name",
+     "last_seen_at"
     ],
     "title": "LivePerson"
    },

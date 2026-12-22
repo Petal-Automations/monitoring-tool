@@ -43,9 +43,7 @@ async def list_attendance(
     department_id: uuid.UUID | None = None,
 ) -> Page[AttendanceDay]:
     """One day of every active employee."""
-    query = select(Employee).where(*active_employees(tenant, team_id, department_id))
-    if search:
-        query = query.where(Employee.full_name.icontains(search, autoescape=True))
+    query = select(Employee).where(*active_employees(tenant, team_id, department_id, search))
     total = await db.scalar(query.with_only_columns(func.count(), maintain_column_froms=True))
     people = (
         await db.scalars(
@@ -80,6 +78,10 @@ async def attendance_summary(
     for (entry,) in days.values():
         setattr(counts, entry.status, getattr(counts, entry.status) + 1)
         counts.late += entry.late_seconds > 0
+        counts.attendance_seconds += entry.attendance_seconds
+        counts.active_seconds += entry.active_seconds
+        counts.idle_seconds += entry.idle_seconds
+        counts.break_seconds += entry.break_seconds
     return counts
 
 
