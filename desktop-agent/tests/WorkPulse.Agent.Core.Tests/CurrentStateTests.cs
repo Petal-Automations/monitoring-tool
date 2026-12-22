@@ -82,6 +82,24 @@ public sealed class CurrentStateTests : IDisposable
     }
 
     [Fact]
+    public async Task Still_reports_the_break_until_the_first_look_after_it()
+    {
+        using var runtime = await RunWith(Policies.Everything);
+        _bench.Desk.Now = Mail;
+        _bench.Work(runtime, 1);
+        runtime.SetBreak(true);
+        runtime.SetBreak(false);
+        Assert.Equal(ActivityKind.Break, (await StateOf(runtime))!.Activity);
+        runtime.Observe(_bench.Desk, _bench.Screen);
+        Assert.Equal(ActivityKind.Active, (await StateOf(runtime))!.Activity);
+
+        runtime.SetBreak(true);
+        runtime.SetBreak(false);
+        _bench.Clock.Advance(TimeSpan.FromMinutes(1)); // nobody looked, for example because the computer slept
+        Assert.Null(await StateOf(runtime));
+    }
+
+    [Fact]
     public async Task Does_not_shorten_the_pause_while_there_is_no_connection()
     {
         using var runtime = await RunWith(Policies.Everything);

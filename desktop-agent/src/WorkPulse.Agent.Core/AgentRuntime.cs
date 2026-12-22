@@ -100,6 +100,7 @@ public sealed partial class AgentRuntime : IDisposable
     private string? _lastError;
     private bool _stopped;
     private bool _onBreak;
+    private (CurrentState? State, DateTimeOffset At)? _endedBreak;
     private ActivityKind? _doing;
     private DateTimeOffset _windowEnd;
     private DateTimeOffset? _nextPicture;
@@ -213,6 +214,7 @@ public sealed partial class AgentRuntime : IDisposable
         lock (_gate)
         {
             Track(policy, sample);
+            _endedBreak = null;
             ReportChange();
             pictureIsDue = PictureIsDue(policy, sample);
         }
@@ -237,6 +239,7 @@ public sealed partial class AgentRuntime : IDisposable
             {
                 // The span before ends exactly now. The next observation starts the span after a break.
                 Track(null, null);
+                _endedBreak = onBreak ? null : (_tracker.StateAt(now), now);
                 _tracker.End(now, _windowEnd);
                 _onBreak = onBreak;
                 _nextPicture = null;
@@ -551,7 +554,7 @@ public sealed partial class AgentRuntime : IDisposable
         lock (_gate)
         {
             now = CurrentActivity() is ActivityState.Recording or ActivityState.OnBreak
-                ? _tracker.StateAt(_clock.GetUtcNow())
+                ? _tracker.StateAt(_clock.GetUtcNow()) ?? BreakThatJustEnded()
                 : null;
         }
         HeartbeatReply reply;
@@ -663,6 +666,15 @@ public sealed partial class AgentRuntime : IDisposable
             Wake();
         }
     }
+
+    /// <summary>
+    /// Between the end of a break and the next observation nothing is known yet. A heartbeat in that moment
+    /// still reports the break, because "nothing is recorded" would be wrong.
+    /// </summary>
+    private CurrentState? BreakThatJustEnded() =>
+        _endedBreak is { } ended && (_clock.GetUtcNow() - ended.At).Duration() <= 2 * ObserveEvery
+            ? ended.State
+            : null;
 
     /// <summary>
     /// The first picture comes one interval after recording starts, so nobody is surprised at the end of a
