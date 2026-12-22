@@ -7,6 +7,7 @@ from celery.signals import setup_logging
 from sqlalchemy.exc import OperationalError
 
 from app.core.config import get_settings
+from app.core.error_tracking import start_error_tracking
 from app.core.logging import configure_logging
 from app.core.storage import StorageError
 
@@ -110,3 +111,4 @@ celery_app.conf.update(
 @setup_logging.connect
 def _configure_logging(**_: Any) -> None:
     configure_logging(get_settings().log_level)
+    start_error_tracking("worker")

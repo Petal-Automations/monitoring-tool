@@ -19,7 +19,9 @@ dependencies = [
   "psycopg[binary,pool]>=3.3",
   "pydantic-settings>=2.16",
   "pyjwt>=2.15",
+  "pyrage>=1.4",
   "redis>=8.0",
+  "sentry-sdk>=3.1",
   "sqlalchemy[asyncio]>=2.1",
   "structlog>=26.1",
   "tzdata",
@@ -66,3 +68,7 @@ python_version = "3.13"
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["app"]
+
+[[tool.mypy.overrides]]
+module = "pyrage"
+ignore_missing_imports = true
