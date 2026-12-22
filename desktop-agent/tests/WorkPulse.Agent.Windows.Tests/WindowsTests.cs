@@ -109,7 +109,9 @@ public sealed class WindowsTests
             Bounds = new Rectangle(0, 0, 300, 300),
         };
         form.Show();
-        form.BringToFront();
+        // The terminal of a CI machine can be a topmost window as well, so the form goes above those too.
+        const int topmost = -1, noMove = 0x2, noSize = 0x1;
+        Assert.True(SetWindowPos(form.Handle, topmost, 0, 0, 0, 0, noMove | noSize));
         for (var i = 0; i < 10; i++)
         {
             Application.DoEvents();
@@ -196,6 +198,11 @@ public sealed class WindowsTests
         Policy: Policy with { Accepted = activity != ActivityState.NoticeNotAccepted },
         Activity: activity,
         LastPicture: activity == ActivityState.Recording ? DateTimeOffset.UtcNow.AddMinutes(-1) : null);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(
+        nint window, nint after, int x, int y, int width, int height, uint flags);
 
     [DllImport("user32.dll")]
     private static extern nint WindowFromPoint(Point place);

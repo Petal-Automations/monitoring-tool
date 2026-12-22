@@ -67,9 +67,11 @@ public sealed partial class AgentRuntime : IDisposable
     /// <summary>How often the agent looks at what the computer is used for.</summary>
     public static readonly TimeSpan ObserveEvery = TimeSpan.FromSeconds(5);
 
-    // Uploads must not hold back events and heartbeats for long.
+    // Uploads must not hold back events and heartbeats for long. The server allows 120 requests a minute,
+    // and each picture takes two of them.
     private const int PicturesAtOnce = 20;
     private static readonly TimeSpan PictureTime = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan PicturePause = TimeSpan.FromSeconds(30);
 
     private static readonly TimeSpan MinimumRetry = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan MaximumRetry = TimeSpan.FromMinutes(5);
@@ -375,7 +377,7 @@ public sealed partial class AgentRuntime : IDisposable
             _failures = 0;
             var allSent = await SendPicturesAsync(cancel).ConfigureAwait(false);
             SetStatus(Linked(ConnectionState.Connected) with { LastContact = _clock.GetUtcNow() });
-            return allSent ? TimeSpan.FromSeconds(Math.Clamp(reply.HeartbeatSeconds, 10, 3600)) : MinimumRetry;
+            return allSent ? TimeSpan.FromSeconds(Math.Clamp(reply.HeartbeatSeconds, 10, 3600)) : PicturePause;
         }
         catch (ApiRefusedException refusal)
         {

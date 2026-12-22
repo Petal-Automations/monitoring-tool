@@ -156,6 +156,20 @@ public sealed class ScreenshotTests : IDisposable
     }
 
     [Fact]
+    public async Task Sends_many_waiting_pictures_in_parts_that_the_server_allows()
+    {
+        using var runtime = await RunWith(Policies.WithPictures);
+        Server.Fail = _ => new ApiUnreachableException("down");
+        _bench.Work(runtime, 51);
+        Assert.Equal(25, Waiting());
+        Server.Fail = _ => null;
+        Assert.Equal(TimeSpan.FromSeconds(30), await runtime.SyncAsync(default));
+        Assert.Equal(5, Waiting());
+        Assert.Equal(TimeSpan.FromSeconds(60), await runtime.SyncAsync(default));
+        Assert.Equal(0, Waiting());
+    }
+
+    [Fact]
     public async Task Deletes_what_the_server_does_not_want()
     {
         using var runtime = await RunWith(Policies.WithPictures);
