@@ -327,7 +327,9 @@ def work_as_employee(owner: Api, employee: str) -> None:
 def main() -> None:
     setup = Path(sys.argv[1]).resolve()
     processes: list[subprocess.Popen[bytes]] = []
-    folder = Path(tempfile.mkdtemp(prefix="workpulse-"))
+    # Not mkdtemp: its folder is closed to PostgreSQL, which gives up the rights of an administrator.
+    folder = Path(tempfile.gettempdir()) / f"workpulse-{uuid.uuid4().hex[:8]}"
+    folder.mkdir()
     done = False
     try:
         start_server(folder, processes)
@@ -340,9 +342,11 @@ def main() -> None:
     finally:
         if not done:
             with contextlib.suppress(Exception):
-                from PIL import ImageGrab
+                from pywinauto import Desktop
 
-                ImageGrab.grab().save(ROOT / "windows-check.png")
+                for window in Desktop(backend="uia").windows():
+                    texts = [part.window_text() for part in window.descendants()[:60]]
+                    print("== window", window.window_text(), [text for text in texts if text])
             logs = [*folder.glob("*.log")]
             logs += (Path(os.environ.get("LOCALAPPDATA", "/")) / "WorkPulse" / "logs").glob("*")
             for log in logs:
