@@ -10,8 +10,13 @@ function Assert($condition, $message) {
 }
 function Invoke-Setup($file, $name) {
     $log = "$env:TEMP\$name.log"
-    $process = Start-Process $file '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$log" -PassThru -Wait
-    if ($process.ExitCode) { Get-Content $log | Select-Object -Last 40; throw "$name failed: $($process.ExitCode)" }
+    $process = Start-Process $file '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$log" -PassThru
+    # Not "Start-Process -Wait": that also waits for the agent, which setup starts again after an update.
+    $ended = $process.WaitForExit(120000)
+    if (-not $ended -or $process.ExitCode) {
+        Get-Content $log | Select-Object -Last 40
+        throw "$name failed, exit code: $($process.ExitCode)"
+    }
 }
 function Get-Agent { Get-Process WorkPulseAgent -ErrorAction SilentlyContinue }
 function Wait-Until($condition, $seconds = 20) {
