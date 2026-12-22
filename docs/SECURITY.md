@@ -27,6 +27,12 @@ This describes what is built today. No external penetration test has been done.
 | A paid plan without a payment | No redirect is believed. The webhook needs an HMAC signature of its exact bytes, and even then the provider is asked for the state and the paid invoices | Yes, with a stand-in for the provider |
 | Repeated, old or invented webhooks | Each is stored and used once; its content never changes a plan; at most 256 KB | Yes |
 | More employees than paid for | Counted under a lock at each new or reactivated employee; seats that were chosen but not paid yet count already | Yes, with parallel requests |
+| An organization's administrator, or a mistake in an endpoint, reaches the platform area | 404 without a row in `platform_admins`, which the application cannot write; the database functions and policies check it a second time; sign-in at most 12 hours old. A test calls every endpoint of the area | Yes |
+| The platform's staff looks at customers' data | Only after the organization allows it, 1 to 72 hours, only `GET`, without recorded data; each request is in the audit log; it ends with the staff membership | Yes |
+| Changes by the staff that nobody can explain later | A reason, and a history that the application can only add to | Yes |
+| A message or scheduled report reaches someone who may no longer know it | Role and membership are checked when it is made, when the email leaves and when the page is opened | Yes |
+| Personal data in emails | Emails name employees and computers only for kinds that a person turned on. Reports are never attached | Yes |
+| A stolen password is changed or a session copied without notice | An email to the account, which cannot be turned off | Yes, for the password |
 | Card data | Entered only on the page of the provider. WorkPulse stores amounts, states and IDs | By design |
 | Harmful or false uploads | The signed address fixes size, type and SHA-256; the server decodes the whole JPEG before anyone can see it, and deletes anything else | Yes |
 | Screenshots kept too long | A job deletes expired pictures from storage and database every 15 minutes, and nobody can open one after its time; the agent also deletes expired pictures that wait on the computer | Yes |
@@ -59,7 +65,10 @@ session until either side refreshes later, and that reuse ends it.
   something happened in the organization.
 - The wording of AI texts is not checked, only numbers and people. The page says so and shows the facts.
 - A nickname or a misspelled name in a question goes to the AI provider as it was typed.
-- The platform's own staff can change plans and prices only in the database, and that is not in the audit log until Phase 11.
+- Accounts of the platform's staff have no second factor yet. Phase 12 adds it.
+- The staff can find every account by name and email address, because it has to help people who cannot sign in.
+- An address in the audit log, such as `/employees`, says what support opened, and not each name on the page.
+- Whoever has the password of the database owner can add staff. That is written to the history, which this account could change.
 - One account can create up to 10 organizations, each with a trial.
 - An employee's export is not in the audit log.
 - A signed address works for anyone who has it, for 60 seconds. Uploads have 5 minutes.
@@ -74,8 +83,7 @@ session until either side refreshes later, and that reuse ends it.
 
 ## Not built yet
 
-Multi-factor authentication, signing and automatic updates of the agent, support
-access controls, encryption at rest (a deployment setting) and secret management for Kubernetes.
+Multi-factor authentication, signing and automatic updates of the agent, encryption at rest (a deployment setting) and secret management for Kubernetes.
 
 ## Operations
 

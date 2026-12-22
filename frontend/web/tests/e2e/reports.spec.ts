@@ -92,8 +92,11 @@ test("from recorded time to categories, analytics and a report", async ({ page, 
     expect(file.suggestedFilename()).toBe(`workpulse_applications_${today}_${today}.csv`);
     expect(await readFile(await file.path(), "utf8")).toMatch(/excel\.exe,Administration,0\.00/);
 
-    await page.getByLabel("Report", { exact: true }).selectOption("Attendance");
-    await page.getByLabel("File").selectOption("pdf");
+    await page
+      .getByRole("region", { name: "New report" })
+      .getByLabel("Report", { exact: true })
+      .selectOption("Attendance");
+    await page.getByRole("region", { name: "New report" }).getByLabel("File").selectOption("pdf");
     await page.getByRole("button", { name: "Make report" }).click();
     const second = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download Attendance" }).click();

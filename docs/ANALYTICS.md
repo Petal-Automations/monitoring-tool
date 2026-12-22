@@ -85,4 +85,4 @@ Reports cover up to 366 days. A CSV file has at most 500,000 rows and a PDF file
 decimals in CSV, and hours and minutes in PDF. PDF files can show Latin, Greek, Cyrillic, Arabic and the main
 Indian scripts. Other characters appear as a question mark there, and are complete in CSV.
 
-The subscription report shows active employees, seats and storage for each day, and needs `billing.read`. Reports by schedule and email follow with notifications.
+The subscription report shows active employees, seats and storage for each day, and needs `billing.read`. [PLATFORM](PLATFORM.md) explains scheduled reports.

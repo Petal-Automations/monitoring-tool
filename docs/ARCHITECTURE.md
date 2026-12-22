@@ -116,6 +116,20 @@ The provider's own page takes the payment. Its webhook only says that something 
 provider what is true, and only that answer changes a plan. A regular check finds what a lost webhook missed. Every
 limit in the product asks one function, `entitlements_of`. [BILLING](BILLING.md) explains the steps.
 
+## The way of a notification
+
+Whoever notices something calls `notify` in the same transaction: an endpoint, or a job that looks every 15 minutes. It finds the people whose
+role covers it, and adds one row for each. A unique key makes sure that nobody hears the same thing twice, even if two jobs notice it. The row
+is also the outbox: a job sends waiting emails every minute, holds the row locked meanwhile, and keeps the number of attempts and
+the last error. [PLATFORM](PLATFORM.md) lists the kinds.
+
+## Staff of the platform
+
+They are ordinary users with a row in `platform_admins`, which the application can only read. Numbers about all organizations come from database functions
+that return nothing to anyone else. For one organization, the staff gets the same request context as a member only during a support access,
+with a role that exists only in memory and only for `GET`. Everything that needs a tenant passes the same function, so new endpoints follow this
+by themselves.
+
 ## Decisions
 
 | Decision | Reason |
@@ -135,6 +149,8 @@ limit in the product asks one function, `entitlements_of`. [BILLING](BILLING.md)
 | Webhooks trigger a question and are not believed | Repeated, late or reordered messages cannot do harm, and no order of events has to be programmed. |
 | Every change of plan is a new subscription | Razorpay cannot change one that is paid by UPI, eMandate or many Indian cards. |
 | Without a payment provider, nothing is limited | Nobody could pay there. |
+| Staff of the platform is chosen on the command line | A stolen session or a mistake in an endpoint cannot create more of them. |
+| Support access needs the customer | The platform cannot open employee data on its own, and the customer can prove who looked. |
 | Rate limits fail closed | They guard credentials. Without Redis, sign-in answers 503. |
 | SeaweedFS as local object storage | MinIO's open-source repository is archived. The application uses only the S3 API. |
 | `user_sessions` instead of `employee_sessions` | Sessions belong to a user, who can be in several organizations. |

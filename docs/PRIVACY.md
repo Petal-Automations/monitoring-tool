@@ -23,6 +23,9 @@ it operates, what notice or consent it needs, and how long it may keep data.
 | Daily totals of programs and websites | Analytics and reports | No deletion workflow yet |
 | Report files with any of this data | Download by the person who asked for it | 7 days, then deleted by a job |
 | AI summaries, questions and answers, with the names of employees | Shown to the person who asked | 30 days, then deleted by a job |
+| Notifications, with names of employees and computers | Shown and emailed to people whose role covers them | 90 days, then deleted by a job. Sent emails stay in the mailbox |
+| Scheduled reports: kind, period, team | Making the report again | Until the person deletes the schedule or leaves |
+| What the staff of the platform did, and requests for support access, with IP address | Accountability | No limit yet |
 | Subscription, amounts and states of payments, IDs at the payment provider. No names or cards | Billing | No deletion workflow yet |
 | Leave days, paid or unpaid. There is no field for a reason. | Attendance | No deletion workflow yet |
 
@@ -31,9 +34,12 @@ has read the list of recorded data and accepted it. **Activity is off in every n
 policy change alters that list, activity recording waits until the employee accepts the new one.
 **Screenshots are a separate switch, and also off.** Before you turn them on, ask whether less would do.
 
+The staff of the platform sees no employee data. With [support access](PLATFORM.md), which the organization has to allow, it sees names, email addresses and computers
+of employees for a limited time, and still nothing about their work.
+
 ## Rules for monitoring
 
-Rules 1 to 7, 9 and 10 are built, and 8 for screenshots, reports and AI texts.
+Rules 1 to 7, 9 and 10 are built, and 8 for screenshots, reports, notifications and AI texts.
 
 1. An employee sees a notice that names the data collected before monitoring starts.
 2. The agent shows its state at all times and cannot be hidden.

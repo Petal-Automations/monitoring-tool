@@ -24,8 +24,9 @@ technology stack is used as written, with the deviations listed in
 | 8. Analytics and reports | Done |
 | 9. AI summaries | Done, except a trial with a real provider |
 | 10. Billing and subscriptions | Done, except a trial with a real provider |
-| 11. Platform administration and notifications | Next |
-| 12 to 14 | `NOT_STARTED` |
+| 11. Platform administration and notifications | Done, except items listed below |
+| 12. Tests for security, load and quality | Next |
+| 13 and 14 | `NOT_STARTED` |
 
 ## Feature status
 
@@ -82,12 +83,21 @@ technology stack is used as written, with the deviations listed in
 | AI: consent, codes instead of names, limits, own teams only, deletion | `TESTED` |
 | AI: summaries and questions with checked numbers, and their page | `VERIFIED` with a stand-in for the provider |
 | AI: quality of the texts with a real provider | `IMPLEMENTED`, needs a key |
-| Reports by schedule and email, notifications | `NOT_STARTED`, planned for Phase 11 |
+| Platform area: organizations, plans and prices, accounts, history, health | `VERIFIED` |
+| Suspend an organization, end a trial, disable an account | `TESTED` |
+| Support access: request, answer, time limit, only looking, audit entries | `VERIFIED` |
+| Notifications in the application, settings for each person | `VERIFIED` |
+| Notifications by email, with retries and a state for each | `VERIFIED` with a local mail server |
+| Notices about computers, attendance, subscription | `TESTED` |
+| Reports by schedule | `VERIFIED`: creating and deleting. The runs are `TESTED` |
+| AI summaries by schedule | `TESTED` with a stand-in for the provider |
+| API usage for each organization, configuration in the browser | `NOT_STARTED` |
 | Plans, trial, limits for seats, features, storage and AI | `VERIFIED` |
 | Subscribe, upgrade, downgrade, cancel, invoices | `VERIFIED` with a stand-in for the provider: subscribe, cancel, invoices. The others `TESTED` |
 | Webhooks: signature, repetition, lost messages | `TESTED` |
 | Payments with a real Razorpay account | `IMPLEMENTED`, needs keys |
-| Tax invoices, individual Enterprise plans | `NOT_STARTED` |
+| Individual plans, such as Enterprise | `VERIFIED` |
+| Tax invoices | `NOT_STARTED` |
 | Subscription report | `TESTED` |
 | Time partitions and load test for activity data | `NOT_STARTED`, moved to Phase 12 |
 | Device linking, credentials, rotation, revocation | `VERIFIED` with the real agent core on Linux |
@@ -100,18 +110,18 @@ technology stack is used as written, with the deviations listed in
 | Signed installer and automatic updates | `NOT_STARTED`, need a certificate |
 | Public website: landing page, pricing | `VERIFIED` |
 | Public website: features, security, contact | `NOT_STARTED` |
-| Multi-factor authentication | `NOT_STARTED` |
+| Multi-factor authentication | `NOT_STARTED`, planned for Phase 12, first for the staff of the platform |
 
-## Phase 11: next
+## Phase 12: next
 
-1. A separate area for the platform's own staff: organizations, subscriptions, plans and prices, usage, and the health of the system.
-2. Individual plans, such as Enterprise, for single organizations.
-3. Support access to an organization only for a limited time, with a reason, and visible in that organization's audit log.
-4. Notifications in the application and by email, with settings for each person.
-5. Reports and AI summaries by schedule.
+1. Multi-factor authentication, required for the staff of the platform.
+2. Security tests: the OWASP list against the running system, and scans of code, dependencies and images.
+3. A load test with realistic numbers of computers, and time partitions for activity data if it shows a need.
+4. Failure tests: database, Redis, storage and network lost while computers send data.
+5. Deletion of activity data and accounts after a time that each organization chooses.
+6. A backup that is restored and compared.
 
-Done when no role inside an organization can reach the platform area, support access ends by itself, and every action there
-is recorded.
+Done when each test can be repeated with one command, its result is written down, and every serious finding is fixed or listed as a risk.
 
 ## Risks
 

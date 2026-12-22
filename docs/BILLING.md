@@ -46,10 +46,12 @@ These are examples from the brief, to be decided by you. A yearly price is ten m
 | AI summaries, tokens a month for each seat | No | No | 50,000 | 100,000 |
 | Storage for each seat | 100 MB | 2 GB | 5 GB | 10 GB |
 
-Plans and prices are rows in `subscription_plans` and `plan_prices`. The application can only read them. Until
-Phase 11 adds a page, change them as the database owner. **Never change the amount of a price that someone pays.**
-Set `is_active` to false and add a new row. Existing customers then keep their price. Nobody can buy Enterprise
-on the page, and there is no way yet to give it to an organization.
+The staff of the platform changes plans and prices in [its own area](PLATFORM.md). A new price is only for new customers, and whoever
+pays the old one keeps it. The database refuses to change the amount of an existing price. What a plan contains changes at once
+for everyone who has it.
+
+Nobody can buy Enterprise on the page. The staff gives it, or any other plan, to one organization until a certain day. Nothing is charged,
+and it ends without extra days. The organization can buy an ordinary plan at any time.
 
 A new organization gets Business with 25 seats as its trial, without a payment method. One account can create up to 10
 organizations and so gets several trials.

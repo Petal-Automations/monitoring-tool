@@ -35,12 +35,18 @@ PostgreSQL 17. Primary keys are UUIDs and all timestamps are stored in UTC with 
 | `ai_settings` | Which AI provider an organization agreed to, and whether names of programs may be sent | Yes |
 | `ai_insights` | Summaries and answers with the numbers they are based on, for 30 days | Yes |
 | `ai_usage` | Tokens of each organization and month. It stays when summaries are deleted. | Yes |
-| `subscription_plans`, `plan_prices` | The price list. The application can only read it. | No, public |
+| `subscription_plans`, `plan_prices` | The price list. Everyone reads it, and only staff of the platform can add to it or change it. An amount cannot be changed. | Yes, for changes |
 | `provider_prices` | IDs of the prices at the payment provider | No, not tenant data |
 | `subscriptions` | Trials and subscriptions, with the time they give access | Yes |
 | `invoices` | Charges and their state, as the provider reports them | Yes |
 | `usage_records` | Highest number of employees and storage of each day | Yes |
 | `billing_webhook_events` | Which messages came from the provider, without their content, for 90 days | No, the tenant is not known when they arrive |
+| `notifications`, `notification_settings` | Messages for one person with the state of their email, and what each person chose | Yes |
+| `report_schedules` | Reports and AI summaries that are made again and again | Yes |
+| `support_access` | Requests of the staff to look into an organization, and the answers | Yes. Whoever asked can also read their own |
+| `platform_admins` | Who belongs to the staff of the platform. The application can only read it. | No |
+| `admin_actions` | What the staff did. The application can only add to it. | Yes, only for staff |
+| `job_runs` | When each regular job last started, worked and failed | No, not tenant data |
 
 Only digests of refresh, verification, reset and invitation tokens are stored. References between
 tenant tables use a composite key that includes the organization, so a role, team or schedule from
@@ -53,11 +59,10 @@ The brief listed `employee_managers`, `employee_departments` and `employee_profi
 and columns on `employees` hold that data instead, because an employee has one department and one
 profile.
 
-## Planned tables
+## Planned tables, and differences from the brief
 
-| Phase | Tables |
-|---|---|
-| 11 | `notification_events`, `organization_domains`, `admin_actions`, `system_settings`, `background_jobs` |
+`organization_domains` is not built yet. `notifications` holds events and deliveries, `job_runs` replaces `background_jobs`, and there is
+no `system_settings`, because the configuration stays on the server.
 
 The brief's `feature_entitlements` are columns of the plan. `invoices` has the ID of the payment, so
 `payment_transactions` is not needed, and customers exist only at the provider, so neither is `billing_customers`.
@@ -85,6 +90,9 @@ Scheduled jobs need it, because row-level security hides all organizations from 
 
 `subscription_owner()` works in the same way and returns the organization and ID of one subscription, for a webhook that knows
 only the provider's ID.
+
+`admin_organizations()`, `admin_subscriptions()` and `admin_totals()` return numbers about all organizations, and nothing unless
+`is_platform_admin()` is true for the signed-in user of the transaction. `organizations_with_emails()` and `organizations_with_due_schedules()` return only IDs, for jobs.
 
 ## Roles
 

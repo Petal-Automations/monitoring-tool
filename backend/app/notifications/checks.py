@@ -37,7 +37,7 @@ WARN_BEFORE = timedelta(days=3)
 SUMMARY_HOUR = 7
 
 
-def _active_organizations() -> list[uuid.UUID]:
+def _organizations() -> list[uuid.UUID]:
     with worker_session() as db:
         found = db.scalars(select(func.organization_ids())).all()
     return list(found)
@@ -45,14 +45,21 @@ def _active_organizations() -> list[uuid.UUID]:
 
 @celery_app.task(name="notifications.check")
 def check() -> None:
-    now = datetime.now(UTC)
-    for org_id in _active_organizations():
-        with worker_session(org_id) as db:
-            if db.get_one(Organization, org_id).status != "active":
-                continue
-            if entitlements_now(db, org_id).has_access:
-                _check_devices(db, org_id, now)
-            _check_subscription(db, org_id, now)
+    now, failed = datetime.now(UTC), 0
+    for org_id in _organizations():
+        try:
+            with worker_session(org_id) as db:
+                if db.get_one(Organization, org_id).status != "active":
+                    continue
+                if entitlements_now(db, org_id).has_access:
+                    _check_devices(db, org_id, now)
+                _check_subscription(db, org_id, now)
+        except Exception as error:
+            # The others are still checked, and the job counts as failed at the end.
+            failed += 1
+            log.error("notification_check_failed", organization_id=str(org_id), exc_info=error)
+    if failed:
+        raise RuntimeError(f"{failed} organizations could not be checked")
 
 
 def _check_devices(db: Session, org_id: uuid.UUID, now: datetime) -> None:
@@ -144,7 +151,7 @@ def attendance_summaries() -> None:
     now = datetime.now(UTC)
     failed = 0
     with Redis.from_url(get_settings().redis_url.get_secret_value(), socket_timeout=5) as redis:
-        for org_id in _active_organizations():
+        for org_id in _organizations():
             with worker_session(org_id) as db:
                 organization = db.get_one(Organization, org_id)
                 zone = ZoneInfo(db.get_one(OrganizationSettings, org_id).timezone)
@@ -159,6 +166,7 @@ def attendance_summaries() -> None:
                 ):
                     continue
                 people = recipients(db, org_id, Permission.ATTENDANCE_READ)
+            before = failed
             for user_id in people:
                 try:
                     late, absent = asyncio.run(_count(user_id, org_id, day, now))
@@ -180,7 +188,7 @@ def attendance_summaries() -> None:
                             key=f"attendance:{day}",
                             only=[user_id],
                         )
-            if not failed:
+            if failed == before:
                 redis.set(done, "1", ex=86_400)
     if failed:
         raise RuntimeError(f"{failed} attendance summaries failed")

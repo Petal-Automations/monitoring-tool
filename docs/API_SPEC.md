@@ -12,6 +12,8 @@ also shows it at `/api/docs`; staging and production do not.
   fields. An ID from another tenant answers 404, like one that does not exist.
 - **Lists.** `page` and `page_size` (at most 100) in, `items`, `total`, `page` and `page_size` out.
 - **Limits of the plan.** 403 `subscription_ended` or `plan_feature`, and 409 `seat_limit`.
+- **Platform area.** `/admin/*` takes no organization header. It answers 404 to everyone else, and 403 `sign_in_again` after 12 hours.
+- **Support access.** During one, `GET` works with the permissions in `/auth/me`, and everything else answers 403.
 - **Rate limits.** Status 429 with `Retry-After`.
 
 ## Implemented
@@ -58,6 +60,12 @@ also shows it at `/api/docs`; staging and production do not.
 | `GET /billing/subscription`, `/billing/invoices` | `billing.read` |
 | `POST /billing/quote`, `/billing/checkout`, `/billing/cancel` | `billing.manage` |
 | `POST /billing/webhooks/{provider}` | Public, with the signature of the provider |
+| `GET, POST /report-schedules`, `DELETE /report-schedules/{id}` | `reports.create`, and the permission for the data. Only one's own |
+| `GET /notifications`, `POST /notifications/read`, `GET, PATCH /notifications/settings` | `organization.read`. Only one's own |
+| `GET /support-access`, `POST /support-access/{id}` | `support.manage` |
+| `GET /admin/overview`, `/admin/system-health`, `/admin/organizations`, `/admin/organizations/{id}`, `/admin/plans`, `/admin/users`, `/admin/audit-logs` | Staff of the platform |
+| `PATCH /admin/organizations/{id}`, `POST /admin/organizations/{id}/plan`, `/plan/end`, `/support-access` | Staff of the platform, with a reason |
+| `POST /admin/plans`, `PATCH /admin/plans/{key}`, `POST /admin/plans/{key}/prices`, `PATCH /admin/users/{id}` | Staff of the platform |
 | `GET /live`, WebSocket `/live/changes` | `activity.read` |
 | `GET /screenshots`, `GET /screenshots/{id}`, `POST /screenshots/open` | `screenshots.read` |
 | `DELETE /screenshots/{id}` | `screenshots.delete` |

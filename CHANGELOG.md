@@ -26,11 +26,16 @@
 - Ten reports as CSV and PDF, made in the background and deleted after 7 days (Phase 8).
 - AI summaries and questions in plain language, off by default. Each statement shows its numbers, statements with
   other numbers are left out, and employees appear at the provider only as codes (Phase 9).
-
 - Plans with prices, limits and features, a 14-day trial, a public price list, and a subscription page (Phase 10).
 - Payments through Razorpay, off until the server has its keys. A plan opens only after the provider confirms the
   payment (Phase 10).
 - A report about seats and storage for each day (Phase 10).
+- An area for the staff of the platform: organizations, plans and prices, individual plans, accounts, health of the system, and a
+  history that nobody can change (Phase 11).
+- Support access that an organization allows for a limited time, only to look, with an entry in its audit log for each look (Phase 11).
+- Notifications in the application and by email, which each person can choose, with retries for emails (Phase 11).
+- Reports and AI summaries for each day, week or month (Phase 11).
+- An email after a password change, and when a session was ended because an old key was used again (Phase 11).
 
 ### Changed
 - Days before an employee was added or hired no longer count as absent (Phase 8).
