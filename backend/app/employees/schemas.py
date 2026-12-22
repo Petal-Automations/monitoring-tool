@@ -70,7 +70,12 @@ class EmployeeOut(BaseModel):
     schedule_name: str | None
     hired_on: date | None
     status: str
+    erase_at: datetime | None
     access: Access
+
+
+class ErasureIn(BaseModel):
+    full_name: str
 
 
 class InvitationIn(BaseModel):

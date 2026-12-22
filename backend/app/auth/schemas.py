@@ -29,6 +29,7 @@ def _reject_common(value: str) -> str:
 
 Email = Annotated[EmailStr, Field(max_length=254), AfterValidator(str.lower)]
 NewPassword = Annotated[str, Field(min_length=12, max_length=128), AfterValidator(_reject_common)]
+Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=6, max_length=40)]
 Token = Annotated[str, Field(min_length=20, max_length=200)]
 
 
@@ -51,6 +52,8 @@ class RegisterIn(BaseModel):
 class LoginIn(BaseModel):
     email: Email
     password: Annotated[str, Field(min_length=1, max_length=128)]
+    # From the authenticator app, or a recovery code. Only for accounts with a second step.
+    code: Code | None = None
 
 
 class EmailIn(BaseModel):
@@ -69,6 +72,38 @@ class ResetPasswordIn(BaseModel):
 class ChangePasswordIn(BaseModel):
     current_password: Annotated[str, Field(min_length=1, max_length=128)]
     new_password: NewPassword
+
+
+class PasswordIn(BaseModel):
+    password: Annotated[str, Field(min_length=1, max_length=128)]
+
+
+class DeleteAccountIn(PasswordIn):
+    code: Code | None = None
+
+
+class CodeIn(BaseModel):
+    code: Code
+
+
+class PasswordAndCodeIn(PasswordIn, CodeIn):
+    pass
+
+
+class SecondFactorOut(BaseModel):
+    enabled_at: datetime | None
+    recovery_codes_left: int
+
+
+class SecondFactorSetupOut(BaseModel):
+    """Shown once. The address is what the app reads from the picture."""
+
+    secret: str
+    address: str
+
+
+class RecoveryCodesOut(BaseModel):
+    recovery_codes: list[str]
 
 
 class MessageOut(BaseModel):
@@ -105,6 +140,8 @@ class MembershipOut(BaseModel):
 class MeOut(BaseModel):
     user: UserOut
     is_platform_admin: bool
+    # Whether this session was opened with a second step.
+    second_factor: bool
     memberships: list[MembershipOut]
 
 

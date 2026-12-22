@@ -36,25 +36,51 @@ This describes what is built today. No external penetration test has been done.
 | Card data | Entered only on the page of the provider. WorkPulse stores amounts, states and IDs | By design |
 | Harmful or false uploads | The signed address fixes size, type and SHA-256; the server decodes the whole JPEG before anyone can see it, and deletes anything else | Yes |
 | Screenshots kept too long | A job deletes expired pictures from storage and database every 15 minutes, and nobody can open one after its time; the agent also deletes expired pictures that wait on the computer | Yes |
+| Data is kept longer than the organization wants, or deleted by mistake | Jobs delete it, every hour. The database checks the time again itself. Changes wait a day, employees 7 days and organizations 14 days, and owners get an email | Yes |
+| Someone deletes an organization with a stolen session | Only an owner, with the password and the name, and any owner can stop it for 14 days | Yes |
+| A part of the server fails while computers send | The answer is 503, the agent sends again, and each record is stored once | Yes, for each push |
+| A backup that cannot be restored | It is restored into a second system and compared, with its rules and rights | Yes, for each push |
 | A live page that stays open after access ended | The connection proves token, membership and permission every minute; it carries no data; the token is in a message, not in the address | Yes |
 | Open connections as an attack | Limits per address and person, 10 seconds for the first message, messages of at most 16 KB, a separate Redis pool | Yes, except the message size |
 | Hidden changes to attendance | Measured spans cannot be changed; corrections need a reason and an audit entry | Yes |
 | Password guessing | Limits per address, per account, and per account and address; Argon2id | Yes |
+| A stolen password | An optional second step with an app (RFC 6238) or single-use recovery codes. Each code works once, and 10 wrong ones an hour stop further tries. Turning it on ends the sessions opened without it. Turning it off needs the password and a code | Yes |
+| A stolen password of the platform's staff | The second step is required for the platform area and for support access | Yes |
+| A stolen database reveals the keys of the apps | They are encrypted with `WP_ENCRYPTION_KEY`, which is not in the database. Recovery codes are stored as digests | Yes |
 | Finding out who has an account | Same answer and similar timing for known and unknown addresses | Answers only |
 | Stolen access token | 10-minute life, held in memory, dies with its session | Yes |
 | Stolen refresh token | HttpOnly cookie, rotation, reuse ends the session | Yes |
 | CSRF | Bearer tokens; the refresh cookie is `SameSite=Strict` with an Origin check | Yes |
-| XSS | React escaping, Content Security Policy with a nonce per request | Policy active in the browser test |
-| SQL injection | Bound parameters through SQLAlchemy, unprivileged database role | Partly |
+| XSS | React escaping, Content Security Policy with a nonce per request | Policy active in the browser test, and checked for each push |
+| SQL injection | Bound parameters through SQLAlchemy, unprivileged database role | Yes, thousands of unusual values for each push |
 | Forged client address | The gateway replaces `X-Forwarded-For`; the API trusts only configured proxies | API part |
 | Secrets in logs | Redaction by field name; invalid input is never echoed | Yes |
 | Tampering with the audit log | The application role cannot change or delete entries | Yes |
 | Unsafe production settings | The application refuses to start | Yes |
-| Vulnerable dependencies | `pip-audit`, `npm audit` and image scans in CI | Run locally |
+| Vulnerable dependencies | `pip-audit`, `npm audit`, `dotnet list package --vulnerable` and image scans for each push | Yes |
+| Weak code, or secrets in the repository | CodeQL and a scan of the repository for each push | Yes |
+| Personal data in the log of a failed database statement | The values are left out | By setting |
 
 A repeated refresh within 30 seconds returns the same successor token while that successor is unused
 (see [ARCHITECTURE.md](ARCHITECTURE.md)). A thief who replays a token in that window shares the
 session until either side refreshes later, and that reuse ends it.
+
+## OWASP Top 10 (2021)
+
+What `scripts/security_check.py` and the tests cover. It is a check by the makers and does not replace a penetration test.
+
+| Category | Checked |
+|---|---|
+| A01 Access control | Every operation without a token, as a member of another organization, and with a role that lacks the permission |
+| A02 Cryptography | Forged tokens, cookie flags, encrypted keys. TLS belongs to the deployment in Phase 13 |
+| A03 Injection | Unusual values for every operation, formulas in CSV, CodeQL |
+| A04 Design | The table above |
+| A05 Settings | Private addresses, headers, other origins, containers without root, refusal of unsafe settings |
+| A06 Old components | Scans of all packages and images |
+| A07 Sign-in | Limits, second step, sessions, reset |
+| A08 Integrity | Signed webhooks, checksums of uploads. The agent is not signed yet |
+| A09 Logging | Audit log, redaction. Alerts come in Phase 13 |
+| A10 Server-side requests | No endpoint fetches an address that a user enters |
 
 ## Accepted for now
 
@@ -64,8 +90,12 @@ session until either side refreshes later, and that reuse ends it.
 - Someone who loses access to a live page still hears "changed" for up to a minute. That word says only that
   something happened in the organization.
 - The wording of AI texts is not checked, only numbers and people. The page says so and shows the facts.
+- A backup is a plain copy, so its place has to be encrypted. It holds deleted data until it is deleted itself.
+- Entries of the audit log are kept as long as the organization.
 - A nickname or a misspelled name in a question goes to the AI provider as it was typed.
-- Accounts of the platform's staff have no second factor yet. Phase 12 adds it.
+- A code from an app can be entered on a false page that passes it on at once. Only passkeys prevent that, and they are not built.
+- An organization cannot require the second step from its members yet.
+- The answer to a correct password shows whether an account uses the second step.
 - The staff can find every account by name and email address, because it has to help people who cannot sign in.
 - An address in the audit log, such as `/employees`, says what support opened, and not each name on the page.
 - Whoever has the password of the database owner can add staff. That is written to the history, which this account could change.
@@ -83,11 +113,14 @@ session until either side refreshes later, and that reuse ends it.
 
 ## Not built yet
 
-Multi-factor authentication, signing and automatic updates of the agent, encryption at rest (a deployment setting) and secret management for Kubernetes.
+Signing and automatic updates of the agent, encryption at rest (a deployment setting) and secret management for Kubernetes.
 
 ## Operations
 
 - Create secrets with `scripts/setup-env` or a secret manager. Never commit `.env`.
 - Rotate `WP_JWT_SECRET` by moving the old value to `WP_JWT_PREVIOUS_SECRET` and clearing it after
   the access-token lifetime. A refresh token repeated across the change ends that session.
+- Rotate `WP_ENCRYPTION_KEY` by moving the old value to `WP_ENCRYPTION_PREVIOUS_KEY`. Keep both, because existing
+  entries are not encrypted again. Without the right key, nobody can use their app to sign in, so store a copy away from the
+  server.
 - Set `FORWARDED_ALLOW_IPS` to the ingress addresses. Use `*` only if nothing else can reach the API.

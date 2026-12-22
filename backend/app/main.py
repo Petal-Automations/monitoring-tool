@@ -14,6 +14,7 @@ from app.analytics.router import analytics, categories
 from app.attendance.router import attendance, leave
 from app.audit.router import router as audit_router
 from app.auth.router import router as auth_router
+from app.auth.second_factor import router as second_factor_router
 from app.billing.router import router as billing_router
 from app.core.config import get_settings
 from app.core.db import assert_unprivileged_role, get_engine
@@ -78,6 +79,7 @@ def create_app() -> FastAPI:
     )
     for router in (
         auth_router,
+        second_factor_router,
         organizations,
         members,
         roles,

@@ -54,28 +54,26 @@ def purge_screenshots() -> dict[str, int]:
     The object goes first, its row second. If the job stops in between, the next run finds the row
     again, so no image is ever left behind without a record of it.
     """
-    return {
-        "deleted": _for_each_organization("screenshots", _purge_batch) if is_configured() else 0
-    }
+    return {"deleted": for_each_organization("screenshots", _purge_batch) if is_configured() else 0}
 
 
 @celery_app.task(name="maintenance.purge_reports")
 def purge_reports() -> dict[str, int]:
     """Delete report files after their time, and give up on reports that never finished."""
     return {
-        "deleted": _for_each_organization("reports", _purge_report_batch) if is_configured() else 0
+        "deleted": for_each_organization("reports", _purge_report_batch) if is_configured() else 0
     }
 
 
 @celery_app.task(name="maintenance.purge_insights")
 def purge_insights() -> dict[str, int]:
     """Delete AI summaries after their time, and give up on those that never finished."""
-    return {"deleted": _for_each_organization("insights", _purge_insight_batch)}
+    return {"deleted": for_each_organization("insights", _purge_insight_batch)}
 
 
 @celery_app.task(name="maintenance.purge_notifications")
 def purge_notifications() -> dict[str, int]:
-    return {"deleted": _for_each_organization("notifications", _purge_notification_batch)}
+    return {"deleted": for_each_organization("notifications", _purge_notification_batch)}
 
 
 def _purge_notification_batch(org_id: uuid.UUID) -> int:
@@ -89,7 +87,7 @@ def _purge_notification_batch(org_id: uuid.UUID) -> int:
     return 0
 
 
-def _for_each_organization(what: str, purge: Callable[[uuid.UUID], int]) -> int:
+def for_each_organization(what: str, purge: Callable[[uuid.UUID], int]) -> int:
     with worker_session() as db:
         organizations = db.scalars(select(func.organization_ids())).all()
     deleted = failed = 0

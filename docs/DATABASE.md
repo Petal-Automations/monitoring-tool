@@ -8,6 +8,7 @@ PostgreSQL 17. Primary keys are UUIDs and all timestamps are stored in UTC with 
 |---|---|---|
 | `users` | Accounts, shared by all organizations | No, not tenant data |
 | `user_sessions`, `refresh_tokens` | Signed-in sessions and their rotation chain | No, per user |
+| `second_factors`, `recovery_codes` | Encrypted key of an authenticator app, and digests of recovery codes | No, per user |
 | `user_tokens` | Single-use email verification and reset tokens | No, per user |
 | `organizations`, `organization_settings` | Tenants and their settings | Yes |
 | `roles` | Permission sets, built-in and custom | Yes |
@@ -69,8 +70,10 @@ The brief's `feature_entitlements` are columns of the plan. `invoices` has the I
 
 The brief listed one table for each kind of session, event and exclusion in Phase 5. Two span tables hold
 all of them, and exclusions are columns of the policy. They grow with every device: at most 12
-activity spans for each hour, and more usage spans. They are not partitioned by time yet. That follows
-with the load test in Phase 12, or earlier if a customer needs it.
+activity spans for each hour, and more usage spans. They are not partitioned by time.
+A load test in Phase 12 showed no need: with 300 employees and 30 days (3.7 million rows, about 100 KB for each employee and
+day), pages took 0.02 to 0.6 seconds, because each query uses an index that starts with the person or the organization. Partitions
+would make deletion by age cheaper. Decide again when one database holds more than about 100 million spans.
 
 The brief's `employee_daily_summaries` is `attendance_records`, together with `daily_usage`. Totals of teams are
 calculated from them, because a correction or a move to another team would make stored ones wrong. There is no
@@ -88,6 +91,10 @@ their keys.
 `organization_ids()` runs with the rights of the owner role and returns only the IDs of organizations.
 Scheduled jobs need it, because row-level security hides all organizations from them otherwise.
 
+Recorded data is deleted only by functions of the owner role: `purge_recorded_data(organization, rows)`, `erase_employee(organization,
+employee)`, `delete_organization(organization, rows)` and `delete_own_account()`. Each checks itself whether the chosen time is over or whether
+the person may do it, so a mistake in the application cannot delete early.
+
 `subscription_owner()` works in the same way and returns the organization and ID of one subscription, for a webhook that knows
 only the provider's ID.
 
@@ -102,7 +109,7 @@ only the provider's ID.
 | `workpulse_app` | API, worker, scheduler | Only the rights granted per table, subject to row-level security |
 
 The application role has no `UPDATE` or `DELETE` on `audit_logs`, and no `DELETE` on
-`organizations` or `users`. Compose creates both roles with
+`organizations` or `users`. The functions above are the only way. Compose creates both roles with
 `infrastructure/postgres/init-roles.sh`. For a managed database, an administrator runs the SQL in
 that file once.
 

@@ -18,7 +18,7 @@ from app.core.errors import ApiError
 from app.core.logging import get_logger
 from app.organizations.permissions import Permission
 from app.reports.schemas import Filters
-from app.worker.celery_app import celery_app
+from app.worker.celery_app import RETRY_WHEN_UNAVAILABLE, celery_app
 from app.worker.tenant import acting_for
 
 log = get_logger(__name__)
@@ -56,7 +56,12 @@ def finish(
         service.tell(db, insight)
 
 
-@celery_app.task(name=service.INSIGHT_TASK, soft_time_limit=SOFT_LIMIT, time_limit=SOFT_LIMIT + 60)
+@celery_app.task(
+    name=service.INSIGHT_TASK,
+    soft_time_limit=SOFT_LIMIT,
+    time_limit=SOFT_LIMIT + 60,
+    **RETRY_WHEN_UNAVAILABLE,
+)
 def make_insight(organization_id: str, insight_id: str) -> None:
     org_id, job_id = uuid.UUID(organization_id), uuid.UUID(insight_id)
     with worker_session(org_id) as db:

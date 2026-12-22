@@ -2,8 +2,9 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.core.moment import ComputerTime
 from app.core.pagination import Page
 
 MAX_BYTES = 3_000_000
@@ -16,8 +17,8 @@ class ScreenshotIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: uuid.UUID
-    sent_at: AwareDatetime
-    taken_at: AwareDatetime
+    sent_at: ComputerTime
+    taken_at: ComputerTime
     program: Annotated[str, StringConstraints(min_length=1, max_length=253)] | None = None
     sha256: Annotated[str, Field(pattern="^[0-9a-f]{64}$")]
     size_bytes: Annotated[int, Field(ge=100, le=MAX_BYTES)]

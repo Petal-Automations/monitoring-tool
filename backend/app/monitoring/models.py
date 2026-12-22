@@ -104,6 +104,10 @@ class UsageKind(StrEnum):
 class _Span(_TenantRow):
     """A stretch of time reported by a device, which also chooses the ID."""
 
+    # Without the index of the other tables, because the one with the time covers it.
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE")
+    )
     device_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     employee_id: Mapped[uuid.UUID] = mapped_column()
@@ -134,6 +138,7 @@ class ActivitySpan(_Span, Base):
     __table_args__ = (
         *_span_constraints(ActivityKind),
         Index(None, "employee_id", "started_at"),
+        Index(None, "organization_id", "started_at"),
     )
 
     kind: Mapped[str] = mapped_column(String(10))
@@ -146,6 +151,7 @@ class UsageSpan(_Span, Base):
     __table_args__ = (
         *_span_constraints(UsageKind),
         Index(None, "employee_id", "started_at"),
+        Index(None, "organization_id", "started_at"),
     )
 
     kind: Mapped[str] = mapped_column(String(12))

@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 
 import { emailedLink, openOrganization, signIn, watchForProblems } from "./helpers";
+import { turnOnSecondStep } from "./second-factor";
 
 /** Only whoever runs the server can do this, so the browser has no way to. */
 function makeStaff(email: string) {
@@ -38,6 +39,11 @@ test("staff manage plans, and look into an organization only while it allows tha
   const staffProblems = watchForProblems(staff);
   await signIn(staff, staffEmail);
   await staff.getByRole("link", { name: "Platform", exact: true }).click();
+  await test.step("a password alone does not open the platform area", async () => {
+    await staff.getByRole("link", { name: "Go to your account" }).click();
+    await turnOnSecondStep(staff);
+    await staff.getByRole("link", { name: "Platform", exact: true }).click();
+  });
   await expect(staff.getByRole("region", { name: "Use" })).toContainText("Organizations");
   const dialog = staff.getByRole("dialog");
 

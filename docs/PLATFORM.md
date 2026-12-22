@@ -17,7 +17,18 @@ The person needs an account with a verified email address. After the next sign-i
 navigation. The area asks for the password again every 12 hours. For everyone else it does not exist and answers 404,
 whatever their role in an organization is.
 
-**There is no second factor yet.** Until Phase 12 adds it, use a long, unique password for these accounts, and few of them.
+The area and support access also need the second step for sign-in. Each member of the staff turns it on under "Your
+account" with an authenticator app. Keep these accounts few.
+
+## Someone lost their phone and their recovery codes
+
+First make sure who is asking, for example with a call to a number that you know already. Then:
+
+```sh
+docker compose run --rm migrate python -m app.admin.cli reset-second-factor someone@example.com
+```
+
+This works for every account, ends all its sessions, and is in the history. The password alone signs in afterwards.
 
 ## What the area does
 

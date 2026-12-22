@@ -397,3 +397,16 @@ def test_wrong_clock_is_corrected(org: Org, new_client: MakeClient) -> None:  # 
     entry = org.owner.call("GET", f"/attendance?day={day(-1)}").json()["items"][0]
     first = datetime.fromisoformat(entry["first_in"])
     assert abs(first - yesterday("10:00")) < timedelta(seconds=20)
+
+
+@pytest.mark.parametrize("moment", ["0001-01-01T00:00:00Z", "9999-12-31T23:59:59Z"])
+def test_no_clock_breaks_the_heartbeat_while_recording(
+    org: Org,  # noqa: F811
+    new_client: MakeClient,
+    moment: str,
+) -> None:
+    allow_everything(org.owner)
+    agent = link(new_client, org.owner, org.employee("Ravi Kumar"))
+    seen = {"activity": "active", "since": ago(minutes=1).isoformat()}
+    assert agent.beat(sent_at=moment, now=seen).status_code == 200
+    assert agent.beat(sent_at=moment, now={**seen, "since": moment}).status_code == 422

@@ -60,6 +60,8 @@ def get_engine() -> AsyncEngine:
         max_overflow=s.database_max_overflow,
         pool_pre_ping=True,
         pool_timeout=10,
+        # A failed statement is logged, and its values can be personal data.
+        hide_parameters=True,
     )
 
 
@@ -86,7 +88,9 @@ async def get_db() -> AsyncIterator[AsyncSession]:
 @lru_cache
 def _sync_session_factory() -> sessionmaker[Session]:
     s = get_settings()
-    engine = create_engine(s.database_url.get_secret_value(), pool_size=2, pool_pre_ping=True)
+    engine = create_engine(
+        s.database_url.get_secret_value(), pool_size=2, pool_pre_ping=True, hide_parameters=True
+    )
     return sessionmaker(engine, expire_on_commit=False)
 
 

@@ -24,6 +24,7 @@ HEARTBEAT = timedelta(seconds=60)
 OFFLINE_AFTER = 3 * HEARTBEAT
 ROTATE_AFTER = timedelta(days=30)
 CLOCK_TOLERANCE = timedelta(minutes=5)
+FURTHEST_CLOCK = timedelta(days=365 * 500)
 WAITING_EVENTS_LIMIT = 500
 
 DEVICE_CALLS = Limit("device-calls", 120, 60)
@@ -188,5 +189,6 @@ def has_issues() -> ColumnElement[bool]:
 
 def clock_correction(sent_at: datetime, now: datetime) -> timedelta:
     """What to subtract from a device's times. A wrong clock still has the right distances."""
-    ahead = sent_at - now
+    # Bounded, so that no clock moves a time out of the range of dates.
+    ahead = max(-FURTHEST_CLOCK, min(FURTHEST_CLOCK, sent_at - now))
     return ahead if abs(ahead) > CLOCK_TOLERANCE else timedelta()

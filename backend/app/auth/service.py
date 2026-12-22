@@ -31,7 +31,12 @@ class RefreshRejected(Exception):
 
 
 async def start_session(
-    db: AsyncSession, user: User, ip: str | None, user_agent: str | None
+    db: AsyncSession,
+    user: User,
+    ip: str | None,
+    user_agent: str | None,
+    *,
+    second_factor: bool = False,
 ) -> IssuedSession:
     now = datetime.now(UTC)
     session = UserSession(
@@ -41,6 +46,7 @@ async def start_session(
         user_agent=(user_agent or "")[:400] or None,
         last_seen_at=now,
         expires_at=now + timedelta(days=get_settings().session_max_days),
+        second_factor_at=now if second_factor else None,
     )
     db.add(session)
     await db.flush()

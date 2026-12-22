@@ -23,10 +23,13 @@ also shows it at `/api/docs`; staging and production do not.
 | `POST /auth/register`, `/auth/verify-email`, `/auth/resend-verification` | Public |
 | `POST /auth/login`, `/auth/refresh`, `/auth/forgot-password`, `/auth/reset-password` | Public |
 | `POST /auth/logout`, `/auth/change-password`, `GET /auth/me` | Signed in |
+| `GET /auth/second-factor`, `POST /auth/second-factor/setup`, `/confirm`, `/recovery-codes`, `/turn-off` | Signed in. `/auth/login` answers 401 `second_factor_needed` until the body has a `code` |
+| `POST /auth/delete-account` | Signed in, with the password, and the code if the second step is on |
 | `GET /auth/sessions`, `DELETE /auth/sessions/{id}` | Signed in |
 | `GET, POST /organizations` | Signed in |
 | `GET /organizations/{id}`, `GET /organizations/{id}/settings` | `organization.read` |
 | `PATCH /organizations/{id}`, `PATCH /organizations/{id}/settings` | `organization.update` |
+| `POST, DELETE /organizations/{id}/deletion` | Owners, with the name and the password. Deleted after 14 days |
 | `GET /members` | `members.read` |
 | `PATCH, DELETE /members/{id}` | `members.manage` |
 | `GET /roles`, `GET /roles/permissions` | `roles.read` |
@@ -36,6 +39,7 @@ also shows it at `/api/docs`; staging and production do not.
 | `POST` on those, `PATCH` and `DELETE` on one of them (a holiday has no `PATCH`) | `structure.manage` |
 | `GET /employees`, `GET /employees/{id}` | `employees.read` |
 | `POST /employees`, `PATCH, DELETE /employees/{id}` | `employees.manage` and `employees.read_all` |
+| `POST, DELETE /employees/{id}/erasure` | `employees.manage` and `employees.read_all`, with the name. Erased after 7 days |
 | `POST /employees/invitations` | `members.invite` |
 | `POST /invitations/preview`, `/invitations/accept` | Public, with the emailed token |
 | `GET /devices`, `GET /devices/{id}` | `devices.read` |
@@ -94,6 +98,9 @@ It closes with 4400 for a wrong first message, 4401 for a token that is no longe
 access, 4429 after too many connections, and 1013 when the server is busy. The server checks the token and
 the permission again every minute. Load `GET /live` every 30 seconds as well: a computer that falls silent
 causes no change.
+
+When the database, Redis or the storage does not answer, the API answers 503 with the code `unavailable` and `Retry-After`. Nothing was
+stored then, and the same request can be sent again.
 
 `/health/live`, `/health/ready` and `/metrics` are outside `/api` and are not routed publicly.
 

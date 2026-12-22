@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = Field(min_length=MIN_SECRET_LENGTH)
     # Set to the old secret while rotating, then clear it after one access-token lifetime.
     jwt_previous_secret: SecretStr | None = None
+    # Encrypts what the server has to read again, such as the keys of authenticator apps. While
+    # rotating, keep the old key as the previous one for as long as it encrypts something.
+    encryption_key: SecretStr | None = Field(default=None, min_length=MIN_SECRET_LENGTH)
+    encryption_previous_key: SecretStr | None = Field(default=None, min_length=MIN_SECRET_LENGTH)
     access_token_minutes: int = Field(default=10, ge=1, le=60)
     refresh_token_days: int = Field(default=14, ge=1, le=90)
     session_max_days: int = Field(default=30, ge=1, le=180)
@@ -120,6 +124,8 @@ class Settings(BaseSettings):
         ]
         if insecure:
             raise ValueError("WP_PUBLIC_WEB_URL and WP_CORS_ORIGINS must use https when deployed")
+        if self.encryption_key is None:
+            raise ValueError("WP_ENCRYPTION_KEY must be set when deployed")
         if "change-me" in self.jwt_secret.get_secret_value():
             raise ValueError("WP_JWT_SECRET still holds the example value")
         if (self.s3_public_url or self.s3_endpoint_url or "https:").startswith("http:"):

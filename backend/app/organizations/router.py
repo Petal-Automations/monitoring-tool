@@ -1,15 +1,21 @@
 import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 from sqlalchemy import func, or_, select, update
 
 from app.audit import service as audit
 from app.auth.deps import DbSession, SignedIn, TenantContext, path_tenant_with, tenant_with
 from app.auth.models import User
+from app.billing.models import SubscriptionStatus
+from app.billing.service import PAID, live_rows
 from app.core.errors import ApiError, forbidden
 from app.core.pagination import Page, Pagination
+from app.core.ratelimit import Limit, enforce
+from app.core.security import verify_password
 from app.employees.models import Employee
+from app.notifications.queue import enqueue_security_email
 from app.organizations import service
 from app.organizations.models import (
     Organization,
@@ -24,6 +30,7 @@ from app.organizations.permissions import (
     Permission,
 )
 from app.organizations.schemas import (
+    DeletionIn,
     MemberOut,
     MemberPatch,
     OrganizationCreate,
@@ -38,6 +45,11 @@ from app.organizations.schemas import (
 )
 
 MAX_ORGANIZATIONS_PER_USER = 10
+CLEARABLE = {"privacy_contact_email", "activity_keep_days", "attendance_keep_days"}
+# Time to notice a wrong number before it deletes anything.
+DELETION_STARTS_AFTER = timedelta(days=1)
+ORGANIZATION_DELETED_AFTER = timedelta(days=14)
+DELETIONS_PER_USER = Limit("organization-deletion", 10, 900)
 
 organizations = APIRouter(prefix="/organizations", tags=["organizations"])
 members = APIRouter(prefix="/members", tags=["members"])
@@ -139,12 +151,19 @@ async def update_organization_settings(
     settings = await db.get_one(OrganizationSettings, tenant.org_id, with_for_update=True)
     changes: dict[str, object] = {}
     for field, value in body.model_dump(exclude_unset=True).items():
-        if value is None and field != "privacy_contact_email":
+        if value is None and field not in CLEARABLE:
             raise ApiError(422, "validation_error", f"{field} cannot be empty.")
         before = getattr(settings, field)
         if before != value:
             changes[field] = {"from": before, "to": value}
             setattr(settings, field, value)
+    if changes.keys() & {"activity_keep_days", "attendance_keep_days"}:
+        activity, attendance = settings.activity_keep_days, settings.attendance_keep_days
+        if attendance is not None and (activity is None or attendance < activity):
+            raise ApiError(
+                422, "invalid_retention", "Attendance cannot be deleted before the activity."
+            )
+        settings.delete_from = datetime.now(UTC) + DELETION_STARTS_AFTER
     if changes:
         audit.record(
             db,
@@ -159,6 +178,66 @@ async def update_organization_settings(
         await db.flush()
         await db.refresh(settings)
     return SettingsOut.model_validate(settings)
+
+
+def _owner(tenant: TenantContext) -> None:
+    if not tenant.is_owner:
+        raise forbidden("Only an owner can decide that.")
+
+
+@organizations.post("/{organization_id}/deletion")
+async def schedule_deletion(
+    body: DeletionIn, request: Request, tasks: BackgroundTasks, db: DbSession, tenant: CanUpdateOrg
+) -> OrganizationOut:
+    """Delete the organization with everything in it after 14 days. Every owner gets an email."""
+    _owner(tenant)
+    await enforce(DELETIONS_PER_USER, str(tenant.user.id))
+    if not await verify_password(tenant.user.password_hash, body.password):
+        raise ApiError(400, "invalid_password", "The password is not correct.")
+    if body.name.strip() != tenant.organization.name:
+        raise ApiError(400, "wrong_name", "This is not the name of the organization.")
+    if any(
+        (row.status in PAID and not row.cancel_at_end) or row.status == SubscriptionStatus.SCHEDULED
+        for row in await live_rows(db, tenant.org_id)
+        if row.external_id
+    ):
+        raise ApiError(409, "subscription_running", "Cancel the subscription first.")
+    if tenant.organization.delete_at is None:
+        tenant.organization.delete_at = datetime.now(UTC) + ORGANIZATION_DELETED_AFTER
+        await _record_deletion(request, db, tenant, "organization.deletion_scheduled")
+        owners = await db.scalars(
+            select(User.email)
+            .join(OrganizationMembership, OrganizationMembership.user_id == User.id)
+            .join(Role, Role.id == OrganizationMembership.role_id)
+            .where(OrganizationMembership.organization_id == tenant.org_id, Role.key == OWNER_ROLE)
+        )
+        for email in owners:
+            tasks.add_task(enqueue_security_email, "organization_deletion", email)
+    return OrganizationOut.model_validate(tenant.organization)
+
+
+@organizations.delete("/{organization_id}/deletion")
+async def cancel_deletion(request: Request, db: DbSession, tenant: CanUpdateOrg) -> OrganizationOut:
+    _owner(tenant)
+    if tenant.organization.delete_at is not None:
+        tenant.organization.delete_at = None
+        await _record_deletion(request, db, tenant, "organization.deletion_cancelled")
+    return OrganizationOut.model_validate(tenant.organization)
+
+
+async def _record_deletion(
+    request: Request, db: DbSession, tenant: TenantContext, action: str
+) -> None:
+    audit.record(
+        db,
+        request,
+        action,
+        actor_id=tenant.user.id,
+        org_id=tenant.org_id,
+        target_type="organization",
+        target_id=tenant.org_id,
+    )
+    await db.flush()
 
 
 # Members

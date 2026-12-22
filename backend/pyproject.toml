@@ -9,6 +9,7 @@ dependencies = [
   "argon2-cffi>=25.1",
   "boto3>=1.45.6",
   "celery[redis]>=5.7",
+  "cryptography",
   "email-validator>=2.4",
   "fastapi>=0.168",
   "fpdf2>=2.8",

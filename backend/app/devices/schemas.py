@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
+from app.core.moment import ComputerTime
 from app.devices.models import DeviceStatus, EventKind
 from app.monitoring.schemas import NowIn
 
@@ -59,6 +60,7 @@ class EnrollOut(BaseModel):
 
 
 class HeartbeatIn(Strict):
+    # Any time, because this is how managers learn about a wrong clock.
     sent_at: AwareDatetime
     os_version: Label
     agent_version: Version
@@ -83,11 +85,11 @@ class CredentialOut(BaseModel):
 class EventIn(Strict):
     id: uuid.UUID
     kind: EventKind
-    occurred_at: AwareDatetime
+    occurred_at: ComputerTime
 
 
 class EventsIn(Strict):
-    sent_at: AwareDatetime
+    sent_at: ComputerTime
     events: list[EventIn] = Field(min_length=1, max_length=200)
 
 

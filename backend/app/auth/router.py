@@ -5,18 +5,19 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, Request, Response
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
 
 from app.admin.models import PlatformAdmin
 from app.audit import service as audit
-from app.auth import service
+from app.auth import second_factor, service
 from app.auth.deps import DbSession, SignedIn, open_support, support_role
 from app.auth.models import TokenPurpose, User, UserSession
 from app.auth.schemas import (
     AccessTokenOut,
     ChangePasswordIn,
+    DeleteAccountIn,
     EmailIn,
     LoginIn,
     MembershipOut,
@@ -170,8 +171,15 @@ async def login(body: LoginIn, request: Request, db: DbSession) -> JSONResponse:
 
     if needs_rehash(user.password_hash):
         user.password_hash = await hash_password(body.password)
+    needs_code = await second_factor.is_on(db, user.id)
+    if needs_code:
+        if body.code is None:
+            raise ApiError(401, "second_factor_needed", "Enter the code from your app.")
+        await second_factor.check(db, request, user, body.code)
     user.last_login_at = datetime.now(UTC)
-    issued = await service.start_session(db, user, ip, request.headers.get("user-agent"))
+    issued = await service.start_session(
+        db, user, ip, request.headers.get("user-agent"), second_factor=needs_code
+    )
     audit.record(
         db,
         request,
@@ -272,6 +280,32 @@ async def change_password(
     tasks.add_task(enqueue_security_email, "password_changed", current.user.email)
 
 
+@router.post("/delete-account", status_code=204, dependencies=[FromTrustedOrigin])
+async def delete_account(
+    body: DeleteAccountIn, request: Request, db: DbSession, current: SignedIn
+) -> Response:
+    """Delete the own account at once. What an organization recorded stays with the organization."""
+    await enforce(PASSWORD_CHANGE_PER_USER, str(current.user.id))
+    if not await verify_password(current.user.password_hash, body.password):
+        raise ApiError(400, "invalid_password", "The password is not correct.")
+    if await second_factor.is_on(db, current.user.id):
+        if body.code is None:
+            raise ApiError(400, "second_factor_needed", "Enter the code from your app.")
+        await second_factor.check(db, request, current.user, body.code)
+    if await db.get(PlatformAdmin, current.user.id) is not None:
+        raise ApiError(409, "is_staff", "Whoever runs the server has to remove you first.")
+    if not await db.scalar(select(func.delete_own_account())):
+        raise ApiError(
+            409,
+            "last_owner",
+            "You are the only owner of an organization. Make someone else an owner, or delete it.",
+        )
+    audit.record(db, request, "auth.account_deleted")
+    response = Response(status_code=204)
+    _clear_cookie(response)
+    return response
+
+
 @router.get("/me")
 async def me(db: DbSession, current: SignedIn) -> MeOut:
     rows = await db.execute(
@@ -300,7 +334,11 @@ async def me(db: DbSession, current: SignedIn) -> MeOut:
     ]
     staff = await db.get(PlatformAdmin, current.user.id) is not None
     mine = {m.organization_id for m in memberships}
-    for access in (await db.scalars(open_support(current.user.id))).all() if staff else []:
+    for access in (
+        (await db.scalars(open_support(current.user.id))).all()
+        if staff and current.second_factor
+        else []
+    ):
         if access.organization_id in mine:
             continue
         mine.add(access.organization_id)
@@ -322,6 +360,7 @@ async def me(db: DbSession, current: SignedIn) -> MeOut:
     return MeOut(
         user=UserOut.model_validate(current.user),
         is_platform_admin=staff,
+        second_factor=current.second_factor,
         memberships=memberships,
     )
 

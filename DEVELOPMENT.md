@@ -81,6 +81,31 @@ Set `E2E_BROWSER_PATH` to use an installed Chrome or Chromium instead.
 For live reload, run `API_ORIGIN=http://localhost:8000 npm run dev` with the API running on that
 port, and set the API's `WP_PUBLIC_WEB_URL` to `http://localhost:3000`.
 
+## Security checks
+
+```sh
+uv run --no-project --with httpx --with pyjwt --with "schemathesis>=4.36" python scripts/security_check.py
+```
+
+It needs the running system with the stand-ins, `docker compose -f compose.yaml -f compose.e2e.yaml up -d --wait`, and attacks it for about 90 seconds: missing and forged tokens, other
+organizations, private addresses, headers, huge requests, and thousands of unusual requests as a customer, as
+the staff and as a computer. It adds organizations of its own, so never use a system with real data. With `--throwaway`
+it also tries to change plans.
+
+GitHub runs it for each push, together with scans of the packages, the images, the repository and the code (CodeQL).
+
+## Failure, backup and load checks
+
+These use the running system. The first two stop parts of it for some seconds, and none may run against a system that people use.
+
+```sh
+docker compose up -d --wait
+uv run --no-project --with httpx --with pyjwt python scripts/failure_check.py  # about 80 seconds
+uv run --no-project --with httpx --with pyjwt python scripts/backup_check.py   # about a minute
+```
+
+The load test needs a system of its own. Its commands are at the top of `scripts/load_test.py`.
+
 ## Settings
 
 All backend settings are in `backend/app/core/config.py` and use the `WP_` prefix. In staging and
@@ -95,6 +120,7 @@ CORS or SMTP without TLS.
 | `WP_REDIS_URL` | all | Rate limits and job queue |
 | `WP_PUBLIC_WEB_URL` | all | Origin of the web application |
 | `WP_JWT_SECRET` | all | Signs access tokens, at least 32 characters |
+| `WP_ENCRYPTION_KEY`, `WP_ENCRYPTION_PREVIOUS_KEY` | API | Encrypts the keys of authenticator apps. Required when deployed. Without it, development uses `WP_JWT_SECRET` |
 | `WP_SMTP_*`, `WP_EMAIL_FROM` | worker | Outgoing email |
 | `WP_AI_*` | API, AI worker | Optional AI provider, see [AI](docs/AI.md) |
 | `WP_BILLING_*`, `WP_TRIAL_DAYS` | API, worker | Optional payment provider, see [BILLING](docs/BILLING.md) |

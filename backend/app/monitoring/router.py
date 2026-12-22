@@ -47,6 +47,7 @@ from app.monitoring.schemas import (
     Window,
 )
 from app.organizations.permissions import Permission
+from app.organizations.retention import kept_since
 from app.screenshots.models import Screenshot
 from app.structure.models import Team
 
@@ -330,20 +331,22 @@ async def store_activity(body: ActivityBatch, db: DbSession, current: CurrentDev
 
     # Late records from paid time still count.
     until = (await entitlements_of(db, device.organization_id)).ended_at or now
+    # Older days are deleted or will be soon. A part of one would replace the whole day.
+    since = await kept_since(db, device.organization_id, now)
 
-    def past(span: SpanIn) -> bool:
-        return span.started_at - correction < until
+    def kept(span: SpanIn) -> bool:
+        return since <= span.started_at - correction < until
 
     spans = [
         {**common, "id": s.id, "kind": s.kind, **times(s)}
         for s in body.activity
-        if "activity" in allowed and past(s)
+        if "activity" in allowed and kept(s)
     ]
     usage = [
         {**common, "id": s.id, "kind": s.kind, "name": s.name, **times(s)}
         for s in body.usage
         if s.kind in allowed
-        and past(s)
+        and kept(s)
         and not (
             s.kind == UsageKind.WEBSITE and service.is_excluded(s.name, policy.excluded_websites)
         )

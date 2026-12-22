@@ -18,6 +18,7 @@ x-backend: &backend
     WP_REDIS_URL: redis://redis:6379/0
     WP_PUBLIC_WEB_URL: http://localhost:${WP_PORT:-8080}
     WP_JWT_SECRET: ${WP_JWT_SECRET:?run scripts/setup-env first}
+    WP_ENCRYPTION_KEY: ${WP_ENCRYPTION_KEY:-}
     WP_SMTP_HOST: mailpit
     WP_SMTP_PORT: "1025"
     WP_S3_ENDPOINT_URL: http://objectstore:8333

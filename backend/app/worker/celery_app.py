@@ -4,9 +4,18 @@ from typing import Any
 
 from celery import Celery
 from celery.signals import setup_logging
+from sqlalchemy.exc import OperationalError
 
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.core.storage import StorageError
+
+# For jobs that somebody waits for: the database or the storage is back after some minutes.
+RETRY_WHEN_UNAVAILABLE: dict[str, Any] = {
+    "autoretry_for": (OperationalError, *StorageError),
+    "retry_backoff": 5,
+    "max_retries": 6,
+}
 
 celery_app = Celery(
     "workpulse",
@@ -18,6 +27,7 @@ celery_app = Celery(
         "app.notifications.tasks",
         "app.reports.schedules",
         "app.reports.tasks",
+        "app.worker.erasure",
         "app.worker.maintenance",
         "app.worker.runs",
     ],
@@ -72,6 +82,14 @@ celery_app.conf.update(
         "run-schedules": {
             "task": "schedules.run",
             "schedule": 300.0,
+        },
+        "purge-recorded-data": {
+            "task": "maintenance.purge_recorded_data",
+            "schedule": 3600.0,
+        },
+        "erase": {
+            "task": "maintenance.erase",
+            "schedule": 3600.0,
         },
         "purge-notifications": {
             "task": "maintenance.purge_notifications",
