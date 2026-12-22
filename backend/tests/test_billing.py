@@ -365,8 +365,8 @@ def test_a_better_plan_starts_at_once_for_the_difference(
         15,
     )
     assert shop.api.subscriptions[old]["status"] == "cancelled"
-    paid = {i["amount"] for i in account.call("GET", "/billing/invoices").json()} - {149000}
-    assert paid == {pytest.approx(quote["due_now"], rel=0.001)}
+    paid = sorted(i["amount"] for i in account.call("GET", "/billing/invoices").json())
+    assert paid == [pytest.approx(quote["due_now"], rel=0.001), 149000]
     pass_time(owner_engine, shop, 15)
     shop.api.charge(new)
     tell(account, shop, "subscription.charged")
@@ -548,6 +548,33 @@ def test_seats_are_a_limit_also_for_parallel_requests(
     assert add_people(account, 1, 20) == [201]
     back = account.call("PATCH", f"/employees/{people[0]['id']}", json={"status": "active"})
     assert (back.status_code, back.json()["error"]["code"]) == (409, "seat_limit")
+
+
+def test_nobody_adds_employees_between_choosing_seats_and_paying(
+    make_account: MakeAccount, shop: Shop
+) -> None:
+    account = make_account()
+    assert add_people(account, 1) == [201]
+    checkout(account, seats=2)
+    assert add_people(account, 2, start=1) == [201, 409]
+    # Choosing more seats replaces the first choice.
+    checkout(account, seats=3)
+    assert add_people(account, 2, start=2) == [201, 409]
+    shop.api.pay(shop.last)
+    tell(account, shop, "subscription.activated")
+    assert now_has(account)["seats"] == {"used": 3, "limit": 3}
+
+
+def test_a_smaller_plan_that_waits_limits_the_seats_already(
+    make_account: MakeAccount, shop: Shop
+) -> None:
+    account = make_account()
+    buy(account, shop, seats=10)
+    checkout(account, seats=1)
+    shop.api.pay(shop.last)
+    tell(account, shop, "subscription.authenticated")
+    assert now_has(account)["next"]["status"] == "scheduled"
+    assert add_people(account, 2) == [201, 409]
 
 
 def test_a_plan_without_a_feature_refuses_it(

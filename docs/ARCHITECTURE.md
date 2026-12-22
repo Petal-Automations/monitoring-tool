@@ -29,9 +29,10 @@ different commands, so they scale separately and always run the same code.
 | `analytics` | Totals for each day, categories, comparisons | Phase 8 |
 | `reports` | CSV and PDF files, made in the background | Phase 8 |
 | `ai` | Summaries and questions, with an exchangeable provider | Phase 9 |
+| `billing` | Plans, limits, subscriptions, with an exchangeable payment provider | Phase 10 |
 | `portal` | What employees see about themselves | Phase 5 |
 
-Later phases add `billing` and `admin`.
+A later phase adds `admin`.
 
 ## Tenant isolation
 
@@ -109,6 +110,12 @@ A separate worker makes it, because a provider can take a minute. It acts with t
 that moment, and holds no database connection while it waits. The provider returns a query or text in a fixed
 form, and never reaches the database. [AI](AI.md) explains the steps, what is sent and how it is checked.
 
+## The way of a payment
+
+The provider's own page takes the payment. Its webhook only says that something happened: a job then asks the
+provider what is true, and only that answer changes a plan. A regular check finds what a lost webhook missed. Every
+limit in the product asks one function, `entitlements_of`. [BILLING](BILLING.md) explains the steps.
+
 ## Decisions
 
 | Decision | Reason |
@@ -125,6 +132,9 @@ form, and never reaches the database. [AI](AI.md) explains the steps, what is se
 | The WebSocket carries no data | One place decides what a person may see, and a mistake in the live channel cannot leak anything. |
 | Attendance numbers are calculated when asked, usage is stored for each day | Corrections, leave and holidays change past days, and 40,000 days take 1.4 seconds. Usage has far more rows, so its daily totals are stored. |
 | The AI chooses from a list of numbers and does not calculate | Each number can be compared with the data by a program. A wrong one is left out instead of shown. |
+| Webhooks trigger a question and are not believed | Repeated, late or reordered messages cannot do harm, and no order of events has to be programmed. |
+| Every change of plan is a new subscription | Razorpay cannot change one that is paid by UPI, eMandate or many Indian cards. |
+| Without a payment provider, nothing is limited | Nobody could pay there. |
 | Rate limits fail closed | They guard credentials. Without Redis, sign-in answers 503. |
 | SeaweedFS as local object storage | MinIO's open-source repository is archived. The application uses only the S3 API. |
 | `user_sessions` instead of `employee_sessions` | Sessions belong to a user, who can be in several organizations. |

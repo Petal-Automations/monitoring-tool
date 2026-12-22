@@ -7,11 +7,11 @@ program, it also has a payment page and sends signed webhooks, for the browser t
 import base64
 import hashlib
 import hmac
-import itertools
 import json
 import os
 import time
 import urllib.request
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -28,9 +28,7 @@ class StandIn:
     def __init__(self, key: str, secret: str, page: str = "https://pay.example") -> None:
         self._auth = "Basic " + base64.b64encode(f"{key}:{secret}".encode()).decode()
         self._page = page
-        self._ids = itertools.count(1)
         self.offset = 0
-        self.plans: dict[str, dict[str, Any]] = {}
         self.subscriptions: dict[str, dict[str, Any]] = {}
         self.invoices: list[dict[str, Any]] = []
         self.requests: list[tuple[str, str, dict[str, Any]]] = []
@@ -39,7 +37,7 @@ class StandIn:
         return int(time.time()) + self.offset
 
     def _id(self, kind: str) -> str:
-        return f"{kind}_{next(self._ids):014d}"
+        return f"{kind}_{uuid.uuid4().hex[:14]}"
 
     # The API
 
@@ -60,9 +58,9 @@ class StandIn:
     ) -> dict[str, Any]:
         match method, path:
             case "POST", ["plans"]:
-                plan = {"id": self._id("plan"), **body}
-                self.plans[plan["id"]] = plan
-                return plan
+                # The ID says everything, because WorkPulse still knows it after a restart of this.
+                item = body["item"]
+                return {"id": f"plan_{body['period']}_{item['amount']}_{item['currency']}", **body}
             case "POST", ["subscriptions"]:
                 return self._create(body)
             case "GET", ["subscriptions", key]:
@@ -81,7 +79,7 @@ class StandIn:
         return self.subscriptions[key]
 
     def _create(self, body: dict[str, Any]) -> dict[str, Any]:
-        if body["plan_id"] not in self.plans:
+        if not body["plan_id"].startswith("plan_"):
             raise Refused("The id provided does not exist")
         if body.get("start_at", self.now() + 1) <= self.now():
             raise Refused("The start time must be in the future")
@@ -124,7 +122,7 @@ class StandIn:
                 "subscription_id": found["id"],
                 "status": "paid",
                 "amount": amount,
-                "currency": self.plans[found["plan_id"]]["item"]["currency"],
+                "currency": found["plan_id"].split("_")[3],
                 "issued_at": self.now(),
                 "paid_at": self.now(),
                 "payment_id": self._id("pay"),
@@ -150,15 +148,15 @@ class StandIn:
         if found["cancel_at_cycle_end"]:
             found["status"] = "cancelled"
             return
-        plan = self.plans[found["plan_id"]]
+        _, period, amount, _ = found["plan_id"].split("_")
         start = found["current_end"] or found["start_at"] or self.now()
         found.update(
             status="active",
             current_start=start,
-            current_end=start + LENGTH[plan["period"]],
+            current_end=start + LENGTH[period],
             paid_count=found["paid_count"] + 1,
         )
-        self._invoice(found, plan["item"]["amount"] * found["quantity"])
+        self._invoice(found, int(amount) * found["quantity"])
 
     def event(self, kind: str, key: str, number: int = 1) -> bytes:
         payload = {"subscription": {"entity": self.subscriptions[key]}}

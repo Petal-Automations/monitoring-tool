@@ -130,9 +130,23 @@ async def assert_free_seat(db: AsyncSession, org_id: uuid.UUID) -> None:
     found = await entitlements_of(db, org_id)
     if not found.has_access:
         raise ApiError(403, "subscription_ended", "Your organization has no active subscription.")
-    if found.seats is not None and await db.scalar(employees_query(org_id)) >= found.seats:
+    employees = await db.scalar(employees_query(org_id)) or 0
+    if found.seats is not None and employees >= found.seats:
         raise ApiError(
             409, "seat_limit", f"All {found.seats} seats of your plan are taken. Add seats first."
+        )
+    # Otherwise someone could choose few seats, add many employees, and only then pay.
+    chosen = await db.scalar(
+        select(func.min(Subscription.seats)).where(
+            Subscription.organization_id == org_id,
+            Subscription.status.in_([SubscriptionStatus.CHECKOUT, SubscriptionStatus.SCHEDULED]),
+        )
+    )
+    if chosen is not None and employees >= chosen:
+        raise ApiError(
+            409,
+            "seat_limit",
+            f"You have chosen a plan with {chosen} seats. Choose more seats first.",
         )
 
 

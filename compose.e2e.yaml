@@ -1,28 +1,61 @@
-# Only for the browser tests: a stand-in for the AI provider, so that no test costs money or needs
-# a key. Use it with: docker compose -f compose.yaml -f compose.e2e.yaml up -d --wait
+# Only for the browser tests: stand-ins for the AI and the payment provider, so that no test costs
+# money or needs a key. Use it with: docker compose -f compose.yaml -f compose.e2e.yaml up -d --wait
+x-payment-keys: &payment-keys
+  WP_BILLING_KEY_ID: rzp_test_stand_in
+  WP_BILLING_KEY_SECRET: not-a-real-secret
+  WP_BILLING_WEBHOOK_SECRET: not-a-real-webhook-secret
+
 x-stand-in: &stand-in
+  <<: *payment-keys
   WP_AI_PROVIDER: anthropic
   WP_AI_API_KEY: not-a-real-key
   # The browser test runs only if it sees this name.
   WP_AI_MODEL: stand-in
   WP_AI_BASE_URL: http://ai-stand-in:8900
+  WP_BILLING_PROVIDER: razorpay
+  WP_BILLING_BASE_URL: http://payment-stand-in:8901
+
+x-program: &program
+  image: workpulse/backend:local
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
 
 services:
   api:
+    environment: *stand-in
+
+  worker:
+    environment: *stand-in
+
+  report-worker:
     environment: *stand-in
 
   ai-worker:
     environment: *stand-in
 
   ai-stand-in:
-    image: workpulse/backend:local
+    <<: *program
     command: [python, /stand-in/ai_stand_in.py]
     volumes: ["./scripts/ai_stand_in.py:/stand-in/ai_stand_in.py:ro"]
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
     healthcheck:
       test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8900), 2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+
+  payment-stand-in:
+    <<: *program
+    command: [python, /stand-in/payment_stand_in.py]
+    volumes: ["./scripts/payment_stand_in.py:/stand-in/payment_stand_in.py:ro"]
+    environment:
+      <<: *payment-keys
+      WEBHOOK_URL: http://api:8000/api/v1/billing/webhooks/razorpay
+      PAGE_URL: http://localhost:8901
+    # The browser opens its payment page.
+    ports: ["127.0.0.1:8901:8901"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8901), 2)"]
       interval: 2s
       timeout: 3s
       retries: 10

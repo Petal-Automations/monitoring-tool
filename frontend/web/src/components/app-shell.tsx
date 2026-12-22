@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
   BriefcaseBusiness,
@@ -8,6 +9,7 @@ import {
   CalendarDays,
   ChartColumn,
   ChartNoAxesGantt,
+  CreditCard,
   Eye,
   FileDown,
   IdCard,
@@ -24,10 +26,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import type { Permission } from "@/lib/api";
+import { warning } from "@/app/app/billing/status";
+import { api, type Permission, type Schemas } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
@@ -82,8 +85,29 @@ const ITEMS: Item[] = [
     icon: Building2,
     permission: "organization.read",
   },
+  { href: "/app/billing", label: "Subscription", icon: CreditCard, permission: "billing.read" },
   { href: "/app/account", label: "Your account", icon: UserRound },
 ];
+
+function BillingWarning() {
+  const orgId = useSession().org.organization_id;
+  const subscription = useQuery({
+    queryKey: [orgId, "/billing/subscription"],
+    queryFn: () => api<Schemas["SubscriptionOut"]>("/billing/subscription", { orgId }),
+    staleTime: 300_000,
+  });
+  const [now] = useState(() => Date.now());
+  const text = subscription.data && warning(subscription.data, now);
+  if (!text) return null;
+  return (
+    <p className="mb-6 rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
+      {text}{" "}
+      <Link href="/app/billing" className="font-medium underline">
+        Open the subscription
+      </Link>
+    </p>
+  );
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, org, memberships, can, selectOrg, signOut } = useSession();
@@ -159,6 +183,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
       {/* A new key drops page state, such as filters, that belongs to the previous organization. */}
       <main key={org.organization_id} className="mx-auto w-full max-w-6xl px-4 py-8 lg:px-10">
+        {can("billing.read") && pathname !== "/app/billing" && <BillingWarning />}
         {children}
       </main>
     </div>

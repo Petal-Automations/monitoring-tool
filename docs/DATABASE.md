@@ -35,6 +35,12 @@ PostgreSQL 17. Primary keys are UUIDs and all timestamps are stored in UTC with 
 | `ai_settings` | Which AI provider an organization agreed to, and whether names of programs may be sent | Yes |
 | `ai_insights` | Summaries and answers with the numbers they are based on, for 30 days | Yes |
 | `ai_usage` | Tokens of each organization and month. It stays when summaries are deleted. | Yes |
+| `subscription_plans`, `plan_prices` | The price list. The application can only read it. | No, public |
+| `provider_prices` | IDs of the prices at the payment provider | No, not tenant data |
+| `subscriptions` | Trials and subscriptions, with the time they give access | Yes |
+| `invoices` | Charges and their state, as the provider reports them | Yes |
+| `usage_records` | Highest number of employees and storage of each day | Yes |
+| `billing_webhook_events` | Which messages came from the provider, without their content, for 90 days | No, the tenant is not known when they arrive |
 
 Only digests of refresh, verification, reset and invitation tokens are stored. References between
 tenant tables use a composite key that includes the organization, so a role, team or schedule from
@@ -51,9 +57,10 @@ profile.
 
 | Phase | Tables |
 |---|---|
-| 9 | `ai_insights` |
-| 10 | `subscription_plans`, `subscriptions`, `feature_entitlements`, `billing_customers`, `invoices`, `payment_transactions`, `usage_records`, `billing_webhook_events` |
 | 11 | `notification_events`, `organization_domains`, `admin_actions`, `system_settings`, `background_jobs` |
+
+The brief's `feature_entitlements` are columns of the plan. `invoices` has the ID of the payment, so
+`payment_transactions` is not needed, and customers exist only at the provider, so neither is `billing_customers`.
 
 The brief listed one table for each kind of session, event and exclusion in Phase 5. Two span tables hold
 all of them, and exclusions are columns of the policy. They grow with every device: at most 12
@@ -75,6 +82,9 @@ their keys.
 
 `organization_ids()` runs with the rights of the owner role and returns only the IDs of organizations.
 Scheduled jobs need it, because row-level security hides all organizations from them otherwise.
+
+`subscription_owner()` works in the same way and returns the organization and ID of one subscription, for a webhook that knows
+only the provider's ID.
 
 ## Roles
 

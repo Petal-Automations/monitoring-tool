@@ -3,8 +3,8 @@
 A multi-tenant SaaS platform for transparent, authorized workforce monitoring.
 
 **Status: in development.** Organizations, sign-in, roles, employees, teams, schedules, invitations,
-the audit log, monitoring policies, attendance, leave, activity, screenshots, the live page, analytics, reports and optional AI summaries work, with a Windows agent
-that records only what a policy allows and the employee has accepted. Billing is not built yet.
+the audit log, monitoring policies, attendance, leave, activity, screenshots, the live page, analytics, reports, optional AI summaries and subscription billing work, with a Windows agent
+that records only what a policy allows and the employee has accepted.
 See [the plan](docs/IMPLEMENTATION_PLAN.md) for the status of every
 feature.
 
@@ -37,9 +37,10 @@ Create an organization, open the email in Mailpit, follow the link, then sign in
 | [PRIVACY](docs/PRIVACY.md) | Data collected, limits and retention |
 | [ANALYTICS](docs/ANALYTICS.md) | How every number is calculated, categories and reports |
 | [AI](docs/AI.md) | AI summaries: turning them on, what is sent, how numbers are checked |
+| [BILLING](docs/BILLING.md) | Plans, limits, connecting the payment provider, before you take money |
 | [WINDOWS_AGENT](docs/WINDOWS_AGENT.md) | What the agent records, linking a computer, building the installer |
 | [DEVELOPMENT](DEVELOPMENT.md) | Working on the code, tests, troubleshooting |
 | [CHANGELOG](CHANGELOG.md) | What changed |
 
-The guides for deployment, monitoring, billing, and backup and restore are
+The guides for deployment, monitoring, and backup and restore are
 written in the phase that builds each of them.

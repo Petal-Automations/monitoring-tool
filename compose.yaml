@@ -30,6 +30,12 @@ x-backend: &backend
     WP_AI_API_KEY: ${WP_AI_API_KEY:-}
     WP_AI_MODEL: ${WP_AI_MODEL:-}
     WP_AI_TOKENS_PER_MONTH: ${WP_AI_TOKENS_PER_MONTH:-}
+    # Without a payment provider, nothing is limited. See docs/BILLING.md.
+    WP_BILLING_PROVIDER: ${WP_BILLING_PROVIDER:-}
+    WP_BILLING_KEY_ID: ${WP_BILLING_KEY_ID:-}
+    WP_BILLING_KEY_SECRET: ${WP_BILLING_KEY_SECRET:-}
+    WP_BILLING_WEBHOOK_SECRET: ${WP_BILLING_WEBHOOK_SECRET:-}
+    WP_TRIAL_DAYS: ${WP_TRIAL_DAYS:-14}
     # Safe here only because the API port is not published: every caller is the gateway.
     FORWARDED_ALLOW_IPS: "*"
 

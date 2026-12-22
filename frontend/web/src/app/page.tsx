@@ -20,6 +20,9 @@ export default function LandingPage() {
         <Logo />
         <nav className="flex gap-2">
           <Button asChild variant="ghost">
+            <Link href="/pricing">Pricing</Link>
+          </Button>
+          <Button asChild variant="ghost">
             <Link href="/login">Sign in</Link>
           </Button>
         </nav>

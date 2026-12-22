@@ -24,6 +24,10 @@ This describes what is built today. No external penetration test has been done.
 | Instructions hidden in a question, a team name or a program name | The model has no tools and no database access, and returns only a fixed form. The server checks teams, people and rights itself, and shows the text without formatting or links | Rights and form, yes |
 | An AI invents numbers, or answers about other teams | Statements with a number or person that is not in their facts are left out; facts are read with the reader's rights, which are checked again when a text is opened | Yes |
 | Costs through many AI requests | 30 an hour for each person, a monthly limit for each organization that also counts failed requests | Yes |
+| A paid plan without a payment | No redirect is believed. The webhook needs an HMAC signature of its exact bytes, and even then the provider is asked for the state and the paid invoices | Yes, with a stand-in for the provider |
+| Repeated, old or invented webhooks | Each is stored and used once; its content never changes a plan; at most 256 KB | Yes |
+| More employees than paid for | Counted under a lock at each new or reactivated employee; seats that were chosen but not paid yet count already | Yes, with parallel requests |
+| Card data | Entered only on the page of the provider. WorkPulse stores amounts, states and IDs | By design |
 | Harmful or false uploads | The signed address fixes size, type and SHA-256; the server decodes the whole JPEG before anyone can see it, and deletes anything else | Yes |
 | Screenshots kept too long | A job deletes expired pictures from storage and database every 15 minutes, and nobody can open one after its time; the agent also deletes expired pictures that wait on the computer | Yes |
 | A live page that stays open after access ended | The connection proves token, membership and permission every minute; it carries no data; the token is in a message, not in the address | Yes |
@@ -55,6 +59,8 @@ session until either side refreshes later, and that reuse ends it.
   something happened in the organization.
 - The wording of AI texts is not checked, only numbers and people. The page says so and shows the facts.
 - A nickname or a misspelled name in a question goes to the AI provider as it was typed.
+- The platform's own staff can change plans and prices only in the database, and that is not in the audit log until Phase 11.
+- One account can create up to 10 organizations, each with a trial.
 - An employee's export is not in the audit log.
 - A signed address works for anyone who has it, for 60 seconds. Uploads have 5 minutes.
 - A changed agent could upload the same picture again within 5 minutes after it was deleted. Nobody could
@@ -68,7 +74,7 @@ session until either side refreshes later, and that reuse ends it.
 
 ## Not built yet
 
-Multi-factor authentication, signing and automatic updates of the agent, webhook verification, support
+Multi-factor authentication, signing and automatic updates of the agent, support
 access controls, encryption at rest (a deployment setting) and secret management for Kubernetes.
 
 ## Operations

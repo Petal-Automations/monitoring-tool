@@ -95,7 +95,7 @@ internal sealed class StatusForm : Form
     {
         ActivityState.NoticeNotAccepted =>
             "Your organization changed what is recorded. Your activity is not recorded until you accept that.",
-        ActivityState.OutsideHours => "These are not your working hours.",
+        ActivityState.OutsideHours => "Your organization records nothing at this time, for example because these are not your working hours.",
         ActivityState.OnBreak => "Only the length of your break is recorded.",
         _ => null,
     };

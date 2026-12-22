@@ -71,6 +71,13 @@ const ACTIONS: Record<string, string> = {
   "report.created": "Made a report",
   "report.downloaded": "Downloaded a report",
   "report.deleted": "Deleted a report",
+  "ai.settings_updated": "Changed the AI settings",
+  "ai.requested": "Asked the AI for a text",
+  "ai.deleted": "Deleted an AI text",
+  "billing.checkout_started": "Opened a payment page",
+  "billing.cancelled": "Cancelled the renewal of the subscription",
+  "billing.subscription_changed": "Confirmed a change of the subscription",
+  "billing.subscription_replaced": "Ended the previous subscription",
   "leave.created": "Added leave",
   "leave.deleted": "Deleted leave",
   "department.created": "Created a department",
@@ -98,6 +105,7 @@ export function describeAction(action: string) {
 /** Employees link computers and accept notices in the agent, where nobody is signed in. */
 export function actorOf(entry: AuditLog) {
   if (entry.actor_name) return entry.actor_name;
+  if (entry.action.startsWith("billing.")) return "The payment provider";
   return ["device.enrolled", "device.notice_accepted"].includes(entry.action)
     ? "The employee, on the computer"
     : "Deleted user";

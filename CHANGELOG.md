@@ -27,6 +27,11 @@
 - AI summaries and questions in plain language, off by default. Each statement shows its numbers, statements with
   other numbers are left out, and employees appear at the provider only as codes (Phase 9).
 
+- Plans with prices, limits and features, a 14-day trial, a public price list, and a subscription page (Phase 10).
+- Payments through Razorpay, off until the server has its keys. A plan opens only after the provider confirms the
+  payment (Phase 10).
+- A report about seats and storage for each day (Phase 10).
+
 ### Changed
 - Days before an employee was added or hired no longer count as absent (Phase 8).
 - A computer that shuts down counts as not connected at once, and not after 3 minutes (Phase 7).

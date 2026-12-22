@@ -72,6 +72,11 @@ const KINDS: Record<Report["kind"], Kind> = {
     about: "The status of every linked computer at this moment.",
     permission: "devices.read",
   },
+  subscription: {
+    label: "Subscription usage",
+    about: "Active employees, seats and storage of the whole organization on each day.",
+    permission: "billing.read",
+  },
 };
 
 const ERRORS: Record<string, string> = {
@@ -128,8 +133,8 @@ function NewReport() {
     kind,
     format,
     ...period,
-    team_id: team || null,
-    department_id: department || null,
+    team_id: (kind !== "subscription" && team) || null,
+    department_id: (kind !== "subscription" && department) || null,
   };
   return (
     <Panel className="p-5" aria-label="New report">
@@ -162,8 +167,12 @@ function NewReport() {
           {kind !== "devices" && (
             <PeriodFields initial="last_month" days={days} onChange={setDays} />
           )}
-          <TeamField value={team} onChange={setTeam} />
-          <DepartmentField value={department} onChange={setDepartment} />
+          {kind !== "subscription" && (
+            <>
+              <TeamField value={team} onChange={setTeam} />
+              <DepartmentField value={department} onChange={setDepartment} />
+            </>
+          )}
         </div>
         <p className="mt-4 text-muted">{KINDS[kind].about}</p>
         <Button type="submit" className="mt-4" disabled={start.isPending}>

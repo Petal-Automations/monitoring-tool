@@ -11,6 +11,7 @@ also shows it at `/api/docs`; staging and production do not.
 - **Errors.** `{"error": {"code", "message", "request_id", "details"}}`. `details` lists invalid
   fields. An ID from another tenant answers 404, like one that does not exist.
 - **Lists.** `page` and `page_size` (at most 100) in, `items`, `total`, `page` and `page_size` out.
+- **Limits of the plan.** 403 `subscription_ended` or `plan_feature`, and 409 `seat_limit`.
 - **Rate limits.** Status 429 with `Retry-After`.
 
 ## Implemented
@@ -53,6 +54,10 @@ also shows it at `/api/docs`; staging and production do not.
 | `GET /ai/settings` | `ai.use` |
 | `PATCH /ai/settings` | `ai.manage` |
 | `GET, POST /ai/insights`, `GET, DELETE /ai/insights/{id}` | `ai.use` and `attendance.read`. Only one's own. Categories and programs also need `activity.read` |
+| `GET /billing/plans` | Public |
+| `GET /billing/subscription`, `/billing/invoices` | `billing.read` |
+| `POST /billing/quote`, `/billing/checkout`, `/billing/cancel` | `billing.manage` |
+| `POST /billing/webhooks/{provider}` | Public, with the signature of the provider |
 | `GET /live`, WebSocket `/live/changes` | `activity.read` |
 | `GET /screenshots`, `GET /screenshots/{id}`, `POST /screenshots/open` | `screenshots.read` |
 | `DELETE /screenshots/{id}` | `screenshots.delete` |
@@ -101,4 +106,5 @@ The other endpoints in the brief arrive with their phases. These differ:
   202, and `GET /reports` shows when the file is ready.
 - `POST /ai/insights` takes a question or the days of a summary and answers 202. `GET /ai/insights/{id}` has the text
   when its status is `ready`.
+- `POST /billing/checkout` answers with the address of a payment page. It never changes the plan.
 - `POST /policies/{id}/assign` replaces the teams and employees of that policy.

@@ -23,6 +23,7 @@ it operates, what notice or consent it needs, and how long it may keep data.
 | Daily totals of programs and websites | Analytics and reports | No deletion workflow yet |
 | Report files with any of this data | Download by the person who asked for it | 7 days, then deleted by a job |
 | AI summaries, questions and answers, with the names of employees | Shown to the person who asked | 30 days, then deleted by a job |
+| Subscription, amounts and states of payments, IDs at the payment provider. No names or cards | Billing | No deletion workflow yet |
 | Leave days, paid or unpaid. There is no field for a reason. | Attendance | No deletion workflow yet |
 
 The computer and activity data comes from the [Windows agent](WINDOWS_AGENT.md), only after the employee

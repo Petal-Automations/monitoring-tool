@@ -23,8 +23,9 @@ technology stack is used as written, with the deviations listed in
 | 7. Live dashboard | Done |
 | 8. Analytics and reports | Done |
 | 9. AI summaries | Done, except a trial with a real provider |
-| 10. Billing and subscriptions | Next |
-| 11 to 14 | `NOT_STARTED` |
+| 10. Billing and subscriptions | Done, except a trial with a real provider |
+| 11. Platform administration and notifications | Next |
+| 12 to 14 | `NOT_STARTED` |
 
 ## Feature status
 
@@ -82,7 +83,12 @@ technology stack is used as written, with the deviations listed in
 | AI: summaries and questions with checked numbers, and their page | `VERIFIED` with a stand-in for the provider |
 | AI: quality of the texts with a real provider | `IMPLEMENTED`, needs a key |
 | Reports by schedule and email, notifications | `NOT_STARTED`, planned for Phase 11 |
-| Subscription report | `NOT_STARTED`, with Phase 10 |
+| Plans, trial, limits for seats, features, storage and AI | `VERIFIED` |
+| Subscribe, upgrade, downgrade, cancel, invoices | `VERIFIED` with a stand-in for the provider: subscribe, cancel, invoices. The others `TESTED` |
+| Webhooks: signature, repetition, lost messages | `TESTED` |
+| Payments with a real Razorpay account | `IMPLEMENTED`, needs keys |
+| Tax invoices, individual Enterprise plans | `NOT_STARTED` |
+| Subscription report | `TESTED` |
 | Time partitions and load test for activity data | `NOT_STARTED`, moved to Phase 12 |
 | Device linking, credentials, rotation, revocation | `VERIFIED` with the real agent core on Linux |
 | Heartbeat, connection history, device problems | `VERIFIED` |
@@ -92,22 +98,20 @@ technology stack is used as written, with the deviations listed in
 | Installer: install, start, update, remove | `TESTED` on GitHub's Windows Server |
 | Agent on an employee's Windows 10 or 11 PC, with a real shutdown | `IMPLEMENTED`, needs a trial |
 | Signed installer and automatic updates | `NOT_STARTED`, need a certificate |
-| Public website: landing page | `VERIFIED` |
-| Public website: features, pricing, security, contact | `NOT_STARTED` |
+| Public website: landing page, pricing | `VERIFIED` |
+| Public website: features, security, contact | `NOT_STARTED` |
 | Multi-factor authentication | `NOT_STARTED` |
 
-## Phase 10: next
+## Phase 11: next
 
-1. Plans with prices, limits and features as data that can be changed: Basic, Professional, Business and Enterprise.
-2. A trial, monthly and yearly subscriptions, upgrades, downgrades and cancellation, with correct states.
-3. Seats, storage and features limited by the server. The AI allowance becomes part of a plan.
-4. A payment provider that can be exchanged. Webhooks are checked, stored, and used only once.
-5. Invoices, usage records, and the subscription report.
+1. A separate area for the platform's own staff: organizations, subscriptions, plans and prices, usage, and the health of the system.
+2. Individual plans, such as Enterprise, for single organizations.
+3. Support access to an organization only for a limited time, with a reason, and visible in that organization's audit log.
+4. Notifications in the application and by email, with settings for each person.
+5. Reports and AI summaries by schedule.
 
-Done when a paid feature opens only after a checked webhook, a repeated or false webhook changes nothing, and an
-organization cannot pass its seat limit in any way.
-
-The brief lists notifications without a phase. Email and in-app alerts and scheduled reports are planned for Phase 11.
+Done when no role inside an organization can reach the platform area, support access ends by itself, and every action there
+is recorded.
 
 ## Risks
 
@@ -126,7 +130,7 @@ The brief lists notifications without a phase. Email and in-app alerts and sched
 |---|---|
 | Windows PC for trials | Now, to confirm Phases 4 to 6 |
 | Code-signing certificate | Before a pilot, and for automatic updates |
-| Payment gateway account with test keys | Phase 10 |
+| Razorpay account with test keys, final prices, and advice on GST | Now, to try Phase 10 with a real provider |
 | Key from the Claude Console, and the decision on what data may be sent | Now, to try Phase 9 with a real provider |
 | Domain, SMTP service, Kubernetes cluster, managed PostgreSQL, S3 bucket | Phase 13, or earlier for staging |
 
