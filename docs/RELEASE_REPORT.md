@@ -49,7 +49,7 @@ stand-in or a throwaway system took the place of something real.
 | 17 | Authorized administrators can | Proven | `windows_check.py`, `screenshots.spec.ts` |
 | 18 | Each look is recorded | Proven | `screenshots.spec.ts` |
 | 19 | Dashboard shows the current state | Proven | `live.spec.ts`, `windows_check.py` |
-| 20 | Employee portal shows personal information | Proven | `attendance.spec.ts`, `people.spec.ts` |
+| 20 | Employee portal shows personal information | Proven | `live.spec.ts`, `people.spec.ts`, `screenshots.spec.ts` |
 | 21 | Reports are made and exported | Proven | `reports.spec.ts` |
 | 22 | AI summaries use only authorized data | Proven in a test system | `ai.spec.ts`, `test_ai.py`, with a stand-in for Claude |
 | 23 | Limits of the plan are enforced | Proven in a test system | `billing.spec.ts`, with a stand-in for Razorpay |
