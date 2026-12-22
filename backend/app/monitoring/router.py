@@ -265,6 +265,7 @@ async def device_policy(db: DbSession, current: CurrentDevice) -> DevicePolicy:
         record_websites=policy.record_websites,
         take_screenshots=policy.take_screenshots,
         screenshot_seconds=policy.screenshot_seconds,
+        screenshot_keep_days=policy.screenshot_keep_days,
         idle_after_seconds=policy.idle_after_minutes * 60,
         excluded_applications=policy.excluded_applications,
         excluded_websites=policy.excluded_websites,

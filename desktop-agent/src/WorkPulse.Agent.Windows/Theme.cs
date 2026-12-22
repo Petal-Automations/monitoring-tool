@@ -18,6 +18,9 @@ internal static class Theme
     public static Icon AppIcon { get; } = new(
         Assembly.GetExecutingAssembly().GetManifestResourceStream("workpulse.ico")!, SystemInformation.SmallIconSize);
 
+    /// <summary>The same icon with a red dot, for the moment after a picture of the screens.</summary>
+    public static Icon PictureIcon { get; } = WithDot(AppIcon);
+
     public static (string Title, bool Good) Describe(AgentStatus status) => status.State switch
     {
         ConnectionState.Connected or ConnectionState.Connecting or ConnectionState.Disconnected
@@ -35,6 +38,22 @@ internal static class Theme
 
     public static string BreakAction(AgentStatus status) =>
         status.Activity == ActivityState.OnBreak ? "End the break" : "Start a break";
+
+    private static Icon WithDot(Icon icon)
+    {
+        using var picture = icon.ToBitmap();
+        using (var graphics = Graphics.FromImage(picture))
+        {
+            graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            var size = picture.Width * 0.6f;
+            var place = new RectangleF(picture.Width - size, picture.Height - size, size - 1, size - 1);
+            graphics.FillEllipse(Brushes.White, place);
+            place.Inflate(-size / 8, -size / 8);
+            graphics.FillEllipse(Brushes.Red, place);
+        }
+        // Lives as long as the program, so its handle is never destroyed.
+        return Icon.FromHandle(picture.GetHicon());
+    }
 
     /// <summary>Text that wraps at the given width and grows downwards.</summary>
     public static Label Text(string text = "", Font? font = null, Color? color = null, int width = 400) => new()

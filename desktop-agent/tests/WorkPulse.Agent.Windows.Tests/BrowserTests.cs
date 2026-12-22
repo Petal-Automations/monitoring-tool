@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Automation;
 
@@ -10,6 +11,7 @@ namespace WorkPulse.Agent.Windows.Tests;
 public sealed class BrowserTests : IDisposable
 {
     private const string PageTitle = "Page of the shop";
+    private const int Minimize = 6;
 
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private readonly string _profile = Directory.CreateTempSubdirectory("workpulse-browser-").FullName;
@@ -50,6 +52,10 @@ public sealed class BrowserTests : IDisposable
             Eventually(() => address.DomainIn(window, Path.GetFileName(program)) == "shop.example"),
             Describe(window));
         Assert.Null(address.DomainIn(window, "winword.exe"));
+        Assert.True(
+            Eventually(() => new ScreenCamera().Look(websites: true) is { PrivateWindow: false } seen
+                && seen.Websites.Contains("shop.example")),
+            new ScreenCamera().Look(websites: true).ToString());
         browser.Kill(entireProcessTree: true);
     }
 
@@ -64,8 +70,44 @@ public sealed class BrowserTests : IDisposable
         Assert.True(Eventually(() => AddressBar(element) is not null), Describe(window));
         Assert.Null(BrowserAddress.FindAddressBar(element));
         Assert.Null(new BrowserAddress().DomainIn(window, Path.GetFileName(program)));
+        // Also when it is not in front, but only while it is not minimized.
+        using (var form = new Form { TopMost = true, WindowState = FormWindowState.Maximized })
+        {
+            form.Show();
+            Assert.True(new ScreenCamera().Look(websites: false).PrivateWindow);
+        }
+        ShowWindow(window, Minimize);
+        Assert.True(Eventually(() => !new ScreenCamera().Look(websites: false).PrivateWindow));
         browser.Kill(entireProcessTree: true);
     }
+
+    [Theory]
+    [InlineData("-new-window", false)]
+    [InlineData("-private-window", true)]
+    public void Tells_private_windows_of_Firefox_apart(string option, bool isPrivate)
+    {
+        var port = ((IPEndPoint)_listener.LocalEndpoint).Port;
+        using var browser = Start(
+            @"Mozilla Firefox\firefox.exe", "-no-remote", "-profile", _profile, option, $"http://127.0.0.1:{port}/");
+        var window = WaitForPage(browser);
+        var title = AutomationElement.FromHandle(window).Current.Name;
+        var expected = isPrivate ? PageKind.PrivateOrUnknown : PageKind.Ordinary;
+        Assert.True(new BrowserAddress().Inspect(window, "firefox.exe").Kind == expected, title);
+        browser.Kill(entireProcessTree: true);
+    }
+
+    [Theory]
+    [InlineData("Mozilla Firefox", true)]
+    [InlineData("Bank \u2014 Mozilla Firefox", true)]
+    [InlineData("Bank \u2014 Mozilla Firefox Private Browsing", false)]
+    [InlineData("Banque \u2014 Navigation priv\u00e9e de Mozilla Firefox", false)]
+    [InlineData("Bank \u2014 Tor Browser", false)]
+    public void Knows_the_titles_of_Firefox(string title, bool ordinary) =>
+        Assert.Equal(ordinary, BrowserAddress.IsOrdinaryFirefox(title));
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindow(nint window, int command);
 
     private static AutomationElement? AddressBar(AutomationElement window) => window.FindFirst(
         TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, "Address and search bar"));
@@ -105,12 +147,8 @@ public sealed class BrowserTests : IDisposable
 
     private Process Open(string program, params string[] options)
     {
-        var path = new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }
-            .Select(folder => Path.Combine(Environment.GetFolderPath(folder), program))
-            .FirstOrDefault(File.Exists);
-        Assert.True(path is not null, $"This test needs {program}.");
         var port = ((IPEndPoint)_listener.LocalEndpoint).Port;
-        return Process.Start(path!, [
+        return Start(program, [
             .. options,
             $"--user-data-dir={_profile}",
             "--no-first-run",
@@ -119,6 +157,15 @@ public sealed class BrowserTests : IDisposable
             "--host-resolver-rules=MAP shop.example 127.0.0.1",
             $"http://shop.example:{port}/cart?user=ravi",
         ]);
+    }
+
+    private static Process Start(string program, params string[] options)
+    {
+        var path = new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }
+            .Select(folder => Path.Combine(Environment.GetFolderPath(folder), program))
+            .FirstOrDefault(File.Exists);
+        Assert.True(path is not null, $"This test needs {program}.");
+        return Process.Start(path!, options);
     }
 
     private async Task ServeAsync()

@@ -7,13 +7,13 @@ namespace WorkPulse.Agent.Core.Tests;
 public sealed class ApiClientTests
 {
     private static readonly Uri Server = new("https://workpulse.test");
-    private static readonly ComputerInfo Computer = new("DESK-7", "Windows 11", "0.5.0");
+    private static readonly ComputerInfo Computer = new("DESK-7", "Windows 11", "0.6.0");
 
     [Fact]
     public async Task Sends_events_in_the_form_the_server_expects()
     {
         var handler = new Handler(HttpStatusCode.OK, """{"stored": 1, "duplicates": 0}""");
-        using var api = new ApiClient(Server, "0.5.0", TimeProvider.System, handler);
+        using var api = new ApiClient(Server, "0.6.0", TimeProvider.System, handler);
         var device = Guid.NewGuid();
         var item = new AgentEvent(Guid.NewGuid(), EventKind.ComputerStarted, DateTimeOffset.UnixEpoch);
         await api.SendEventsAsync(device, "secret", [item], default);
@@ -30,7 +30,7 @@ public sealed class ApiClientTests
     public async Task Sends_spans_in_the_form_the_server_expects()
     {
         var handler = new Handler(HttpStatusCode.OK, """{"stored": 2, "ignored": 0}""");
-        using var api = new ApiClient(Server, "0.5.0", TimeProvider.System, handler);
+        using var api = new ApiClient(Server, "0.6.0", TimeProvider.System, handler);
         var (start, end) = (DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddMinutes(5));
         await api.SendActivityAsync(
             Guid.NewGuid(),
@@ -55,12 +55,46 @@ public sealed class ApiClientTests
              "excluded_applications": [], "excluded_websites": ["bank.example"],
              "windows": [{"start": "2026-12-22T03:30:00Z", "end": "2026-12-22T12:30:00Z"}]}
             """);
-        using var api = new ApiClient(Server, "0.5.0", TimeProvider.System, handler);
+        using var api = new ApiClient(Server, "0.6.0", TimeProvider.System, handler);
         var policy = await api.PolicyAsync(Guid.NewGuid(), "secret", default);
         Assert.Null(handler.Body);
         Assert.Equal(["bank.example"], policy.ExcludedWebsites);
         Assert.NotNull(policy.WindowAt(new DateTimeOffset(2026, 12, 22, 3, 30, 0, TimeSpan.Zero)));
         Assert.Null(policy.WindowAt(new DateTimeOffset(2026, 12, 22, 12, 30, 0, TimeSpan.Zero)));
+    }
+
+    [Fact]
+    public async Task Describes_a_picture_and_reads_where_to_send_it()
+    {
+        var handler = new Handler(HttpStatusCode.OK, """
+            {"status": "upload", "url": "https://files.test/a.jpg?signature=x", "headers":
+             {"Content-Type": "image/jpeg", "x-amz-checksum-sha256": "abc"}}
+            """);
+        using var api = new ApiClient(Server, "0.6.0", TimeProvider.System, handler);
+        var picture = new PictureInfo(Guid.NewGuid(), DateTimeOffset.UnixEpoch, null, 1920, 1080);
+        var answer = await api.AuthorizePictureAsync(Guid.NewGuid(), "secret", picture, "abc"u8.ToArray(), default);
+        var body = JsonElement.Parse(handler.Body!);
+        Assert.Equal(
+            ["height", "id", "program", "sent_at", "sha256", "size_bytes", "taken_at", "width"],
+            body.EnumerateObject().Select(p => p.Name).Order());
+        Assert.StartsWith("ba7816bf8f01cfea", body.GetProperty("sha256").GetString(), StringComparison.Ordinal);
+
+        await api.UploadPictureAsync(answer, "abc"u8.ToArray(), default);
+        Assert.Equal(("https://files.test/a.jpg?signature=x", "abc"), (handler.Url, handler.Body));
+        Assert.Equal(("image/jpeg", "abc"), (handler.ContentType, handler.Checksum));
+        // The credential of the device is only for the WorkPulse server.
+        Assert.Null(handler.Authorization);
+    }
+
+    [Theory]
+    [InlineData("https://files.test/a.jpg", HttpStatusCode.Forbidden)]
+    [InlineData("https://files.test/a.jpg", HttpStatusCode.Redirect)]
+    [InlineData("http://files.test/a.jpg", HttpStatusCode.OK)]
+    public async Task A_picture_that_cannot_be_sent_safely_waits(string url, HttpStatusCode status)
+    {
+        using var api = new ApiClient(Server, "0.6.0", TimeProvider.System, new Handler(status, ""));
+        var target = new PictureAnswer(PictureStatus.Upload, new Uri(url));
+        await Assert.ThrowsAsync<ApiUnreachableException>(() => api.UploadPictureAsync(target, [1], default));
     }
 
     [Fact]
@@ -103,7 +137,7 @@ public sealed class ApiClientTests
     [Fact]
     public async Task Stops_when_asked()
     {
-        using var api = new ApiClient(Server, "0.5.0", TimeProvider.System, new Handler(HttpStatusCode.OK, "{}"));
+        using var api = new ApiClient(Server, "0.6.0", TimeProvider.System, new Handler(HttpStatusCode.OK, "{}"));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => api.PreviewAsync("token", new CancellationToken(canceled: true)));
     }
@@ -131,11 +165,11 @@ public sealed class ApiClientTests
 
     [Fact]
     public void Refuses_a_server_without_https() => Assert.Throws<ArgumentException>(
-        () => new ApiClient(new Uri("http://workpulse.test"), "0.5.0", TimeProvider.System));
+        () => new ApiClient(new Uri("http://workpulse.test"), "0.6.0", TimeProvider.System));
 
     private static async Task Beat(HttpStatusCode status, string body)
     {
-        using var api = new ApiClient(Server, "0.5.0", TimeProvider.System, new Handler(status, body));
+        using var api = new ApiClient(Server, "0.6.0", TimeProvider.System, new Handler(status, body));
         await api.HeartbeatAsync(Guid.NewGuid(), "secret", Computer, new AgentHealth(0, 0, null), default);
     }
 
@@ -147,12 +181,18 @@ public sealed class ApiClientTests
 
         public string? Body { get; private set; }
 
+        public string? ContentType { get; private set; }
+
+        public string? Checksum { get; private set; }
+
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             Url = request.RequestUri!.AbsoluteUri;
             Authorization = request.Headers.Authorization?.ToString();
+            ContentType = request.Content?.Headers.ContentType?.ToString();
+            Checksum = request.Headers.TryGetValues("x-amz-checksum-sha256", out var sums) ? sums.Single() : null;
             Body = request.Content is { } content ? await content.ReadAsStringAsync(cancellationToken) : null;
             return new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8) };
         }

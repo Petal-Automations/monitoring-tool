@@ -15,6 +15,9 @@ internal sealed class WindowsComputer : IComputer
 
     public ComputerInfo Info { get; }
 
+    public long FreeSpace(string folder) =>
+        new DriveInfo(Path.GetPathRoot(Path.GetFullPath(folder))!).AvailableFreeSpace;
+
     public DateTimeOffset BootTime { get; }
 
     /// <summary>

@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace WorkPulse.Agent.Core;
@@ -42,11 +43,23 @@ public interface IAgentApi : IDisposable
         Guid deviceId, string credential, string noticeVersion, CancellationToken cancel);
 
     Task<string> RotateCredentialAsync(Guid deviceId, string credential, CancellationToken cancel);
+
+    /// <summary>Ask whether the picture may be uploaded, and where to.</summary>
+    Task<PictureAnswer> AuthorizePictureAsync(
+        Guid deviceId, string credential, PictureInfo picture, byte[] jpeg, CancellationToken cancel);
+
+    /// <summary>Send a picture to the storage. The device's credential never goes there.</summary>
+    Task UploadPictureAsync(PictureAnswer target, byte[] jpeg, CancellationToken cancel);
+
+    /// <summary>Let the server check what arrived in the storage.</summary>
+    Task<PictureAnswer> ConfirmPictureAsync(
+        Guid deviceId, string credential, Guid pictureId, CancellationToken cancel);
 }
 
 public sealed class ApiClient : IAgentApi
 {
     private readonly HttpClient _http;
+    private readonly HttpClient _storage;
     private readonly TimeProvider _clock;
 
     public ApiClient(Uri server, string agentVersion, TimeProvider clock, HttpMessageHandler? handler = null)
@@ -56,13 +69,15 @@ public sealed class ApiClient : IAgentApi
             throw new ArgumentException("The server address must use https.", nameof(server));
         }
         _clock = clock;
-        // A redirect could carry the credential to another server, so none is followed.
-        _http = new HttpClient(handler ?? new SocketsHttpHandler
+        // A redirect could carry the credential or a picture to another server, so none is followed.
+        handler ??= new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
             ConnectTimeout = TimeSpan.FromSeconds(10),
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-        })
+        };
+        _storage = new HttpClient(handler, disposeHandler: false) { Timeout = TimeSpan.FromMinutes(2) };
+        _http = new HttpClient(handler)
         {
             BaseAddress = new Uri(server, "/api/v1/devices/"),
             Timeout = TimeSpan.FromSeconds(20),
@@ -122,7 +137,66 @@ public sealed class ApiClient : IAgentApi
         (await PostAsync<NewCredential>($"{deviceId}/credentials", credential, new { }, cancel)
             .ConfigureAwait(false)).Credential;
 
-    public void Dispose() => _http.Dispose();
+    public Task<PictureAnswer> AuthorizePictureAsync(
+        Guid deviceId, string credential, PictureInfo picture, byte[] jpeg, CancellationToken cancel) =>
+        PostAsync<PictureAnswer>(
+            $"{deviceId}/screenshots",
+            credential,
+            new
+            {
+                picture.Id,
+                SentAt = _clock.GetUtcNow(),
+                picture.TakenAt,
+                picture.Program,
+                Sha256 = Convert.ToHexStringLower(SHA256.HashData(jpeg)),
+                SizeBytes = jpeg.Length,
+                picture.Width,
+                picture.Height,
+            },
+            cancel);
+
+    public async Task UploadPictureAsync(PictureAnswer target, byte[] jpeg, CancellationToken cancel)
+    {
+        if (target.Url is null || !EnrollmentLink.IsAllowed(target.Url))
+        {
+            throw new ApiUnreachableException("The address of the image storage is not secure.");
+        }
+        using var request = new HttpRequestMessage(HttpMethod.Put, target.Url) { Content = new ByteArrayContent(jpeg) };
+        foreach (var (name, value) in target.Headers ?? new Dictionary<string, string>())
+        {
+            if (!request.Headers.TryAddWithoutValidation(name, value))
+            {
+                request.Content.Headers.TryAddWithoutValidation(name, value);
+            }
+        }
+        try
+        {
+            using var response = await _storage.SendAsync(request, cancel).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new ApiUnreachableException(
+                    $"The image storage is not available (status {(int)response.StatusCode}).");
+            }
+        }
+        catch (OperationCanceledException exception) when (!cancel.IsCancellationRequested)
+        {
+            throw new ApiUnreachableException("The image storage did not answer in time.", exception);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or IOException)
+        {
+            throw new ApiUnreachableException("The image storage cannot be reached.", exception);
+        }
+    }
+
+    public Task<PictureAnswer> ConfirmPictureAsync(
+        Guid deviceId, string credential, Guid pictureId, CancellationToken cancel) =>
+        PostAsync<PictureAnswer>($"{deviceId}/screenshots/{pictureId}/stored", credential, new { }, cancel);
+
+    public void Dispose()
+    {
+        _storage.Dispose();
+        _http.Dispose();
+    }
 
     private Task<T> PostAsync<T>(string path, string? credential, object body, CancellationToken cancel) =>
         SendAsync<T>(HttpMethod.Post, path, credential, body, cancel);

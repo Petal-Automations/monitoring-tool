@@ -27,6 +27,10 @@ public sealed class WindowsTests
                 + "use, the time counts as idle. Keys and clicks themselves are never recorded",
             "The breaks that you start and end in the agent. Nothing else is recorded during a break",
             "Which program is in front, by its name. Window titles are never recorded",
+            "A picture of your screens about every 2 minutes while you are active, deleted after 30 days. The "
+                + "WorkPulse icon shows each picture. None is taken during breaks, when the computer is idle or "
+                + "locked, or while a private browsing window or something on your organization's exclusion list "
+                + "is visible",
         ],
         true,
         true,
@@ -92,6 +96,55 @@ public sealed class WindowsTests
         Assert.Equal((null, null, null), (sample.Program, sample.ProgramName, sample.Website));
     });
 
+    [Fact]
+    public void Takes_a_picture_of_what_is_visible() => OnUiThread(() =>
+    {
+        var camera = new ScreenCamera();
+        using var form = new Form
+        {
+            BackColor = Color.Red,
+            TopMost = true,
+            FormBorderStyle = FormBorderStyle.None,
+            StartPosition = FormStartPosition.Manual,
+            Bounds = new Rectangle(0, 0, 300, 300),
+        };
+        form.Show();
+        form.Refresh();
+        Thread.Sleep(500);
+        var own = Path.GetFileName(Environment.ProcessPath!).ToLowerInvariant();
+        Assert.Contains(own, camera.Look(websites: false).Programs);
+
+        var picture = camera.Take();
+        Assert.NotNull(picture);
+        using (var decoded = new Bitmap(new MemoryStream(picture.Jpeg)))
+        {
+            Assert.Equal(ImageFormat.Jpeg, decoded.RawFormat);
+            Assert.Equal((picture.Width, picture.Height), (decoded.Width, decoded.Height));
+            var area = SystemInformation.VirtualScreen;
+            var color = decoded.GetPixel(
+                (150 - area.X) * decoded.Width / area.Width, (150 - area.Y) * decoded.Height / area.Height);
+            Assert.True(color is { R: > 230, G: < 30, B: < 30 }, color.ToString());
+        }
+
+        Assert.Contains(form.Handle, ScreenCamera.VisibleWindows());
+        form.WindowState = FormWindowState.Minimized;
+        Application.DoEvents();
+        Assert.DoesNotContain(form.Handle, ScreenCamera.VisibleWindows());
+    });
+
+    [Fact]
+    public void Large_screens_still_give_a_picture_that_the_server_accepts()
+    {
+        using var noise = new Bitmap(7680, 2160, PixelFormat.Format24bppRgb);
+        var data = noise.LockBits(new Rectangle(Point.Empty, noise.Size), ImageLockMode.WriteOnly, noise.PixelFormat);
+        Marshal.Copy(RandomNumberGenerator.GetBytes(data.Stride * data.Height), 0, data.Scan0, data.Stride * data.Height);
+        noise.UnlockBits(data);
+        var picture = ScreenCamera.Encode(noise);
+        Assert.InRange(picture.Jpeg.Length, 100_000, ScreenCamera.LargestFile);
+        Assert.InRange(picture.Width, 500, 3840);
+        Assert.Equal(7680.0 / 2160, (double)picture.Width / picture.Height, 0.01);
+    }
+
     /// <summary>Draws every window. CI keeps the pictures, so that a person can look at them.</summary>
     [Fact]
     public void Windows_can_be_drawn() => OnUiThread(() =>
@@ -109,7 +162,7 @@ public sealed class WindowsTests
             ["status-outside-hours"] = Status(ActivityState.OutsideHours),
             ["status-new-notice"] = Status(ActivityState.NoticeNotAccepted),
         };
-        using var status = new StatusForm("0.5.0");
+        using var status = new StatusForm("0.6.0");
         foreach (var (name, state) in states)
         {
             status.Display(state);
@@ -137,7 +190,8 @@ public sealed class WindowsTests
         new Uri("https://app.workpulse.example"),
         DateTimeOffset.UtcNow,
         Policy: Policy with { Accepted = activity != ActivityState.NoticeNotAccepted },
-        Activity: activity);
+        Activity: activity,
+        LastPicture: activity == ActivityState.Recording ? DateTimeOffset.UtcNow.AddMinutes(-1) : null);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);

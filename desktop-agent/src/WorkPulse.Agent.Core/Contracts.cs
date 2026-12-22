@@ -55,12 +55,30 @@ public sealed record DevicePolicy(
     int IdleAfterSeconds,
     IReadOnlyList<string> ExcludedApplications,
     IReadOnlyList<string> ExcludedWebsites,
-    IReadOnlyList<RecordingWindow> Windows)
+    IReadOnlyList<RecordingWindow> Windows,
+    bool TakeScreenshots = false,
+    int ScreenshotSeconds = 120,
+    int ScreenshotKeepDays = 30)
 {
     /// <summary>The time in which this moment may be recorded, or null when it may not.</summary>
     public RecordingWindow? WindowAt(DateTimeOffset moment) => Accepted && RecordActivity
         ? Windows.FirstOrDefault(window => window.Start <= moment && moment < window.End)
         : null;
+
+    public bool ExcludesProgram(string? program) =>
+        program is not null && ExcludedApplications.Contains(program, StringComparer.OrdinalIgnoreCase);
+
+    public bool ExcludesWebsite(string domain) => ExcludedWebsites.Any(
+        item => domain == item || domain.EndsWith("." + item, StringComparison.Ordinal));
+
+    /// <summary>Whether nothing on the screens stands against a picture. In doubt, there is none.</summary>
+    public bool AllowsPictureOf(ScreenContent content) =>
+        TakeScreenshots
+        && !content.PrivateWindow
+        && !content.Programs.Any(ExcludesProgram)
+        && !content.Websites.Any(ExcludesWebsite)
+        && !(content.UnknownProgram && ExcludedApplications.Count > 0)
+        && !(content.UnknownWebsite && ExcludedWebsites.Count > 0);
 }
 
 /// <summary>What an employee reads before the computer is linked.</summary>
@@ -74,6 +92,19 @@ public sealed record EnrollmentPreview(
 public sealed record Enrollment(Guid DeviceId, string Credential, int HeartbeatSeconds);
 
 public sealed record HeartbeatReply(int HeartbeatSeconds, bool RotateCredential, string PolicyVersion);
+
+public enum PictureStatus
+{
+    /// <summary>The server does not have the picture. If there is an address, send it there.</summary>
+    Upload,
+    Stored,
+
+    /// <summary>The policy does not allow this picture, or it arrived damaged. Delete it.</summary>
+    Discard,
+}
+
+public sealed record PictureAnswer(
+    PictureStatus Status, Uri? Url = null, IReadOnlyDictionary<string, string>? Headers = null);
 
 /// <summary>State of the agent itself. <c>LastError</c> is a fixed code, never free text.</summary>
 public sealed record AgentHealth(int PendingEvents, int LostEvents, string? LastError);

@@ -22,6 +22,8 @@ internal sealed partial class AgentApplication : ApplicationContext
     private readonly ForegroundWatcher _watcher = new();
     private readonly ToolStripMenuItem _break = new("Start a break") { Visible = false };
     private readonly System.Windows.Forms.Timer _breakReminder = new() { Interval = 60_000 };
+    private readonly System.Windows.Forms.Timer _pictureSign = new() { Interval = 4_000 };
+    private bool _toldAboutPictures;
     private DateTime _nextReminder;
     private AgentStatus? _shown;
     private NoticeForm? _noticeForm;
@@ -41,6 +43,11 @@ internal sealed partial class AgentApplication : ApplicationContext
         _break.Click += (_, _) => ToggleBreak();
         _breakReminder.Tick += (_, _) => RemindOfBreak();
         _breakReminder.Start();
+        _pictureSign.Tick += (_, _) =>
+        {
+            _pictureSign.Stop();
+            _icon!.Icon = Theme.AppIcon;
+        };
 
         var menu = new ContextMenuStrip();
         menu.Items.Add("Show status", null, (_, _) => ShowStatus());
@@ -63,6 +70,7 @@ internal sealed partial class AgentApplication : ApplicationContext
         };
 
         _runtime.StatusChanged += (_, _) => _uiThread.BeginInvoke(Refresh);
+        _runtime.PictureTaken += (_, _) => _uiThread.BeginInvoke(ShowPictureTaken);
         _session = new SessionWatcher(StopAndExit);
         _showRequests = OnSignal(showRequest, ShowStatus);
         _quitRequests = OnSignal(quitRequest, () => StopAndExit(EventKind.AgentStopped));
@@ -71,7 +79,7 @@ internal sealed partial class AgentApplication : ApplicationContext
         Refresh();
         _running = Task.WhenAny(
             Task.Run(() => _runtime.RunAsync(_cancel.Token)),
-            Task.Run(() => _runtime.ObserveAsync(_watcher, _cancel.Token))).Unwrap();
+            Task.Run(() => _runtime.ObserveAsync(_watcher, new ScreenCamera(), _cancel.Token))).Unwrap();
         _ = _running.ContinueWith(
             task => _uiThread.BeginInvoke(() => Crash(task.Exception!)),
             CancellationToken.None,
@@ -96,6 +104,7 @@ internal sealed partial class AgentApplication : ApplicationContext
         if (disposing)
         {
             _breakReminder.Dispose();
+            _pictureSign.Dispose();
             _watcher.Dispose();
             _session.DestroyHandle();
             _showRequests.Unregister(null);
@@ -131,6 +140,23 @@ internal sealed partial class AgentApplication : ApplicationContext
             && (before?.Activity != status.Activity || before.Policy?.NoticeVersion != status.Policy?.NoticeVersion))
         {
             ShowNotice();
+        }
+    }
+
+    /// <summary>The icon gets a red dot for a moment. The first time, a message explains it.</summary>
+    private void ShowPictureTaken()
+    {
+        _icon.Icon = Theme.PictureIcon;
+        _pictureSign.Stop();
+        _pictureSign.Start();
+        if (!_toldAboutPictures)
+        {
+            _toldAboutPictures = true;
+            _icon.ShowBalloonTip(
+                5000,
+                "WorkPulse took a picture of your screens",
+                "The icon shows a red dot each time. You can see your pictures on your WorkPulse page.",
+                ToolTipIcon.Info);
         }
     }
 

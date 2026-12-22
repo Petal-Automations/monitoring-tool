@@ -130,6 +130,7 @@ class DevicePolicy(BaseModel):
     record_websites: bool
     take_screenshots: bool
     screenshot_seconds: int
+    screenshot_keep_days: int
     idle_after_seconds: int
     excluded_applications: list[str]
     excluded_websites: list[str]

@@ -13,11 +13,12 @@ using var runtime = new AgentRuntime(
     args[0],
     new Unprotected(),
     new ThisComputer(),
-    server => new ApiClient(server, "0.5.0", TimeProvider.System),
+    server => new ApiClient(server, "0.6.0", TimeProvider.System),
     TimeProvider.System,
     NullLogger<AgentRuntime>.Instance);
 runtime.StatusChanged += (_, _) => Console.WriteLine(
     $"state: {runtime.Status.State} {runtime.Status.Activity} {runtime.Status.Problem}");
+runtime.PictureTaken += (_, _) => Console.WriteLine("picture taken");
 runtime.Start();
 if (args.Length > 1)
 {
@@ -36,7 +37,7 @@ var loop = Task.Run(async () =>
     while (!cancel.IsCancellationRequested)
     {
         await runtime.SyncAsync(default);
-        runtime.Observe(desk);
+        runtime.Observe(desk, new Screen());
         await Task.Delay(TimeSpan.FromSeconds(1), cancel.Token).ContinueWith(_ => { }, TaskScheduler.Default);
     }
 });
@@ -61,7 +62,7 @@ while (await Console.In.ReadLineAsync() is { } line && line != "quit")
             Console.Error.WriteLine($"Unknown command: {line}");
             return 1;
     }
-    runtime.Observe(desk);
+    runtime.Observe(desk, new Screen());
 }
 await cancel.CancelAsync();
 await loop;
@@ -75,11 +76,21 @@ internal sealed class Desk : IActivitySource
     public ActivitySample Read(bool programs, bool websites) => Now;
 }
 
+/// <summary>Screens that always show the same picture.</summary>
+internal sealed class Screen : IScreen
+{
+    public ScreenContent Look(bool websites) => new(["excel.exe"], []);
+
+    public ScreenPicture? Take() => new(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "screen.jpg")), 1280, 720);
+}
+
 internal sealed class ThisComputer : IComputer
 {
-    public ComputerInfo Info { get; } = new("TEST-PC", "Windows 11 24H2", "0.5.0");
+    public ComputerInfo Info { get; } = new("TEST-PC", "Windows 11 24H2", "0.6.0");
 
     public DateTimeOffset BootTime { get; } = DateTimeOffset.UtcNow.AddMilliseconds(-Environment.TickCount64);
+
+    public long FreeSpace(string folder) => long.MaxValue;
 }
 
 internal sealed class Unprotected : ISecretProtector

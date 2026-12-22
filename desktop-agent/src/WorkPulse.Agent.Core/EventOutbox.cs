@@ -12,9 +12,6 @@ public sealed class EventOutbox
 {
     public const int DefaultCapacity = 50_000;
 
-    private const int NonceSize = 12;
-    private const int TagSize = 16;
-
     private readonly Lock _gate = new();
     private readonly string _path;
     private readonly byte[] _key;
@@ -121,38 +118,15 @@ public sealed class EventOutbox
         AtomicFile.Write(_path, Encoding.ASCII.GetBytes(text.ToString()));
     }
 
-    private string Encrypt(Recorded item)
-    {
-        var plain = JsonSerializer.SerializeToUtf8Bytes<Recorded>(item, Json.Options);
-        var sealedBytes = new byte[NonceSize + TagSize + plain.Length];
-        var nonce = sealedBytes.AsSpan(0, NonceSize);
-        RandomNumberGenerator.Fill(nonce);
-        using var aes = new AesGcm(_key, TagSize);
-        aes.Encrypt(
-            nonce,
-            plain,
-            sealedBytes.AsSpan(NonceSize + TagSize),
-            sealedBytes.AsSpan(NonceSize, TagSize));
-        return Convert.ToBase64String(sealedBytes);
-    }
+    private string Encrypt(Recorded item) => Convert.ToBase64String(
+        Sealed.Close(_key, JsonSerializer.SerializeToUtf8Bytes<Recorded>(item, Json.Options)));
 
     private Recorded? Decrypt(string line)
     {
         try
         {
-            var sealedBytes = Convert.FromBase64String(line);
-            if (sealedBytes.Length < NonceSize + TagSize)
-            {
-                return null;
-            }
-            var plain = new byte[sealedBytes.Length - NonceSize - TagSize];
-            using var aes = new AesGcm(_key, TagSize);
-            aes.Decrypt(
-                sealedBytes.AsSpan(0, NonceSize),
-                sealedBytes.AsSpan(NonceSize + TagSize),
-                sealedBytes.AsSpan(NonceSize, TagSize),
-                plain);
-            return JsonSerializer.Deserialize<Recorded>(plain, Json.Options);
+            return JsonSerializer.Deserialize<Recorded>(
+                Sealed.Open(_key, Convert.FromBase64String(line)), Json.Options);
         }
         catch (Exception exception) when (exception is FormatException or CryptographicException or JsonException
             or NotSupportedException)

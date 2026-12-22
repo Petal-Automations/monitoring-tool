@@ -50,11 +50,10 @@ public sealed class ActivityTracker(Action<Recorded> record)
         _activity.Continue(now, "", idle ? ActivityKind.Idle : ActivityKind.Active);
 
         // A program that stands in front of nobody is not used, so it counts only during active time.
-        var excluded = idle || (sample.Program is { } file
-            && policy.ExcludedApplications.Contains(file, StringComparer.OrdinalIgnoreCase));
+        var excluded = idle || policy.ExcludesProgram(sample.Program);
         var program = policy.RecordApplications && !excluded ? sample.ProgramName ?? sample.Program : null;
         var website = policy.RecordWebsites && !excluded && sample.Website is { } domain
-            && !IsExcluded(domain, policy.ExcludedWebsites) ? domain : null;
+            && !policy.ExcludesWebsite(domain) ? domain : null;
         _program.Continue(now, program, default);
         _website.Continue(now, website, default);
     }
@@ -85,9 +84,6 @@ public sealed class ActivityTracker(Action<Recorded> record)
             track.Discard();
         }
     }
-
-    private static bool IsExcluded(string domain, IEnumerable<string> excluded) => excluded.Any(
-        item => domain == item || domain.EndsWith("." + item, StringComparison.Ordinal));
 
     private void Stop(DateTimeOffset windowStart)
     {

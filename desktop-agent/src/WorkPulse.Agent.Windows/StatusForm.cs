@@ -111,6 +111,10 @@ internal sealed class StatusForm : Form
         {
             parts.Add(status.Problem);
         }
+        if (status.LastPicture is { } picture)
+        {
+            parts.Add($"Last picture of your screens: {picture.ToLocalTime():t}.");
+        }
         if (status.LastContact is { } contact)
         {
             parts.Add($"Last contact with the server: {contact.ToLocalTime():t}.");

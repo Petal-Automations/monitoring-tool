@@ -12,6 +12,9 @@ public interface IComputer
 
     /// <summary>When the computer was last started.</summary>
     DateTimeOffset BootTime { get; }
+
+    /// <summary>How many bytes this user can still write to the disk of a folder.</summary>
+    long FreeSpace(string folder);
 }
 
 public enum ConnectionState
@@ -53,7 +56,8 @@ public sealed record AgentStatus(
     int PendingEvents = 0,
     string? Problem = null,
     DevicePolicy? Policy = null,
-    ActivityState Activity = ActivityState.Off);
+    ActivityState Activity = ActivityState.Off,
+    DateTimeOffset? LastPicture = null);
 
 /// <summary>Links the computer, records events, and keeps the server informed.</summary>
 public sealed partial class AgentRuntime : IDisposable
@@ -62,6 +66,10 @@ public sealed partial class AgentRuntime : IDisposable
 
     /// <summary>How often the agent looks at what the computer is used for.</summary>
     public static readonly TimeSpan ObserveEvery = TimeSpan.FromSeconds(5);
+
+    // Uploads must not hold back events and heartbeats for long.
+    private const int PicturesAtOnce = 20;
+    private static readonly TimeSpan PictureTime = TimeSpan.FromSeconds(30);
 
     private static readonly TimeSpan MinimumRetry = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan MaximumRetry = TimeSpan.FromMinutes(5);
@@ -84,12 +92,15 @@ public sealed partial class AgentRuntime : IDisposable
 
     private AgentState? _state;
     private EventOutbox? _queue;
+    private PictureStore? _pictures;
     private IAgentApi? _api;
     private int _failures;
     private string? _lastError;
     private bool _stopped;
     private bool _onBreak;
     private DateTimeOffset _windowEnd;
+    private DateTimeOffset? _nextPicture;
+    private DateTimeOffset? _lastPicture;
 
     public AgentRuntime(
         string directory,
@@ -111,6 +122,11 @@ public sealed partial class AgentRuntime : IDisposable
 
     /// <summary>Raised on a background thread.</summary>
     public event EventHandler? StatusChanged;
+
+    /// <summary>
+    /// Raised on a background thread for each picture of the screens, so that the employee can be told.
+    /// </summary>
+    public event EventHandler? PictureTaken;
 
     public AgentStatus Status { get; private set; }
 
@@ -165,14 +181,14 @@ public sealed partial class AgentRuntime : IDisposable
     }
 
     /// <summary>Observe the use of the computer until cancelled, as far as the policy allows.</summary>
-    public async Task ObserveAsync(IActivitySource source, CancellationToken cancel)
+    public async Task ObserveAsync(IActivitySource source, IScreen screen, CancellationToken cancel)
     {
         using var timer = new PeriodicTimer(ObserveEvery, _clock);
         try
         {
             while (await timer.WaitForNextTickAsync(cancel).ConfigureAwait(false))
             {
-                Observe(source);
+                Observe(source, screen);
             }
         }
         catch (OperationCanceledException)
@@ -181,7 +197,7 @@ public sealed partial class AgentRuntime : IDisposable
         }
     }
 
-    public void Observe(IActivitySource source)
+    public void Observe(IActivitySource source, IScreen screen)
     {
         DevicePolicy? policy;
         lock (_gate)
@@ -190,9 +206,15 @@ public sealed partial class AgentRuntime : IDisposable
         }
         // Outside the lock, because the operating system can take a while to answer.
         var sample = policy is null ? null : source.Read(policy.RecordApplications, policy.RecordWebsites);
+        bool pictureIsDue;
         lock (_gate)
         {
             Track(policy, sample);
+            pictureIsDue = PictureIsDue(policy, sample);
+        }
+        if (pictureIsDue)
+        {
+            TakePicture(policy!, sample!, screen);
         }
         RefreshActivity();
     }
@@ -213,6 +235,7 @@ public sealed partial class AgentRuntime : IDisposable
                 Track(null, null);
                 _tracker.End(now, _windowEnd);
                 _onBreak = onBreak;
+                _nextPicture = null;
                 Track(null, null);
             }
         }
@@ -346,11 +369,13 @@ public sealed partial class AgentRuntime : IDisposable
                 return MaximumRetry;
             }
             MarkAlive();
+            RemoveExpiredPictures();
             await SendEventsAsync(cancel).ConfigureAwait(false);
             var reply = await BeatAsync(cancel).ConfigureAwait(false);
             _failures = 0;
+            var allSent = await SendPicturesAsync(cancel).ConfigureAwait(false);
             SetStatus(Linked(ConnectionState.Connected) with { LastContact = _clock.GetUtcNow() });
-            return TimeSpan.FromSeconds(Math.Clamp(reply.HeartbeatSeconds, 10, 3600));
+            return allSent ? TimeSpan.FromSeconds(Math.Clamp(reply.HeartbeatSeconds, 10, 3600)) : MinimumRetry;
         }
         catch (ApiRefusedException refusal)
         {
@@ -425,10 +450,98 @@ public sealed partial class AgentRuntime : IDisposable
         }
     }
 
+    /// <summary>Send waiting pictures. Returns false when more of them can be sent right away.</summary>
+    private async Task<bool> SendPicturesAsync(CancellationToken cancel)
+    {
+        var (state, store) = (_state!, _pictures!);
+        var stopAt = _clock.GetUtcNow() + PictureTime;
+        try
+        {
+            foreach (var file in store.Peek(PicturesAtOnce))
+            {
+                if (_clock.GetUtcNow() >= stopAt)
+                {
+                    return false;
+                }
+                if (store.Read(file) is not { } picture)
+                {
+                    LogQueueDamaged(1);
+                    _lastError = "queue_damaged";
+                    CountLost(1);
+                    store.Remove(file);
+                }
+                else if (await SendPictureAsync(state, picture.Info, picture.Jpeg, cancel).ConfigureAwait(false))
+                {
+                    store.Remove(file);
+                }
+            }
+        }
+        catch (ApiUnreachableException exception)
+        {
+            // Everything else has arrived, so the computer is connected. The pictures wait.
+            LogPicturesNotSent(exception.Message);
+            _lastError = "screenshots_not_sent";
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            StorageFailed(exception);
+            return true;
+        }
+        return store.Count == 0;
+    }
+
+    /// <summary>Send one picture. Returns whether it is done here, so that its file can go.</summary>
+    private async Task<bool> SendPictureAsync(
+        AgentState state, PictureInfo picture, byte[] jpeg, CancellationToken cancel)
+    {
+        try
+        {
+            var answer = await _api!
+                .AuthorizePictureAsync(state.DeviceId, state.Credential, picture, jpeg, cancel)
+                .ConfigureAwait(false);
+            if (answer.Status == PictureStatus.Upload)
+            {
+                await _api.UploadPictureAsync(answer, jpeg, cancel).ConfigureAwait(false);
+                answer = await _api
+                    .ConfirmPictureAsync(state.DeviceId, state.Credential, picture.Id, cancel)
+                    .ConfigureAwait(false);
+            }
+            if (answer.Status == PictureStatus.Discard)
+            {
+                LogPictureDiscarded(picture.Id);
+            }
+            return answer.Status != PictureStatus.Upload;
+        }
+        catch (ApiRefusedException refusal) when (refusal.Status is 409 or 413 or 422)
+        {
+            LogEventRefused("picture", picture.Id, refusal.Code);
+            _lastError = "event_refused";
+            CountLost(1);
+            return true;
+        }
+    }
+
+    /// <summary>The time after which pictures are deleted also counts while there is no connection.</summary>
+    private void RemoveExpiredPictures()
+    {
+        if (_state!.Policy is { } policy)
+        {
+            try
+            {
+                _pictures!.RemoveTakenBefore(_clock.GetUtcNow().AddDays(-Math.Max(policy.ScreenshotKeepDays, 1)));
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                StorageFailed(exception);
+            }
+        }
+    }
+
     private async Task<HeartbeatReply> BeatAsync(CancellationToken cancel)
     {
         var state = _state!;
-        var health = new AgentHealth(_queue!.Count, state.LostEvents, _lastError);
+        var health = new AgentHealth(Waiting, state.LostEvents, _lastError);
         var reply = await _api!
             .HeartbeatAsync(state.DeviceId, state.Credential, _computer.Info, health, cancel)
             .ConfigureAwait(false);
@@ -504,6 +617,98 @@ public sealed partial class AgentRuntime : IDisposable
         _tracker.End(now, _windowEnd);
     }
 
+    /// <summary>
+    /// The first picture comes one interval after recording starts, so nobody is surprised at the end of a
+    /// break. While nobody uses the computer, the picture waits.
+    /// </summary>
+    private bool PictureIsDue(DevicePolicy? policy, ActivitySample? sample)
+    {
+        if (policy is not { TakeScreenshots: true } || sample is null)
+        {
+            _nextPicture = null;
+            return false;
+        }
+        var now = _clock.GetUtcNow();
+        var interval = TimeSpan.FromSeconds(Math.Max(policy.ScreenshotSeconds, 60));
+        if (_nextPicture is not { } next || next - now > interval)
+        {
+            _nextPicture = now + interval;
+            return false;
+        }
+        if (now < next || sample.Locked || sample.IdleFor >= TimeSpan.FromSeconds(policy.IdleAfterSeconds))
+        {
+            return false;
+        }
+        _nextPicture = now + interval;
+        return true;
+    }
+
+    private void TakePicture(DevicePolicy policy, ActivitySample sample, IScreen screen)
+    {
+        try
+        {
+            if (_computer.FreeSpace(_directory) < PictureStore.KeepFree)
+            {
+                LogDiskFull();
+                _lastError = "disk_full";
+                return;
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            StorageFailed(exception);
+            return;
+        }
+        var websites = policy.ExcludedWebsites.Count > 0;
+        if (!policy.AllowsPictureOf(screen.Look(websites)))
+        {
+            LogPictureSkipped();
+            return;
+        }
+        if (screen.Take() is not { } picture)
+        {
+            _lastError = "screenshot_failed";
+            return;
+        }
+        // A window can have opened just before the picture was taken.
+        if (!policy.AllowsPictureOf(screen.Look(websites)))
+        {
+            LogPictureSkipped();
+            return;
+        }
+        lock (_gate)
+        {
+            // A break, the end of the working hours or another policy can have come in between.
+            if (CurrentActivity() != ActivityState.Recording || !ReferenceEquals(policy, _state!.Policy))
+            {
+                return;
+            }
+            var now = _clock.GetUtcNow();
+            var program = policy.RecordApplications ? sample.ProgramName ?? sample.Program : null;
+            try
+            {
+                var info = new PictureInfo(Guid.NewGuid(), now, program, picture.Width, picture.Height);
+                var dropped = _pictures!.Add(info, picture.Jpeg);
+                if (dropped > 0)
+                {
+                    LogQueueFull(dropped);
+                    CountLost(dropped);
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                StorageFailed(exception);
+                CountLost(1);
+                return;
+            }
+            _lastPicture = now;
+        }
+        PictureTaken?.Invoke(this, EventArgs.Empty);
+        RefreshActivity(always: true);
+    }
+
+    private int Waiting => (_queue?.Count ?? 0) + (_pictures?.Count ?? 0);
+
     private void RefreshActivity(bool always = false)
     {
         if (_state is not null && (always || CurrentActivity() != Status.Activity))
@@ -544,6 +749,7 @@ public sealed partial class AgentRuntime : IDisposable
         _api?.Dispose();
         _api = _connect(state.Server);
         _queue = OpenOutbox(state);
+        _pictures = new PictureStore(_directory, state.QueueKey);
         _failures = 0;
     }
 
@@ -564,11 +770,15 @@ public sealed partial class AgentRuntime : IDisposable
     {
         _tracker.Discard();
         _onBreak = false;
+        _nextPicture = null;
+        _lastPicture = null;
         _queue?.Delete();
+        _pictures?.Delete();
         _file.Delete();
         _api?.Dispose();
         _state = null;
         _queue = null;
+        _pictures = null;
         _api = null;
         _lastError = null;
     }
@@ -666,9 +876,10 @@ public sealed partial class AgentRuntime : IDisposable
         _state?.Notice,
         _state?.Server,
         Status.LastContact,
-        _queue?.Count ?? 0,
+        Waiting,
         Policy: _state?.Policy,
-        Activity: CurrentActivity());
+        Activity: CurrentActivity(),
+        LastPicture: _lastPicture);
 
     private void SetStatus(AgentStatus status)
     {
@@ -716,6 +927,18 @@ public sealed partial class AgentRuntime : IDisposable
 
     [LoggerMessage(LogLevel.Warning, "Server refused event {Kind} {Id}: {Code}")]
     private partial void LogEventRefused(string kind, Guid id, string code);
+
+    [LoggerMessage(LogLevel.Information, "No picture, because something excluded, private or unknown is visible")]
+    private partial void LogPictureSkipped();
+
+    [LoggerMessage(LogLevel.Information, "The server did not want picture {Id}, so it was deleted")]
+    private partial void LogPictureDiscarded(Guid id);
+
+    [LoggerMessage(LogLevel.Warning, "Pictures not sent, they stay on disk: {Problem}")]
+    private partial void LogPicturesNotSent(string problem);
+
+    [LoggerMessage(LogLevel.Warning, "No picture, because the disk is almost full")]
+    private partial void LogDiskFull();
 
     [LoggerMessage(LogLevel.Warning, "Queue is full, {Count} of the oldest events were dropped")]
     private partial void LogQueueFull(int count);

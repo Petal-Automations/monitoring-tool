@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using WorkPulse.Agent.Core;
@@ -27,9 +28,13 @@ internal sealed class MemoryProtector : ISecretProtector
 
 internal sealed class FakeComputer(TimeProvider clock) : IComputer
 {
-    public ComputerInfo Info { get; } = new("DESK-7", "Windows 11 24H2", "0.5.0");
+    public ComputerInfo Info { get; } = new("DESK-7", "Windows 11 24H2", "0.6.0");
 
     public DateTimeOffset BootTime { get; set; } = clock.GetUtcNow().AddMinutes(-10);
+
+    public long Free { get; set; } = PictureStore.KeepFree;
+
+    public long FreeSpace(string folder) => Free;
 }
 
 internal static class Policies
@@ -48,6 +53,9 @@ internal static class Policies
         ["keepass.exe"],
         ["bank.example"],
         [new RecordingWindow(Bench.Morning, Bench.Morning.AddHours(9))]);
+
+    public static readonly DevicePolicy WithPictures =
+        Everything with { TakeScreenshots = true, ScreenshotSeconds = 120, ScreenshotKeepDays = 7 };
 }
 
 /// <summary>A person at a computer. It fails when the agent looks at something it may not look at.</summary>
@@ -64,6 +72,40 @@ internal sealed class FakeDesk : IActivitySource
         Looks++;
         Asked = (programs, websites);
         return Now;
+    }
+}
+
+/// <summary>Screens with some windows on them.</summary>
+internal sealed class FakeScreen : IScreen
+{
+    public static readonly ScreenContent Work = new(["excel.exe"], []);
+
+    public ScreenContent Content { get; set; } = Work;
+
+    /// <summary>Runs while a picture is taken.</summary>
+    public Action WhileTaking { get; set; } = () => { };
+
+    public bool Refuses { get; set; }
+
+    public int Looks { get; private set; }
+
+    public int Taken { get; private set; }
+
+    public ScreenContent Look(bool websites)
+    {
+        Looks++;
+        return Content;
+    }
+
+    public ScreenPicture? Take()
+    {
+        if (Refuses)
+        {
+            return null;
+        }
+        Taken++;
+        WhileTaking();
+        return new ScreenPicture(Encoding.ASCII.GetBytes($"picture {Taken} of a screen"), 1920, 1080);
     }
 }
 
@@ -168,6 +210,45 @@ internal sealed class FakeServer : IAgentApi
         return Task.FromResult(Credential);
     }
 
+    public List<PictureInfo> Pictures { get; } = [];
+
+    /// <summary>What arrived in the storage, by the ID of the picture.</summary>
+    public Dictionary<Guid, byte[]> Storage { get; } = [];
+
+    public PictureStatus Decision { get; set; } = PictureStatus.Upload;
+
+    public Exception? StorageProblem { get; set; }
+
+    public Task<PictureAnswer> AuthorizePictureAsync(
+        Guid deviceId, string credential, PictureInfo picture, byte[] jpeg, CancellationToken cancel)
+    {
+        Assert.Equal((DeviceId, Credential), (deviceId, credential));
+        var known = Storage.ContainsKey(picture.Id) ? PictureStatus.Stored : Decision;
+        return Answer(new PictureAnswer(known, new Uri($"https://files.test/{picture.Id}?{picture.Program}")))
+            .ContinueWith(
+                answer =>
+                {
+                    Pictures.Add(picture);
+                    return answer.Result;
+                },
+                TaskScheduler.Default);
+    }
+
+    public Task UploadPictureAsync(PictureAnswer target, byte[] jpeg, CancellationToken cancel)
+    {
+        if (StorageProblem is not null)
+        {
+            throw StorageProblem;
+        }
+        Storage[Guid.Parse(target.Url!.AbsolutePath[1..])] = jpeg;
+        return Task.CompletedTask;
+    }
+
+    public Task<PictureAnswer> ConfirmPictureAsync(
+        Guid deviceId, string credential, Guid pictureId, CancellationToken cancel) =>
+        Answer(new PictureAnswer(
+            Storage.ContainsKey(pictureId) ? PictureStatus.Stored : PictureStatus.Upload));
+
     public void Dispose()
     {
     }
@@ -189,6 +270,8 @@ internal sealed class Bench : IDisposable
     public FakeTimeProvider Clock { get; } = new(Morning);
 
     public FakeDesk Desk { get; } = new();
+
+    public FakeScreen Screen { get; } = new();
 
     public MemoryProtector Protector { get; set; } = new();
 
@@ -218,7 +301,7 @@ internal sealed class Bench : IDisposable
         for (var end = Clock.GetUtcNow().AddMinutes(minutes); Clock.GetUtcNow() < end;)
         {
             Clock.Advance(AgentRuntime.ObserveEvery);
-            runtime.Observe(Desk);
+            runtime.Observe(Desk, Screen);
         }
     }
 

@@ -13,7 +13,7 @@ namespace WorkPulse.Agent.Windows;
 internal sealed partial class ForegroundWatcher : IActivitySource, IDisposable
 {
     private const uint QueryLimitedInformation = 0x1000;
-    private const string StoreAppHost = "applicationframehost.exe";
+    internal const string StoreAppHost = "applicationframehost.exe";
 
     private readonly BrowserAddress _browser = new();
     private readonly Dictionary<string, string> _names = [];
