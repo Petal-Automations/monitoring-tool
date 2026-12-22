@@ -2,9 +2,10 @@
 
 A multi-tenant SaaS platform for transparent, authorized workforce monitoring.
 
-**Status: in development.** Organizations, sign-in, roles, employees, teams, schedules, invitations and
-the audit log work. The Windows agent can be linked and reports when a computer starts and stops, but
-it does not record activity yet. See [the plan](docs/IMPLEMENTATION_PLAN.md) for the status of every
+**Status: in development.** Organizations, sign-in, roles, employees, teams, schedules, invitations,
+the audit log, monitoring policies, attendance, leave and activity work, with a Windows agent that records
+only what a policy allows and the employee has accepted. Screenshots, reports, AI and billing are not
+built yet. See [the plan](docs/IMPLEMENTATION_PLAN.md) for the status of every
 feature.
 
 ## Run it

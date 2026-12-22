@@ -1,8 +1,12 @@
 "use client";
 
+import { useState } from "react";
+
+import { DayField } from "@/components/day-field";
+import { DayView } from "@/components/day-view";
 import { LoadState } from "@/components/load-state";
 import { PageHeader, Panel } from "@/components/ui/panel";
-import type { Schemas } from "@/lib/api";
+import type { AttendanceDay, Schemas, Timeline } from "@/lib/api";
 import { describeHours, formatDateTime, formatDay, WEEKDAYS } from "@/lib/format";
 import { useOrgQuery } from "@/lib/use-org";
 
@@ -46,6 +50,7 @@ export default function MyWorkPage() {
                 </section>
               )}
             </LoadState>
+            <OwnDay today={data.today} />
             <div className="grid items-start gap-6 lg:grid-cols-2">
               <Panel className="p-5">
                 <h2 className="font-semibold">Today, {formatDay(data.today)}</h2>
@@ -96,6 +101,34 @@ export default function MyWorkPage() {
         </>
       )}
     </LoadState>
+  );
+}
+
+/** What was recorded about one day. It is the same view that a manager has. */
+function OwnDay({ today }: { today: string }) {
+  const [day, setDay] = useState(today);
+  const attendance = useOrgQuery<AttendanceDay[]>("/employee/attendance", {
+    first_day: day,
+    last_day: day,
+  });
+  const timeline = useOrgQuery<Timeline>("/employee/activity", { day });
+  return (
+    <section aria-label="Your day">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Your day</h2>
+          <p className="text-muted">Your managers see the same.</p>
+        </div>
+        <DayField label="Day" value={day} onChange={setDay} />
+      </div>
+      <LoadState query={attendance}>
+        {([entry]) => (
+          <LoadState query={timeline}>
+            {(recorded) => <DayView entry={entry} timeline={recorded} />}
+          </LoadState>
+        )}
+      </LoadState>
+    </section>
   );
 }
 

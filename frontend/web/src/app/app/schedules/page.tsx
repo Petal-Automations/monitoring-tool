@@ -37,7 +37,7 @@ function Schedules() {
     <>
       <PageHeader
         title="Schedules"
-        description="Working hours in each employee's local time. Monitoring will follow these hours."
+        description="Working hours in each employee's local time. By default, activity is recorded only in these hours."
         action={canManage && <Button onClick={() => setEditing("new")}>Add schedule</Button>}
       />
       <LoadState query={schedules}>

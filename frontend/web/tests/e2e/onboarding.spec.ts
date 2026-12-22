@@ -39,7 +39,7 @@ test("an owner registers, configures the organization and recovers the account",
     await expect(page.getByText("The email or password is not correct.")).toBeVisible();
     await signIn(page, email, PASSWORD);
     await expect(page.getByRole("heading", { name: "Lotus Support" })).toBeVisible();
-    await expect(page.getByText("Monitoring is off")).toBeVisible();
+    await expect(page.getByText("Not in yet")).toBeVisible();
   });
 
   await test.step("the session survives reloads in several tabs at once", async () => {

@@ -138,3 +138,5 @@ def test_migration_upgrades_existing_organizations(
     ]
     assert "employees.manage" in roles["hr_manager"]
     assert len(account.call("GET", "/schedules").json()[0]["days"]) == 5
+    policy = account.call("GET", "/policies").json()[0]
+    assert (policy["is_default"], policy["record_activity"]) == (True, False)

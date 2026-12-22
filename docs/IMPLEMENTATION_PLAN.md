@@ -18,8 +18,9 @@ technology stack is used as written, with the deviations listed in
 | 2. Sign-in and multi-tenancy | Done, except MFA |
 | 3. Organization and employee management | Done, except items listed below |
 | 4. Windows agent foundation | Done, except signing and automatic updates |
-| 5. Attendance and activity | Next |
-| 6 to 14 | `NOT_STARTED` |
+| 5. Attendance and activity | Done, except items listed below |
+| 6. Screenshots | Next |
+| 7 to 14 | `NOT_STARTED` |
 
 ## Feature status
 
@@ -48,7 +49,16 @@ technology stack is used as written, with the deviations listed in
 | Employee portal: record, schedule, holidays, monitoring status | `VERIFIED` |
 | Bulk import of employees | `NOT_STARTED` |
 | Company domains | `NOT_STARTED` |
-| Leave records | `NOT_STARTED`, planned with attendance in Phase 5 |
+| Monitoring policies: default, team, employee | `VERIFIED` |
+| Notice made from the policy, accepted again after changes | `VERIFIED` |
+| Active, idle and break time, limited to working hours | `VERIFIED` with the real agent core on Linux |
+| Idle time, program in front and its name, on Windows | `TESTED` on GitHub's Windows Server |
+| Website domains in Edge and Chrome, not in private windows | `TESTED` with both browsers on GitHub's Windows Server |
+| Website domains in other browsers, or not in English | `NOT_STARTED` |
+| Attendance, lateness, corrections | `VERIFIED` |
+| Leave records | `TESTED` |
+| Attendance, Activity and Monitoring pages, own day on "My work" | `VERIFIED` |
+| Time partitions and load test for activity data | `NOT_STARTED`, moved to Phase 12 |
 | Device linking, credentials, rotation, revocation | `VERIFIED` with the real agent core on Linux |
 | Heartbeat, connection history, device problems | `VERIFIED` |
 | Computers page, and computers on "My work" | `VERIFIED` |
@@ -61,19 +71,17 @@ technology stack is used as written, with the deviations listed in
 | Public website: features, pricing, security, contact | `NOT_STARTED` |
 | Multi-factor authentication | `NOT_STARTED` |
 
-## Phase 5: next
+## Phase 6: next
 
-1. Monitoring policies: what is collected, for whom and during which hours, with the notice for the
-   employee generated from the policy.
-2. Active and idle time, without recording input. Breaks that the employee starts in the agent.
-3. The program in the foreground, and website domains where a policy allows it, with exclusions
-   applied on the computer.
-4. Attendance and work sessions from these events, kept apart from active, idle and break time.
-5. Adjustments with a reason and an audit entry, and leave records.
-6. Time partitions and a load test for the event tables.
+1. Screenshot settings in the policy: off by default, 120 seconds, never during breaks, idle time, a
+   locked session or excluded programs and websites.
+2. Capture on Windows with a visible sign, an encrypted queue, and upload through short-lived signed
+   URLs to private storage.
+3. A gallery for people with the permission, and for the employee. Every view is recorded.
+4. Deletion after the retention period, from the database and from storage.
 
-Done when a working day with breaks, idle time and a lost connection gives the right attendance, active,
-idle and break durations, and nothing is collected outside the policy.
+Done when an image reaches private storage only while the policy allows it, nobody without the
+permission can open it, each view is in the access log, and expired images are gone from both places.
 
 ## Risks
 
@@ -81,8 +89,8 @@ idle and break durations, and nothing is collected outside the policy.
 |---|---|
 | The Windows parts have not run on an employee's PC | Their logic is in a library that is tested on Linux, and CI runs the rest on Windows Server. A trial on a real PC is still needed. |
 | Unsigned installers trigger Windows warnings, and updates need signing | A code-signing certificate before the first pilot. |
-| Browsers do not offer the current website to other programs reliably | Decide in Phase 5 between UI Automation and a browser extension, after a trial. |
-| Activity data grows quickly | Time partitions and daily summaries, with a load test in Phase 5. |
+| A browser update can hide the address bar from the agent | The tests run on the browser versions that GitHub installs. The agent then records no website, and never a wrong one. |
+| Activity data grows quickly | Attendance is stored for each day already. Time partitions and a load test in Phase 12. |
 | Monitoring law differs by country and state | Neutral defaults, notices and retention. Legal review before a pilot. |
 | Screenshots can show private content | Exclusions on the computer, short retention, audited access. |
 
@@ -90,7 +98,7 @@ idle and break durations, and nothing is collected outside the policy.
 
 | Item | Needed for |
 |---|---|
-| Windows PC for trials | Now, to confirm Phase 4 |
+| Windows PC for trials | Now, to confirm Phases 4 and 5 |
 | Code-signing certificate | Before a pilot, and for automatic updates |
 | Payment gateway account with test keys | Phase 10 |
 | AI provider key, and the decision on what data may be sent | Phase 9 |

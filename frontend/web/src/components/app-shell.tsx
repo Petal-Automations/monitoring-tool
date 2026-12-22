@@ -3,7 +3,10 @@
 import {
   BriefcaseBusiness,
   Building2,
+  CalendarCheck,
   CalendarDays,
+  ChartNoAxesGantt,
+  Eye,
   IdCard,
   LayoutDashboard,
   LogOut,
@@ -38,10 +41,18 @@ type Item = {
 const ITEMS: Item[] = [
   { href: "/app", label: "Overview", icon: LayoutDashboard },
   { href: "/app/me", label: "My work", icon: BriefcaseBusiness, ownRecord: true },
+  {
+    href: "/app/attendance",
+    label: "Attendance",
+    icon: CalendarCheck,
+    permission: "attendance.read",
+  },
+  { href: "/app/activity", label: "Activity", icon: ChartNoAxesGantt, permission: "activity.read" },
   { href: "/app/employees", label: "Employees", icon: IdCard, permission: "employees.read" },
   { href: "/app/teams", label: "Teams", icon: Network, permission: "employees.read" },
   { href: "/app/devices", label: "Computers", icon: Monitor, permission: "devices.read" },
   { href: "/app/schedules", label: "Schedules", icon: CalendarDays, permission: "employees.read" },
+  { href: "/app/policies", label: "Monitoring", icon: Eye, permission: "policies.read" },
   { href: "/app/members", label: "Access", icon: Users, permission: "members.read" },
   { href: "/app/roles", label: "Roles", icon: ShieldCheck, permission: "roles.read" },
   { href: "/app/audit", label: "Audit log", icon: ScrollText, permission: "audit.read" },
@@ -90,7 +101,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <nav aria-label="Main" className="-mx-1 flex gap-1 overflow-x-auto px-1 lg:grid">
           {ITEMS.filter(visible).map((item) => {
-            const active = pathname === item.href;
+            const active =
+              pathname === item.href ||
+              (item.href !== "/app" && pathname.startsWith(`${item.href}/`));
             return (
               <Link
                 key={item.href}

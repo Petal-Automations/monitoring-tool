@@ -22,9 +22,11 @@ different commands, so they scale separately and always run the same code.
 | `structure` | Departments, teams, locations, schedules, holidays | Phase 3 |
 | `employees` | Employee records, invitations, employee portal | Phase 3 |
 | `devices` | Linking, device credentials, heartbeat, device events | Phase 4 |
+| `monitoring` | Policies, the notice made from them, activity and usage | Phase 5 |
+| `attendance` | Working days, corrections, leave | Phase 5 |
+| `portal` | What employees see about themselves | Phase 5 |
 
-Later phases add `attendance`, `activity`, `screenshots`, `analytics`,
-`ai`, `billing`, `reports` and `admin`.
+Later phases add `screenshots`, `analytics`, `ai`, `billing`, `reports` and `admin`.
 
 ## Tenant isolation
 
@@ -39,6 +41,20 @@ Two independent layers protect customer data:
 
 Setting the context per transaction keeps pooled connections from carrying it to the next request.
 
+## From activity to attendance
+
+1. The agent asks for its policy, which has the notice, the kinds of data, the exclusions and the working
+   hours of the coming week. It records only while the notice is accepted and the hours allow it.
+2. It turns observations into spans of at most 5 minutes, such as "active from 10:00 to 10:05", and
+   queues them encrypted until the server confirms them.
+3. The server stores a span only if the current policy and the accepted notice both cover that kind.
+4. Each new span recalculates the working days it touches. The result does not depend on the order of
+   arrival, so a day that arrives late after a lost connection is right as well.
+
+A working day belongs to the date on which its shift starts, and begins 4 hours before that shift.
+Attendance runs from the first to the last activity or break. Active, idle and break time are parts of
+it, and overlapping spans of two computers count once. What remains is time without a report.
+
 ## Decisions
 
 | Decision | Reason |
@@ -49,6 +65,8 @@ Setting the context per transaction keeps pooled connections from carrying it to
 | Repeat window for refresh tokens | Reloading a page can drop the response with the new cookie. The same successor is returned for 30 seconds while it is unused. Any other reuse ends the session. |
 | Commit before the response | FastAPI normally finishes dependencies after responding, which would report a failed commit as success. |
 | Email tokens created by the worker | Tokens never pass through the queue, and response time does not reveal whether an account exists. |
+| The policy decides what is recorded, and the notice is generated from it | The text that an employee accepts can never differ from what the agent does. |
+| Website domains through UI Automation, not a browser extension | No extension to install or approve in every browser. It works in Edge and Chrome with an English interface. |
 | Tokens in the `#` part of links | Browsers do not send it to servers, so tokens stay out of access logs. |
 | Rate limits fail closed | They guard credentials. Without Redis, sign-in answers 503. |
 | SeaweedFS as local object storage | MinIO's open-source repository is archived. The application uses only the S3 API. |

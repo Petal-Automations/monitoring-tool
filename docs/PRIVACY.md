@@ -13,15 +13,20 @@ it operates, what notice or consent it needs, and how long it may keep data.
 | Employee record: name, work email, code, job title, team, location, start date | Organization structure | No deletion workflow yet |
 | Audit entries, with IP address | Accountability | No limit yet |
 | Computer name, Windows and agent version, last contact | Which computers are linked, and whether they work | No deletion workflow yet |
-| Start and end of the computer, the Windows session and the agent | Device history, and attendance from Phase 5 | No deletion workflow yet |
+| Start and end of the computer, the Windows session and the agent | Device history | No deletion workflow yet |
+| Active, idle and break time, if a policy turns it on | Attendance | No deletion workflow yet |
+| Name of the program in front, if a policy turns it on | Activity reports | No deletion workflow yet |
+| Domain of the website in front, if a policy turns it on | Activity reports | No deletion workflow yet |
+| Leave days, paid or unpaid. There is no field for a reason. | Attendance | No deletion workflow yet |
 
-The last two come from the [Windows agent](WINDOWS_AGENT.md), only after the employee has read the
-list of recorded data and linked the computer. **Nothing else is monitored**: no activity, applications,
-websites or screenshots.
+The computer and activity data comes from the [Windows agent](WINDOWS_AGENT.md), only after the employee
+has read the list of recorded data and accepted it. **Activity is off in every new organization.** When a
+policy change alters that list, activity recording waits until the employee accepts the new one.
+Nothing takes screenshots.
 
-## Rules for the monitoring phases
+## Rules for monitoring
 
-These are requirements for later phases, not existing features.
+Rules 1 to 6 are built. 7 to 10 are requirements for later phases.
 
 1. An employee sees a notice that names the data collected before monitoring starts.
 2. The agent shows its state at all times and cannot be hidden.
@@ -34,6 +39,7 @@ These are requirements for later phases, not existing features.
 9. Employees can see their own records and ask for an export.
 10. Nothing goes to an external AI provider unless the organization turns that on.
 
-Employees can already see their own record, their schedule, whether monitoring is on, and the
+Employees can already see their own attendance, timeline, programs and websites, as their managers do,
+with their record, their schedule, whether monitoring is on, and the
 organization's privacy contact, on their "My work" page. The audit log names the fields changed on an
 employee record, but not their values.

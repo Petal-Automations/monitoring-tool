@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { AttendanceSummary } from "@/components/attendance";
 import { PageHeader, Panel } from "@/components/ui/panel";
 import { api, type AuditLog, type Employee, type OrgSettings, type Page } from "@/lib/api";
 import { describeAction, formatDateTime } from "@/lib/format";
+import { today } from "@/lib/time";
 import { useSession } from "@/lib/session";
 
 export default function OverviewPage() {
@@ -59,13 +61,17 @@ export default function OverviewPage() {
         </dl>
       </Panel>
 
-      <section className="mt-6 rounded-lg bg-brand-soft px-5 py-4 text-brand-strong">
-        <h2 className="font-semibold">Monitoring is off</h2>
-        <p className="mt-1 max-w-prose">
-          No device can report to this organization yet. Device enrolment arrives with the Windows
-          agent.
-        </p>
-      </section>
+      {can("attendance.read") && (
+        <section className="mt-9">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-semibold">Today</h2>
+            <Link href="/app/attendance" className="text-sm text-brand underline">
+              Open attendance
+            </Link>
+          </div>
+          <AttendanceSummary day={today()} />
+        </section>
+      )}
 
       {can("audit.read") && (
         <section className="mt-9">

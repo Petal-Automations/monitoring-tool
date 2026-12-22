@@ -29,6 +29,10 @@ export const ISSUES: Record<Device["issues"][number], { title: string; help: str
     title: "Agent problem",
     help: "The agent reported a problem at its last contact. Its log on the computer has details.",
   },
+  notice_waiting: {
+    title: "Notice not accepted",
+    help: "What is recorded has changed. Activity is not recorded until the employee accepts it on the computer.",
+  },
 };
 
 const EVENTS: Record<Detail["events"][number]["kind"], string> = {

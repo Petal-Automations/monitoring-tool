@@ -9,8 +9,32 @@ next to the clock for as long as it runs. It supports Windows 10 version 1809 an
 - When the agent starts, stops, or ends unexpectedly, and whether it is connected.
 - The computer's name, its Windows version and the agent's version.
 
-It has no code that reads the keyboard, screen, camera, microphone, browser or files. Active and idle
-time, breaks, applications and websites are planned for Phase 5, and screenshots for Phase 6.
+If a monitoring policy turns it on, and only during working hours unless the policy says otherwise:
+
+- **Active and idle time.** The agent asks Windows every 5 seconds when the keyboard or mouse was last
+  used. It installs no hooks, so it cannot see keys or clicks. After the time in the policy, or while the
+  session is locked, time counts as idle. Sleep is in neither.
+- **Breaks** that the person starts and ends in the agent. Nothing else is recorded meanwhile.
+- **The program in front**, by the name its maker gave it. Never the window title.
+- **The website in front**, by its domain, in Edge and Chrome. See below.
+
+It has no code that takes pictures of the screen or uses the camera, microphone or files. Screenshots
+are planned for Phase 6.
+
+### Websites
+
+The agent reads the address bar through UI Automation, the Windows interface for screen readers. It
+keeps the domain and drops the rest at once. It reads nothing while someone types in the address bar,
+and nothing in InPrivate, Incognito or guest windows. It recognizes those by English words in the
+window name, and those words are not kept. So it records websites only when the browser's interface is
+English. In other languages and browsers, only the program is recorded.
+
+### When the policy changes
+
+The agent hears about a change within a minute. If the list of recorded data is different, it shows the
+new list and records no activity until the person accepts it. The Computers page shows "Notice not
+accepted" meanwhile. Without a connection, the agent follows the last policy for up to a week, because
+it knows the working hours only that far.
 
 ## Link a computer
 
@@ -36,8 +60,8 @@ that it was stopped. The same information is on the "My work" page.
 
 | Part | Contents |
 |---|---|
-| `src/WorkPulse.Agent.Core` | Linking, storage, queue, reporting. No Windows code, so an agent for macOS or Linux can reuse it. |
-| `src/WorkPulse.Agent.Windows` | Icon, windows, Data Protection, shutdown and startup detection |
+| `src/WorkPulse.Agent.Core` | Linking, storage, queue, reporting, policy, activity spans. No Windows code, so an agent for macOS or Linux can reuse it. |
+| `src/WorkPulse.Agent.Windows` | Icon, windows, Data Protection, shutdown and startup detection, idle time, program and website in front |
 | `installer` | Inno Setup script, and scripts to build and test the installer |
 | `tests/WorkPulse.Agent.Harness` | Runs the core without Windows for the browser tests. Never give it to anyone. |
 

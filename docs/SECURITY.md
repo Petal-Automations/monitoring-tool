@@ -13,6 +13,9 @@ This describes what is built today. No external penetration test has been done.
 | Stolen or copied device credential | Bound to one device, renewed every 30 days, encrypted by Windows for one user, revocable at once | Yes |
 | Someone else's computer linked to an employee | Links work once, for 24 hours, and need `devices.manage`; each new computer is listed and audited | Yes |
 | Forged device data | Unknown fields and event types are refused; stored events cannot be changed. A person who controls their computer can still report false times. | Partly |
+| Recording more than the employee accepted | The agent stops until the notice is accepted, and the server drops kinds that the policy or the accepted notice does not cover | Yes |
+| Sensitive text in activity data | Keys and window titles are not collected; the server refuses a website that is more than a domain; exclusions apply on the computer, and websites also on the server | Yes |
+| Hidden changes to attendance | Measured spans cannot be changed; corrections need a reason and an audit entry | Yes |
 | Password guessing | Limits per address, per account, and per account and address; Argon2id | Yes |
 | Finding out who has an account | Same answer and similar timing for known and unknown addresses | Answers only |
 | Stolen access token | 10-minute life, held in memory, dies with its session | Yes |
@@ -32,6 +35,9 @@ session until either side refreshes later, and that reuse ends it.
 
 ## Accepted for now
 
+- Working hours limit recording on the computer. The server does not check them again, because a late
+  upload can belong to a schedule that has changed since.
+- Looking at a person's activity is not in the audit log. Views of screenshots will be, from Phase 6.
 - `style-src` allows inline styles, because the component libraries write them. Scripts need a nonce.
 - Users and sessions have no row-level security, because they belong to people and not to a tenant.
 - Whoever controls the database owner account can change the audit log.

@@ -38,11 +38,19 @@ also shows it at `/api/docs`; staging and production do not.
 | `GET /devices`, `GET /devices/{id}` | `devices.read` |
 | `POST /devices/enrollments`, `POST /devices/{id}/revoke` | `devices.manage` |
 | `POST /devices/enroll/preview`, `/devices/enroll` | Public, with the token from the link |
-| `POST /devices/{id}/heartbeat`, `/events`, `/credentials` | Device credential |
-| `GET /employee/dashboard`, `/employee/monitoring-status`, `/employee/devices` | Own employee record |
+| `POST /devices/{id}/heartbeat`, `/events`, `/activity`, `/notice`, `/credentials` | Device credential |
+| `GET /devices/{id}/policy` | Device credential |
+| `GET /policies`, `GET /policies/{id}` | `policies.read` |
+| `POST /policies`, `PATCH, DELETE /policies/{id}` | `policies.manage` |
+| `POST /policies/{id}/assign` | `policies.manage` and `employees.read_all` |
+| `GET /attendance`, `/attendance/summary`, `/attendance/{employee_id}`, `GET /leave` | `attendance.read` |
+| `POST /attendance/adjustments`, `POST /leave`, `DELETE /leave/{id}` | `attendance.manage` |
+| `GET /activity/timeline`, `/activity/applications`, `/activity/websites` | `activity.read` |
+| `GET /employee/dashboard`, `/employee/monitoring-status`, `/employee/devices`, `/employee/attendance`, `/employee/activity` | Own employee record |
 
 Without `employees.read_all`, a caller sees only employees in the teams they lead, and any other
-employee answers 404. The same limit applies to their computers. `DELETE /employees/{id}` deactivates: it ends access and keeps the record.
+employee answers 404. The same limit applies to their computers, attendance, leave
+and activity. `DELETE /employees/{id}` deactivates: it ends access and keeps the record.
 
 `/health/live`, `/health/ready` and `/metrics` are outside `/api` and are not routed publicly.
 
@@ -55,4 +63,6 @@ The other endpoints in the brief arrive with their phases. These differ:
 - Employees have their own endpoints under `/employees`. A member is a person who can sign in,
   and an employee is a person whose work is recorded. One person can be either or both.
 - An employee can use several computers, so the endpoint is `/employee/devices` and returns a list.
-- `PATCH /devices/{id}/policy` arrives with monitoring policies in Phase 5.
+- There is no `PATCH /devices/{id}/policy`. A policy belongs to employees and teams, and a device follows
+  the policy of its employee.
+- `POST /policies/{id}/assign` replaces the teams and employees of that policy.

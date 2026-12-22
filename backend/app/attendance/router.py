@@ -120,7 +120,10 @@ async def adjust(
     begins, ends = day_start(body.day, hours, zone), day_start(body.day + DAY, hours, zone)
     if not begins <= body.first_in < body.last_out <= min(ends, now):
         raise ApiError(
-            422, "invalid_times", "Both times must be on that working day, in order, and past."
+            422,
+            "invalid_times",
+            f"This working day runs from {begins.astimezone(zone):%d %b %H:%M} to "
+            f"{ends.astimezone(zone):%d %b %H:%M}. Both times must be in it, in order and past.",
         )
     before = (await service.attendance_days(db, [employee], body.day, body.day, now))[employee.id][
         0

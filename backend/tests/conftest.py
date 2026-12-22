@@ -152,7 +152,7 @@ def make_account(new_client: Callable[[], TestClient], mailbox: Mailbox) -> Call
 
 @pytest.fixture
 def add_member(owner_engine: Engine) -> Callable[..., str]:
-    """Put an account in another account's organization. Invitations arrive in Phase 3."""
+    """Put an account in another account's organization, without an invitation."""
 
     def add(org_id: str, address: str, role_key: str) -> str:
         with owner_engine.begin() as conn:

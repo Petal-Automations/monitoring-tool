@@ -12,6 +12,9 @@
 - Employees, email invitations, and an employee page with schedule and monitoring status (Phase 3).
 - Windows agent with a visible icon, a notice before linking, and an installer (Phase 4).
 - Linking and revoking computers, device credentials, heartbeat and connection history (Phase 4).
+- Monitoring policies for everyone, teams or single employees, off by default (Phase 5).
+- Active, idle and break time, programs, and website domains in Edge and Chrome (Phase 5).
+- Attendance with lateness, corrections and leave, activity timeline, and the same view for employees (Phase 5).
 
 ### Changed
 - Team managers and supervisors see only the teams they lead, and no longer the member list (Phase 3).
