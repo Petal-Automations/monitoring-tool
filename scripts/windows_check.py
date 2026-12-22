@@ -238,12 +238,17 @@ def work_as_employee(owner: Api, employee: str) -> None:
     def shows(text: str) -> Callable[[], bool]:
         return lambda: any(text in label.window_text() for label in window.descendants())
 
+    def press(place: Any, button: str) -> None:
+        """With the mouse, because a button that opens another window does not answer otherwise."""
+        place.set_focus()
+        place.child_window(title=button, control_type="Button").click_input()
+
     eventually("the agent says that nothing is recorded", shows("Recording is off"))
-    window.child_window(title="Link this computer…", control_type="Button").click()
+    press(window, "Link this computer…")
     form = window.child_window(title="Link this computer", control_type="Window")
     form.wait("ready", timeout=20)
     form.child_window(control_type="Edit").set_edit_text(link)
-    form.child_window(title="Continue", control_type="Button").click()
+    press(form, "Continue")
     agree = form.child_window(title="I understand, link this computer", control_type="Button")
     agree.wait("ready", timeout=30)
     notice = " ".join(label.window_text() for label in form.descendants(control_type="Text"))
@@ -254,7 +259,7 @@ def work_as_employee(owner: Api, employee: str) -> None:
         "the employee reads who records what, before anything is sent",
     )
     check(owner.call("GET", "/devices")["total"] == 0, "the computer is not linked before that")
-    agree.click()
+    press(form, "I understand, link this computer")
     eventually("the agent says that recording is on", shows("Recording is on"))
     device = owner.call("GET", "/devices")["items"][0]
     check((device["status"], device["employee_name"]) == ("online", "Ravi Kumar"), "it is linked")
@@ -278,8 +283,7 @@ def work_as_employee(owner: Api, employee: str) -> None:
 
     live = owner.call("GET", "/live")["items"][0]
     check(live["state"] == "active", "the live page shows the employee as active")
-    window.set_focus()
-    window.child_window(title="Start a break", control_type="Button").click()
+    press(window, "Start a break")
     eventually("the agent shows the break", shows("You are on a break"))
     eventually(
         "so does the live page",
@@ -290,7 +294,7 @@ def work_as_employee(owner: Api, employee: str) -> None:
     check(
         owner.call("GET", f"/screenshots?{days}")["total"] == taken, "no picture during the break"
     )
-    window.child_window(title="End the break", control_type="Button").click()
+    press(window, "End the break")
     eventually("recording goes on after the break", shows("Recording is on"))
     time.sleep(6)
 
@@ -347,7 +351,7 @@ def main() -> None:
                 for window in Desktop(backend="uia").windows():
                     texts = [part.window_text() for part in window.descendants()[:60]]
                     print("== window", window.window_text(), [text for text in texts if text])
-            logs = [*folder.glob("*.log")]
+            logs = [*folder.glob("p*.log")]
             logs += (Path(os.environ.get("LOCALAPPDATA", "/")) / "WorkPulse" / "logs").glob("*")
             for log in logs:
                 print(f"== {log.name}\n" + log.read_text("utf-8", "replace")[-4000:])
