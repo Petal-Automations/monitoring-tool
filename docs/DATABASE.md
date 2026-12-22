@@ -100,6 +100,7 @@ only the provider's ID.
 
 `admin_organizations()`, `admin_subscriptions()` and `admin_totals()` return numbers about all organizations, and nothing unless
 `is_platform_admin()` is true for the signed-in user of the transaction. `organizations_with_emails()` and `organizations_with_due_schedules()` return only IDs, for jobs.
+`platform_numbers()` returns only counts, for the [monitoring](MONITORING.md).
 
 ## Roles
 
@@ -124,3 +125,6 @@ organization and are not visible to tenants.
 
 `alembic upgrade head` runs as its own job before the API starts. An advisory lock makes parallel
 jobs wait. Tests check that the migrations match the models and can be reversed.
+
+A migration may not break the version before it, because pods of both run at the same time during an upgrade, and because the way back does
+not change the database. Add in one version, and remove in the next.

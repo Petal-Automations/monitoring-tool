@@ -40,8 +40,8 @@ Create an organization, open the email in Mailpit, follow the link, then sign in
 | [BILLING](docs/BILLING.md) | Plans, limits, connecting the payment provider, before you take money |
 | [PLATFORM](docs/PLATFORM.md) | Staff of the platform, support access, notifications, scheduled reports |
 | [BACKUP_AND_RESTORE](docs/BACKUP_AND_RESTORE.md) | Making a backup, restoring and testing it |
+| [DEPLOYMENT](docs/DEPLOYMENT.md) | Kubernetes: what you need, secrets, new versions, the way back, runbooks |
+| [MONITORING](docs/MONITORING.md) | Dashboard, alerts by email, and what to do about each |
 | [WINDOWS_AGENT](docs/WINDOWS_AGENT.md) | What the agent records, linking a computer, building the installer |
 | [DEVELOPMENT](DEVELOPMENT.md) | Working on the code, tests, troubleshooting |
 | [CHANGELOG](CHANGELOG.md) | What changed |
-
-The guides for deployment and monitoring are written in Phase 13, which builds them.

@@ -1,0 +1,95 @@
+# Only for scripts/cluster_check.py: a database, Redis, storage and mail server for tests.
+# One replica each, and no backups. Production uses managed services: see docs/DEPLOYMENT.md.
+apiVersion: v1
+kind: Service
+metadata: { name: postgres, namespace: parts }
+spec: { selector: { app: postgres }, ports: [{ port: 5432 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: postgres, namespace: parts }
+spec:
+  selector: { matchLabels: { app: postgres } }
+  template:
+    metadata: { labels: { app: postgres } }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          envFrom: [{ secretRef: { name: postgres } }]
+          readinessProbe: { exec: { command: [pg_isready, -h, 127.0.0.1, -U, postgres] }, periodSeconds: 2 }
+          volumeMounts: [{ name: roles, mountPath: /docker-entrypoint-initdb.d }]
+      volumes: [{ name: roles, configMap: { name: roles } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: redis, namespace: parts }
+spec: { selector: { app: redis }, ports: [{ port: 6379 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: redis, namespace: parts }
+spec:
+  selector: { matchLabels: { app: redis } }
+  template:
+    metadata: { labels: { app: redis } }
+    spec:
+      containers:
+        - name: redis
+          image: redis:8-alpine
+          readinessProbe: { exec: { command: [redis-cli, ping] }, periodSeconds: 2 }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: objectstore, namespace: parts }
+spec: { selector: { app: objectstore }, ports: [{ port: 8333 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: objectstore, namespace: parts }
+spec:
+  selector: { matchLabels: { app: objectstore } }
+  template:
+    metadata: { labels: { app: objectstore } }
+    spec:
+      containers:
+        - name: objectstore
+          image: chrislusf/seaweedfs:latest
+          imagePullPolicy: IfNotPresent
+          args: [server, -s3, -dir=/data, -ip.bind=0.0.0.0]
+          envFrom: [{ secretRef: { name: objectstore } }]
+          readinessProbe: { httpGet: { path: /healthz, port: 8333 }, periodSeconds: 2 }
+---
+# Browsers and agents reach the storage by a name of its own, as with a real provider.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: { name: files, namespace: parts }
+spec:
+  tls: [{ hosts: [files.workpulse.test], secretName: files-tls }]
+  rules:
+    - host: files.workpulse.test
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: objectstore, port: { number: 8333 } } } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: mailpit, namespace: parts }
+spec: { selector: { app: mailpit }, ports: [{ name: smtp, port: 1025 }, { name: web, port: 8025 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: mailpit, namespace: parts }
+spec:
+  selector: { matchLabels: { app: mailpit } }
+  template:
+    metadata: { labels: { app: mailpit } }
+    spec:
+      containers:
+        - name: mailpit
+          image: axllent/mailpit:latest
+          imagePullPolicy: IfNotPresent
+          args: [--smtp-tls-cert=/tls/tls.crt, --smtp-tls-key=/tls/tls.key, --smtp-require-starttls]
+          readinessProbe: { httpGet: { path: /readyz, port: 8025 }, periodSeconds: 2 }
+          volumeMounts: [{ name: tls, mountPath: /tls }]
+      volumes: [{ name: tls, secret: { secretName: mailpit-tls } }]

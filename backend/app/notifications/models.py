@@ -29,6 +29,7 @@ class Notification(IdMixin, CreatedAtMixin, Base):
         UniqueConstraint("organization_id", "user_id", "key"),
         Index(None, "organization_id", "user_id", "created_at"),
         Index("ix_notifications_waiting", "send_after", postgresql_where=text("email = 'waiting'")),
+        Index("ix_notifications_failed", "created_at", postgresql_where=text("email = 'failed'")),
     )
 
     organization_id: Mapped[uuid.UUID] = mapped_column(

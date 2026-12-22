@@ -1,0 +1,131 @@
+# After all checks of a commit on main have passed: publishes its images, and puts them on staging.
+# Production changes only when a person starts this by hand AND a reviewer approves it.
+# docs/DEPLOYMENT.md says how to set up both environments.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Full commit of main that production gets. An earlier one goes back to it.
+        required: true
+
+permissions: {}
+
+env:
+  VERSION: ${{ github.event.workflow_run.head_sha || inputs.version }}
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.VERSION }}
+      - run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+        env:
+          TOKEN: ${{ github.token }}
+      - name: Build, scan and publish
+        run: |
+          registry="ghcr.io/${GITHUB_REPOSITORY,,}"
+          for pair in backend:backend web:frontend/web; do
+            image="$registry/${pair%%:*}:$VERSION"
+            docker build --pull -t "$image" \
+              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$VERSION" "${pair#*:}"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$PWD/.github/trivy-secret.yaml:/trivy-secret.yaml:ro" aquasec/trivy:latest \
+              image --secret-config /trivy-secret.yaml --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$image"
+          done
+          for name in backend web; do docker push "$registry/$name:$VERSION"; done
+
+  staging:
+    needs: publish
+    # Turned on with the repository variable STAGING_READY, once there is a cluster.
+    if: vars.STAGING_READY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    environment:
+      name: staging
+      url: ${{ vars.PUBLIC_URL }}
+    concurrency: { group: deploy-staging, cancel-in-progress: false }
+    steps: &deploy
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.VERSION }}
+      - name: Install this version
+        env:
+          CLUSTER: ${{ secrets.KUBECONFIG }}
+          # Everybody can read the log of a public repository, and it hides only secrets.
+          VALUES: ${{ secrets.HELM_VALUES }}
+          REGISTRY: ghcr.io/${{ github.repository }}
+        run: |
+          umask 077
+          test -n "$CLUSTER" && test -n "$VALUES" || { echo "::error::KUBECONFIG or HELM_VALUES is missing"; exit 1; }
+          printf '%s' "$CLUSTER" > "$RUNNER_TEMP/kubeconfig"
+          printf '%s' "$VALUES" > "$RUNNER_TEMP/values.yaml"
+          export KUBECONFIG="$RUNNER_TEMP/kubeconfig"
+          scripts/deploy.sh workpulse "$VERSION" "$RUNNER_TEMP/values.yaml" --set-string "image.registry=${REGISTRY,,}"
+      - name: See whether it answers from outside
+        env:
+          URL: ${{ vars.PUBLIC_URL }}
+        run: |
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --max-time 10 -o /dev/null "$URL/login"
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --max-time 10 -o /dev/null "$URL/api/v1/billing/plans"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/kubeconfig"
+
+  # Runs before anything can touch production, and refuses if nobody would have to approve.
+  allowed:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: The version is a published commit of main that passed all checks
+        run: |
+          [[ "$VERSION" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Give the full commit"; exit 1; }
+          git merge-base --is-ancestor "$VERSION" origin/main
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$VERSION&branch=main&status=success" --jq .total_count)"
+          [ "$passed" -gt 0 ] || { echo "::error::The checks of $VERSION did not pass"; exit 1; }
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          for name in backend web; do
+            docker manifest inspect "ghcr.io/${GITHUB_REPOSITORY,,}/$name:$VERSION" > /dev/null
+          done
+      - name: Production needs the approval of a person
+        run: |
+          reviewers="$(gh api "repos/$GITHUB_REPOSITORY/environments/production" \
+            --jq '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length')" || reviewers=0
+          [ "$reviewers" -gt 0 ] 2>/dev/null || {
+            echo "::error::The environment production has no required reviewers. See docs/DEPLOYMENT.md."; exit 1; }
+
+  production:
+    needs: allowed
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    environment:
+      name: production
+      url: ${{ vars.PUBLIC_URL }}
+    concurrency: { group: deploy-production, cancel-in-progress: false }
+    steps: *deploy

@@ -1,0 +1,39 @@
+{{- if .Values.monitoring.serviceMonitor }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{ merge (include "workpulse.labels" . | fromYaml) .Values.monitoring.labels | toYaml | nindent 4 }}
+spec:
+  jobLabel: workpulse/job
+  selector:
+    matchLabels: {{ include "workpulse.selector" (list $ "api") | nindent 6 }}
+  endpoints: [{ port: http, path: /metrics, interval: 30s }]
+{{- end }}
+{{- if .Values.monitoring.rules }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{ merge (include "workpulse.labels" . | fromYaml) .Values.monitoring.labels | toYaml | nindent 4 }}
+spec:
+  groups:
+    {{- range list "files/alerts.yaml" "files/alerts-kubernetes.yaml" }}
+    {{- $rules := $.Files.Get . | replace "namespace=\"workpulse\"" (printf "namespace=%q" $.Release.Namespace) | fromYaml }}
+    {{- toYaml $rules.groups | nindent 4 }}
+    {{- end }}
+{{- end }}
+{{- if .Values.monitoring.dashboards }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-dashboard
+  labels:
+    {{- include "workpulse.labels" . | nindent 4 }}
+    grafana_dashboard: "1"
+data:
+  workpulse.json: {{ .Files.Get "files/dashboard.json" | toJson }}
+{{- end }}

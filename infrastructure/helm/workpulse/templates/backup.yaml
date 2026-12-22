@@ -1,0 +1,77 @@
+{{- if .Values.backup.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-backup
+  labels: {{ include "workpulse.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  timeZone: {{ .Values.backup.timeZone }}
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 14400
+      template:
+        metadata:
+          labels: {{ include "workpulse.selector" (list $ "backup") | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          serviceAccountName: {{ .Release.Name }}
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext: {{ include "workpulse.podSecurity" 10001 | nindent 12 }}
+          {{- include "workpulse.placement" . | nindent 10 }}
+          initContainers:
+            - name: dump
+              image: {{ .Values.backup.postgresImage }}
+              command:
+                - sh
+                - -euc
+                - pg_dump --format=custom --file=/work/database.dump --dbname="postgresql://${WP_MIGRATION_DATABASE_URL#*://}"
+              env:
+                - name: WP_MIGRATION_DATABASE_URL
+                  valueFrom: { secretKeyRef: { name: {{ .Values.secrets.migration }}, key: WP_MIGRATION_DATABASE_URL } }
+              securityContext: {{ include "workpulse.containerSecurity" . | nindent 16 }}
+              resources: {{ toYaml .Values.backup.resources | nindent 16 }}
+              volumeMounts: [{ name: work, mountPath: /work }]
+          containers:
+            # Encrypts for a key that this cluster does not have, so nobody here can read old backups.
+            - name: store
+              image: {{ include "workpulse.backend" . }}
+              command:
+                - sh
+                - -euc
+                - |
+                  python -m app.worker.backup send /work/database.dump
+                  {{- if .Values.backup.files }}
+                  TMPDIR=/work python -m app.worker.backup send-files
+                  {{- end }}
+                  python -m app.worker.backup prune
+              envFrom:
+                {{- if .Values.backup.files }}
+                - configMapRef: { name: {{ .Release.Name }} }
+                - secretRef: { name: {{ .Values.secrets.app }} }
+                {{- end }}
+                - secretRef: { name: {{ .Values.secrets.backup }} }
+              env:
+                - { name: WP_BACKUP_KEEP_DAYS, value: {{ .Values.backup.keepDays | quote }} }
+                {{- range $name, $value := .Values.backup.settings }}
+                - { name: {{ $name }}, value: {{ $value | quote }} }
+                {{- end }}
+                {{- if .Values.caConfigMap }}
+                - { name: AWS_CA_BUNDLE, value: /etc/workpulse-ca/ca.crt }
+                {{- end }}
+              securityContext: {{ include "workpulse.containerSecurity" . | nindent 16 }}
+              resources: {{ toYaml .Values.backup.resources | nindent 16 }}
+              volumeMounts:
+                - { name: work, mountPath: /work }
+                {{- include "workpulse.mounts" . | nindent 16 }}
+          volumes:
+            - name: work
+              emptyDir: { sizeLimit: {{ .Values.backup.space }} }
+            {{- include "workpulse.volumes" . | nindent 12 }}
+{{- end }}

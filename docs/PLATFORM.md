@@ -93,6 +93,6 @@ first of them is made up for.
 
 ## Not built
 
-- Use of the API for each organization. Technical metrics follow with Phase 13.
+- Use of the API for each organization. Technical metrics are in [MONITORING](MONITORING.md).
 - Changing the configuration of the server in the browser. Secrets do not belong there.
 - Messages to a phone, or to chat applications.

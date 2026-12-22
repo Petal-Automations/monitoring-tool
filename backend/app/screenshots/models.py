@@ -13,6 +13,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -44,6 +45,11 @@ class Screenshot(Base):
         CheckConstraint("size_bytes > 0 AND width > 0 AND height > 0", name="positive"),
         Index(None, "employee_id", "taken_at"),
         Index(None, "expires_at"),
+        Index(
+            "ix_screenshots_unconfirmed",
+            "created_at",
+            postgresql_where=text("status = 'waiting'"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)

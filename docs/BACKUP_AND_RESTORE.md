@@ -1,6 +1,6 @@
 # Backup and restore
 
-This describes Docker Compose. Phase 13 adds the schedule and the managed services of production.
+This describes Docker Compose. For Kubernetes, with encrypted backups every night, see [DEPLOYMENT](DEPLOYMENT.md#7-backups).
 
 ## Make a backup
 

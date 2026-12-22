@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     environment: Environment = Environment.DEVELOPMENT
     log_level: str = "INFO"
     release: str = "dev"
+    # Address (DSN) of a service that collects unexpected errors. See docs/MONITORING.md.
+    error_tracking_url: SecretStr | None = None
 
     # The API and worker connect as an unprivileged role that is subject to row-level security.
     database_url: SecretStr

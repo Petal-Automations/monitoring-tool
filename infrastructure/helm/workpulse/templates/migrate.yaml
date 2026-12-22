@@ -1,0 +1,34 @@
+# Changes the database before any new program starts. If it fails, the old version goes on running.
+# "helm rollback" does not run it: every version of WorkPulse works with the database of the next one.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migrate
+  labels: {{ include "workpulse.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 1800
+  template:
+    metadata:
+      labels: {{ include "workpulse.selector" (list $ "migrate") | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {{ include "workpulse.podSecurity" 10001 | nindent 8 }}
+      {{- include "workpulse.placement" . | nindent 6 }}
+      containers:
+        - name: migrate
+          image: {{ include "workpulse.backend" . }}
+          command: [alembic, upgrade, head]
+          env: {{ include "workpulse.directSettings" . | nindent 12 }}
+          envFrom:
+            - secretRef: { name: {{ .Values.secrets.app }} }
+            - secretRef: { name: {{ .Values.secrets.migration }} }
+          securityContext: {{ include "workpulse.containerSecurity" . | nindent 12 }}
+          resources: {{ toYaml .Values.migration.resources | nindent 12 }}
+          volumeMounts: {{ include "workpulse.mounts" . | nindent 12 }}
+      volumes: {{ include "workpulse.volumes" . | nindent 8 }}

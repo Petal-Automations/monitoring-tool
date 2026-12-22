@@ -1,0 +1,4 @@
+# The checker knows only the registries of the large clouds. Our images come from this repository.
+KSV-0125
+# It takes the names WP_SMTP_PORT and WP_EMAIL_FROM for secrets. Real secrets are in Secrets.
+KSV-01010

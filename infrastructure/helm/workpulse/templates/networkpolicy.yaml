@@ -1,0 +1,66 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $fromIngress := dict "namespaceSelector" (dict "matchLabels" (dict "kubernetes.io/metadata.name" (required "Set networkPolicy.ingressNamespace to the namespace of the ingress controller" .Values.networkPolicy.ingressNamespace))) }}
+# Everything is forbidden that the rules below do not allow.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-deny
+  labels: {{ include "workpulse.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: workpulse
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes: [Ingress, Egress]
+---
+# The web server answers only, and connects to nothing.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-web
+  labels: {{ include "workpulse.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{ include "workpulse.selector" (list $ "web") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from: {{ list $fromIngress | toYaml | nindent 8 }}
+      ports: [{ port: http, protocol: TCP }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-api
+  labels: {{ include "workpulse.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{ include "workpulse.selector" (list $ "api") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        {{- list $fromIngress | toYaml | nindent 8 }}
+        {{- with .Values.networkPolicy.monitoringNamespace }}
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: {{ . }} } }
+        {{- end }}
+      ports: [{ port: http, protocol: TCP }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-outgoing
+  labels: {{ include "workpulse.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: workpulse
+      app.kubernetes.io/instance: {{ .Release.Name }}
+    matchExpressions:
+      - { key: app.kubernetes.io/component, operator: NotIn, values: [web] }
+  policyTypes: [Egress]
+  egress:
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
+      ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+    {{- toYaml .Values.networkPolicy.egress | nindent 4 }}
+{{- end }}

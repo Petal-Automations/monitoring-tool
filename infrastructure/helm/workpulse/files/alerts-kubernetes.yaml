@@ -1,0 +1,46 @@
+# Rules that need kube-state-metrics and the numbers of the containers, which every usual
+# installation of Prometheus for Kubernetes has.
+groups:
+  - name: workpulse-kubernetes
+    rules:
+      - alert: WorkPulseBackupMissing
+        expr: |
+          time() - max(kube_cronjob_status_last_successful_time{namespace="workpulse", cronjob=~".*-backup"}) > 26 * 3600
+            or absent(kube_cronjob_status_last_successful_time{namespace="workpulse", cronjob=~".*-backup"})
+        for: 1h
+        labels: { severity: critical }
+        annotations:
+          summary: The last good backup of the database is older than a day
+
+      - alert: WorkPulsePodsMissing
+        expr: |
+          kube_deployment_spec_replicas{namespace="workpulse"}
+            - kube_deployment_status_replicas_available{namespace="workpulse"} > 0
+        for: 10m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.deployment }} runs with {{ $value }} pods too few"
+
+      - alert: WorkPulseRestarts
+        expr: sum by (pod) (increase(kube_pod_container_status_restarts_total{namespace="workpulse"}[30m])) > 2
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.pod }} starts again and again"
+
+      - alert: WorkPulseMemory
+        expr: |
+          max by (pod, container) (container_memory_working_set_bytes{namespace="workpulse", container!=""})
+            / max by (pod, container) (kube_pod_container_resource_limits{namespace="workpulse", resource="memory"}) > 0.9
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.pod }} uses {{ $value | humanizePercentage }} of its memory"
+
+      - alert: WorkPulseAtLargestSize
+        expr: |
+          kube_horizontalpodautoscaler_status_current_replicas{namespace="workpulse"}
+            >= kube_horizontalpodautoscaler_spec_max_replicas{namespace="workpulse"}
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.horizontalpodautoscaler }} cannot grow any more"

@@ -1,0 +1,98 @@
+# Rules for Prometheus. The chart puts its own namespace in place of namespace="workpulse".
+# docs/MONITORING.md says what to do about each alert, under its name.
+# Every API pod reports the same numbers about the platform, so the rules take the highest.
+groups:
+  - name: workpulse
+    rules:
+      - alert: WorkPulseApiDown
+        expr: absent(up{job="workpulse-api", namespace="workpulse"} == 1)
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: No API server answers
+
+      - alert: WorkPulseManyErrors
+        expr: |
+          sum(rate(workpulse_http_requests_total{namespace="workpulse", status=~"5.."}[5m]))
+            / sum(rate(workpulse_http_requests_total{namespace="workpulse"}[5m])) > 0.05
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of all requests fail"
+
+      - alert: WorkPulseSlow
+        expr: |
+          histogram_quantile(0.95, sum by (le) (
+            rate(workpulse_http_request_seconds_bucket{namespace="workpulse", route!~"/health/.*|/metrics"}[10m])
+          )) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "One request in twenty takes longer than {{ $value | humanizeDuration }}"
+
+      - alert: WorkPulsePartUnavailable
+        expr: max by (part) (workpulse_part_up{namespace="workpulse"}) == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "No API server reaches {{ $labels.part }}"
+
+      - alert: WorkPulseDatabaseConnections
+        expr: |
+          max(workpulse_database_connections{namespace="workpulse"})
+            / max(workpulse_database_connections_max{namespace="workpulse"}) > 0.85
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of the database connections are in use"
+
+      - alert: WorkPulseQueueBacklog
+        expr: max by (queue) (workpulse_queue_waiting{namespace="workpulse"}) > 100
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value }} jobs wait in the queue {{ $labels.queue }}"
+
+      - alert: WorkPulseJobProblem
+        expr: max by (task) (workpulse_job_problem{namespace="workpulse"}) == 1
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: "The regular job {{ $labels.task }} fails or does not run"
+
+      - alert: WorkPulseEmailsStuck
+        expr: |
+          max(workpulse_emails_waiting{namespace="workpulse"}) > 0
+            or max(workpulse_emails_failed{namespace="workpulse"}) > 10
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value }} emails could not be sent"
+
+      # A computer announces a picture, stores it, and then says that it is stored.
+      - alert: WorkPulseScreenshotUploads
+        expr: |
+          (sum(rate(workpulse_http_requests_total{namespace="workpulse", route=~".*/screenshots/{screenshot_id}/stored", status=~"2.."}[30m])) or vector(0))
+            / (sum(rate(workpulse_http_requests_total{namespace="workpulse", method="POST", route=~".*/{device_id}/screenshots", status=~"2.."}[30m])) > 0.01)
+            < 0.8
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "Only {{ $value | humanizePercentage }} of the screenshots reach the storage"
+
+      - alert: WorkPulseComputersSilent
+        expr: |
+          max(workpulse_computers_silent{namespace="workpulse"}) > 10
+            and max(workpulse_computers_silent{namespace="workpulse"})
+              > 0.3 * max(workpulse_computers_online{namespace="workpulse"})
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value }} computers stopped reporting within an hour"
+
+      - alert: WorkPulseComputersBehind
+        expr: max(workpulse_computers_behind{namespace="workpulse"}) > 5
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value }} connected computers cannot get rid of their records"

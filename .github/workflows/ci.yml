@@ -138,7 +138,15 @@ jobs:
       - name: Look for secrets and unsafe settings in the repository
         run: >
           docker run --rm -v "$PWD:/repo:ro" aquasec/trivy:latest fs --scanners secret,misconfig
-          --severity MEDIUM,HIGH,CRITICAL --exit-code 1 /repo
+          --severity MEDIUM,HIGH,CRITICAL --exit-code 1 --skip-dirs infrastructure/test-cluster /repo
+      - name: Look for unsafe settings in what the chart installs
+        run: |
+          mkdir /tmp/chart
+          helm template workpulse infrastructure/helm/workpulse -n workpulse --set image.tag=1 \
+            -f infrastructure/helm/workpulse/values-production.yaml > /tmp/chart/all.yaml
+          docker run --rm -v /tmp/chart:/chart:ro -v "$PWD/.github/trivy-chart-ignore:/ignore:ro" \
+            aquasec/trivy:latest config --ignorefile /ignore \
+            --severity MEDIUM,HIGH,CRITICAL --exit-code 1 /chart
       - run: ./scripts/setup-env.sh
       - run: docker compose build
       - run: docker compose up -d --wait
@@ -185,3 +193,56 @@ jobs:
           E2E_AGENT: /tmp/agent/WorkPulse.Agent.Harness.dll
       - if: failure()
         run: docker compose logs --tail 200
+
+  monitoring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_FILE: compose.yaml:compose.monitoring.yaml
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Test every alert
+        run: >
+          docker run --rm -v "$PWD/infrastructure:/infrastructure:ro" --entrypoint promtool
+          prom/prometheus:latest test rules /infrastructure/monitoring/alerts.test.yaml
+      - run: ./scripts/setup-env.sh
+      - run: docker compose build
+      - run: docker compose up -d --wait
+      - name: Stop the API, and wait for the email
+        run: uv run --no-project --with httpx --with pyjwt python scripts/alert_check.py
+      - if: failure()
+        run: docker compose logs --tail 100 prometheus alertmanager grafana
+
+  cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KUBECONFIG: /tmp/kubeconfig
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Build two versions
+        run: |
+          for pair in backend:backend web:frontend/web; do
+            docker build -t "workpulse/${pair%%:*}:check-1" "${pair#*:}"
+            docker tag "workpulse/${pair%%:*}:check-1" "workpulse/${pair%%:*}:check-2"
+          done
+      - name: Start a cluster
+        run: |
+          docker run -d --name k3s --privileged --tmpfs /run --tmpfs /var/run \
+            -p 127.0.0.1:6443:6443 -p 127.0.0.1:8443:443 rancher/k3s:v1.37.2-k3s1 server --tls-san=127.0.0.1
+          timeout 120 sh -c 'until docker exec k3s cat /etc/rancher/k3s/k3s.yaml > /tmp/kubeconfig 2> /dev/null &&
+            kubectl get nodes | grep -q " Ready"; do sleep 2; done'
+          docker save workpulse/{backend,web}:check-{1,2} | docker exec -i k3s ctr -n k8s.io images import -
+          timeout 180 sh -c 'until kubectl -n kube-system get deployment traefik; do sleep 3; done'
+          kubectl -n kube-system rollout status deployment/traefik --timeout=180s
+      - name: Install, use, upgrade, roll back and restore
+        run: uv run --no-project --with httpx --with pyjwt --with pyrage python scripts/cluster_check.py
+        env:
+          CLUSTER_HTTPS_PORT: "8443"
+      - if: failure()
+        run: |
+          kubectl get pods -A
+          kubectl get events -A --sort-by=.lastTimestamp | tail -40
+          for of in api worker-default scheduler; do kubectl -n workpulse logs "deployment/workpulse-$of" --tail 50; done

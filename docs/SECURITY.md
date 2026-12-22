@@ -72,14 +72,14 @@ What `scripts/security_check.py` and the tests cover. It is a check by the maker
 | Category | Checked |
 |---|---|
 | A01 Access control | Every operation without a token, as a member of another organization, and with a role that lacks the permission |
-| A02 Cryptography | Forged tokens, cookie flags, encrypted keys. TLS belongs to the deployment in Phase 13 |
+| A02 Cryptography | Forged tokens, cookie flags, encrypted keys. TLS in front, STARTTLS for email, backups encrypted with a key that the server does not have |
 | A03 Injection | Unusual values for every operation, formulas in CSV, CodeQL |
 | A04 Design | The table above |
 | A05 Settings | Private addresses, headers, other origins, containers without root, refusal of unsafe settings |
 | A06 Old components | Scans of all packages and images |
 | A07 Sign-in | Limits, second step, sessions, reset |
 | A08 Integrity | Signed webhooks, checksums of uploads. The agent is not signed yet |
-| A09 Logging | Audit log, redaction. Alerts come in Phase 13 |
+| A09 Logging | Audit log, redaction. 16 alerts, each with a test ([MONITORING](MONITORING.md)) |
 | A10 Server-side requests | No endpoint fetches an address that a user enters |
 
 ## Accepted for now
@@ -90,7 +90,8 @@ What `scripts/security_check.py` and the tests cover. It is a check by the maker
 - Someone who loses access to a live page still hears "changed" for up to a minute. That word says only that
   something happened in the organization.
 - The wording of AI texts is not checked, only numbers and people. The page says so and shows the facts.
-- A backup is a plain copy, so its place has to be encrypted. It holds deleted data until it is deleted itself.
+- `scripts/backup.sh` writes a plain copy, so its place has to be encrypted. The backups on Kubernetes are encrypted. Both hold deleted
+  data until they are deleted themselves.
 - Entries of the audit log are kept as long as the organization.
 - A nickname or a misspelled name in a question goes to the AI provider as it was typed.
 - A code from an app can be entered on a false page that passes it on at once. Only passkeys prevent that, and they are not built.
@@ -113,7 +114,17 @@ What `scripts/security_check.py` and the tests cover. It is a check by the maker
 
 ## Not built yet
 
-Signing and automatic updates of the agent, encryption at rest (a deployment setting) and secret management for Kubernetes.
+Signing and automatic updates of the agent. Encryption at rest is a setting of the database and storage that you choose.
+
+## In the cluster
+
+- No program runs as root, can write to its own disk, has a right it does not need, or has a token for Kubernetes. The namespace can enforce
+  the strictest rules (`restricted`).
+- Network rules forbid what is not listed. The web server connects to nothing, and nobody reaches the keys of the cloud account.
+- Only the migration and the backup get the account that owns the tables.
+- The cluster has the public key for backups only. Whoever takes it over cannot read the old ones.
+- `/metrics` and `/health` are not routed from outside. They name no organization and no person.
+- GitHub refuses to touch production unless its environment has required reviewers.
 
 ## Operations
 

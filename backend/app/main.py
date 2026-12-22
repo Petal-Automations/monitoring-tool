@@ -18,6 +18,7 @@ from app.auth.second_factor import router as second_factor_router
 from app.billing.router import router as billing_router
 from app.core.config import get_settings
 from app.core.db import assert_unprivileged_role, get_engine
+from app.core.error_tracking import start_error_tracking
 from app.core.errors import ErrorResponse, install_error_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.middleware import RequestContextMiddleware
@@ -26,6 +27,7 @@ from app.core.storage import get_storage, is_configured
 from app.devices.router import agent as agent_router
 from app.devices.router import devices as devices_router
 from app.employees.router import employees, invitations
+from app.health.platform import numbers
 from app.health.router import router as health_router
 from app.live.router import router as live_router
 from app.monitoring.router import activity, policies
@@ -54,6 +56,7 @@ async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
+    start_error_tracking("api")
     app = FastAPI(
         title="WorkPulse AI API",
         version=settings.release,
@@ -115,7 +118,7 @@ def create_app() -> FastAPI:
     # Not under /api, so the public ingress never routes to it.
     @app.get("/metrics", include_in_schema=False)
     async def metrics() -> Response:
-        return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+        return Response(generate_latest() + await numbers(), media_type=CONTENT_TYPE_LATEST)
 
     return app
 

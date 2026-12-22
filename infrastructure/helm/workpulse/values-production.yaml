@@ -1,0 +1,37 @@
+# An example for production. Copy it to a private place, and replace every name.
+# Passwords and keys do not belong here: docs/DEPLOYMENT.md says how to create the Secrets.
+environment: production
+
+ingress:
+  host: app.example.com
+  className: traefik
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+  trustedProxies: ["10.42.0.0/16"]
+
+settings:
+  # Leave it out for Amazon S3.
+  WP_S3_ENDPOINT_URL: https://s3.ap-south-1.amazonaws.com
+  WP_S3_REGION: ap-south-1
+  WP_S3_BUCKET: example-workpulse-files
+  WP_SMTP_HOST: smtp.example.com
+  WP_SMTP_PORT: 587
+  WP_EMAIL_FROM: WorkPulse AI <no-reply@example.com>
+
+backup:
+  timeZone: Asia/Kolkata
+  settings:
+    WP_BACKUP_ENDPOINT_URL: https://s3.ap-southeast-1.amazonaws.com
+    WP_BACKUP_REGION: ap-southeast-1
+    WP_BACKUP_BUCKET: example-workpulse-backups
+    # The public key from age-keygen. The private key stays outside this cluster.
+    WP_BACKUP_RECIPIENT: age1replace-this-with-your-public-key
+
+networkPolicy:
+  ingressNamespace: traefik
+
+monitoring:
+  serviceMonitor: true
+  rules: true
+  dashboards: true
+  labels: { release: monitoring }

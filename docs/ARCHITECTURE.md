@@ -153,4 +153,7 @@ by themselves.
 | Support access needs the customer | The platform cannot open employee data on its own, and the customer can prove who looked. |
 | Rate limits fail closed | They guard credentials. Without Redis, sign-in answers 503. |
 | SeaweedFS as local object storage | MinIO's open-source repository is archived. The application uses only the S3 API. |
+| The database, Redis and storage are not in the Helm chart | One database pod in the cluster looks safe and is not. |
+| Programs roll back, the database does not | Going back in the schema deletes data. Every migration therefore keeps the version before it working. |
+| Workers show life by touching a file | Asking them would start a Python program every few seconds. |
 | `user_sessions` instead of `employee_sessions` | Sessions belong to a user, who can be in several organizations. |

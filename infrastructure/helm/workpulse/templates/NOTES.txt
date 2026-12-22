@@ -1,0 +1,8 @@
+WorkPulse {{ .Values.image.tag }} is at https://{{ .Values.ingress.host }}
+
+Watch it start:  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ .Release.Name }}-api
+Go back:         helm -n {{ .Release.Namespace }} rollback {{ .Release.Name }}
+{{- if not .Values.backup.enabled }}
+
+WARNING: the scheduled backup is off.
+{{- end }}
