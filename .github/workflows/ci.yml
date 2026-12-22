@@ -142,14 +142,15 @@ jobs:
       - run: ./scripts/setup-env.sh
       - run: docker compose build
       - run: docker compose up -d --wait
-      - name: Attack the running system
-        run: >
-          uv run --no-project --with httpx --with pyjwt --with "schemathesis>=4.36"
-          python scripts/security_check.py --throwaway
       - name: Take parts of the system away while a computer sends
         run: uv run --no-project --with httpx --with pyjwt python scripts/failure_check.py
       - name: Make a backup, restore it into a second system, and compare
         run: uv run --no-project --with httpx --with pyjwt python scripts/backup_check.py
+      # Last, because it uses up the limits for this address.
+      - name: Attack the running system
+        run: >
+          uv run --no-project --with httpx --with pyjwt --with "schemathesis>=4.36"
+          python scripts/security_check.py --throwaway
       - if: failure()
         run: docker compose logs --tail 200 api report-worker
 

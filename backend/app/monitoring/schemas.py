@@ -5,7 +5,6 @@ from typing import Annotated, ClassVar, Self
 
 from pydantic import (
     AfterValidator,
-    AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
@@ -13,6 +12,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.core.moment import ComputerTime
 from app.core.schemas import Patch
 from app.monitoring.models import ActivityKind, UsageKind
 
@@ -148,8 +148,8 @@ class SpanIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: uuid.UUID
-    started_at: AwareDatetime
-    ended_at: AwareDatetime
+    started_at: ComputerTime
+    ended_at: ComputerTime
 
     @model_validator(mode="after")
     def _plausible(self) -> Self:
@@ -176,7 +176,7 @@ class UsageIn(SpanIn):
 class ActivityBatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    sent_at: AwareDatetime
+    sent_at: ComputerTime
     activity: Annotated[list[ActivityIn], Field(max_length=200)] = []
     usage: Annotated[list[UsageIn], Field(max_length=200)] = []
 
@@ -187,7 +187,7 @@ class NowIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     activity: ActivityKind
-    since: AwareDatetime
+    since: ComputerTime
     program: (
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=253)]
         | None

@@ -42,6 +42,7 @@
 - Backup and restore scripts, a check that compares both sides, and a check that takes parts of the system away (Phase 12).
 
 ### Changed
+- An impossible date from a computer is refused instead of causing a server error (Phase 12).
 - The API answers 503 instead of 500 when the database, Redis or the storage is away, and reports try again for some minutes (Phase 12).
 - Days before an employee was added or hired no longer count as absent (Phase 8).
 - A computer that shuts down counts as not connected at once, and not after 3 minutes (Phase 7).

@@ -317,3 +317,16 @@ def test_device_calls_are_limited(org: Org, new_client: MakeClient) -> None:  # 
     agent = link(new_client, org.owner, org.employee("Ravi Kumar"))
     codes = {agent.beat().status_code for _ in range(125)}
     assert codes == {200, 429}
+
+
+@pytest.mark.parametrize("moment", ["0001-01-01T00:00:00Z", "9999-12-31T23:59:59Z"])
+def test_an_impossible_time_is_a_wrong_request_and_no_fault(
+    org: Org,  # noqa: F811
+    new_client: MakeClient,
+    moment: str,
+) -> None:
+    agent = link(new_client, org.owner, org.employee("Ravi Kumar"))
+    now = datetime.now(UTC).isoformat()
+    for sent, occurred in ((now, moment), (moment, now), (moment, moment)):
+        event = {"id": str(uuid.uuid4()), "kind": "agent_started", "occurred_at": occurred}
+        assert agent.call("events", {"sent_at": sent, "events": [event]}).status_code == 422
