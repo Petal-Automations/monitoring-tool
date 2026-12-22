@@ -12,7 +12,6 @@ it operates, what notice or consent it needs, and how long it may keep data.
 | IP address, browser, session times | Session list and security | 30 days after the session ends |
 | Employee record: name, work email, code, job title, team, location, start date | Organization structure | No deletion workflow yet |
 | Audit entries, with IP address | Accountability | No limit yet |
-
 | Computer name, Windows and agent version, last contact | Which computers are linked, and whether they work | No deletion workflow yet |
 | Start and end of the computer, the Windows session and the agent | Device history, and attendance from Phase 5 | No deletion workflow yet |
 

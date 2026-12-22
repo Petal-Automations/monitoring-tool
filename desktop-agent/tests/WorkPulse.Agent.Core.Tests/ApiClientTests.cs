@@ -20,7 +20,7 @@ public sealed class ApiClientTests
 
         Assert.Equal($"https://workpulse.test/api/v1/devices/{device}/events", handler.Url);
         Assert.Equal("Bearer secret", handler.Authorization);
-        var sent = JsonDocument.Parse(handler.Body!).RootElement.GetProperty("events")[0];
+        var sent = JsonElement.Parse(handler.Body!).GetProperty("events")[0];
         Assert.Equal("computer_started", sent.GetProperty("kind").GetString());
         Assert.Equal("1970-01-01T00:00:00+00:00", sent.GetProperty("occurred_at").GetString());
         Assert.Equal(3, sent.EnumerateObject().Count());
