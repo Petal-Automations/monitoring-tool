@@ -135,6 +135,8 @@ jobs:
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
               image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "workpulse/$image:local"
           done
+      # First exactly as a new user starts it, and then with the stand-ins that the tests need.
+      - run: docker compose up -d --wait
       - run: docker compose -f compose.yaml -f compose.e2e.yaml up -d --wait
       - uses: actions/setup-node@v7
         with:
