@@ -109,13 +109,22 @@ public sealed class WindowsTests
             Bounds = new Rectangle(0, 0, 300, 300),
         };
         form.Show();
-        // The terminal of a CI machine can be a topmost window as well, so the form goes above those too.
-        const int topmost = -1, noMove = 0x2, noSize = 0x1;
-        Assert.True(SetWindowPos(form.Handle, topmost, 0, 0, 0, 0, noMove | noSize));
-        for (var i = 0; i < 10; i++)
+        // Other programs can keep a window above every topmost one, as the terminal of a CI machine does. Those
+        // step aside for a moment.
+        const uint root = 2;
+        const int minimize = 7, restore = 4;
+        var center = new Point(150, 150);
+        var aside = new List<nint>();
+        for (var i = 0; i < 20; i++)
         {
             Application.DoEvents();
             Thread.Sleep(50);
+            var front = GetAncestor(WindowFromPoint(center), root);
+            if (front != form.Handle && !aside.Contains(front))
+            {
+                aside.Add(front);
+                _ = ShowWindow(front, minimize);
+            }
         }
         var own = Path.GetFileName(Environment.ProcessPath!).ToLowerInvariant();
         Assert.Contains(own, camera.Look(websites: false).Programs);
@@ -129,13 +138,15 @@ public sealed class WindowsTests
             var area = SystemInformation.VirtualScreen;
             var color = decoded.GetPixel(
                 (150 - area.X) * decoded.Width / area.Width, (150 - area.Y) * decoded.Height / area.Height);
-            Assert.True(color is { R: > 230, G: < 30, B: < 30 }, $"{color} at {form.Bounds}, screens {area}, on top: {ForegroundWatcher.ProgramOf(WindowFromPoint(new Point(150, 150)))}");
+            var front = ForegroundWatcher.ProgramOf(WindowFromPoint(center));
+            Assert.True(color is { R: > 230, G: < 30, B: < 30 }, $"{color}, on top: {front}");
         }
 
         Assert.Contains(form.Handle, ScreenCamera.VisibleWindows());
         form.WindowState = FormWindowState.Minimized;
         Application.DoEvents();
         Assert.DoesNotContain(form.Handle, ScreenCamera.VisibleWindows());
+        aside.ForEach(window => ShowWindow(window, restore));
     });
 
     [Fact]
@@ -201,8 +212,10 @@ public sealed class WindowsTests
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetWindowPos(
-        nint window, nint after, int x, int y, int width, int height, uint flags);
+    private static extern bool ShowWindow(nint window, int command);
+
+    [DllImport("user32.dll")]
+    private static extern nint GetAncestor(nint window, uint flags);
 
     [DllImport("user32.dll")]
     private static extern nint WindowFromPoint(Point place);
