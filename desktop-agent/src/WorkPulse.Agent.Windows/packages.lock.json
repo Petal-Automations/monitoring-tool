@@ -30,18 +30,6 @@
           "Serilog": "4.2.0"
         }
       },
-      "System.Diagnostics.EventLog": {
-        "type": "Direct",
-        "requested": "[10.0.*, )",
-        "resolved": "10.0.16",
-        "contentHash": "GXiV+e8OfUV0IKyZc103jnnL4UR3t8c1iTopRLO5/vrtI7SvtsdLhLwz94GU7fDT1Z+t9slpfqmj8PDunjUTeA=="
-      },
-      "System.Security.Cryptography.ProtectedData": {
-        "type": "Direct",
-        "requested": "[10.0.*, )",
-        "resolved": "10.0.16",
-        "contentHash": "OQ//5KAkMYVd4qboo5sUKfYZW+BDprAgx7wzLNBkNXB1+hmh8u0GIglDwakZ2rEDUHpczbIipqlIfNscAPV2tw=="
-      },
       "Microsoft.Extensions.DependencyInjection": {
         "type": "Transitive",
         "resolved": "10.0.0",
@@ -99,13 +87,6 @@
         }
       }
     },
-    "net10.0-windows7.0/win-x64": {
-      "System.Diagnostics.EventLog": {
-        "type": "Direct",
-        "requested": "[10.0.*, )",
-        "resolved": "10.0.16",
-        "contentHash": "GXiV+e8OfUV0IKyZc103jnnL4UR3t8c1iTopRLO5/vrtI7SvtsdLhLwz94GU7fDT1Z+t9slpfqmj8PDunjUTeA=="
-      }
-    }
+    "net10.0-windows7.0/win-x64": {}
   }
 }

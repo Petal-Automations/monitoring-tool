@@ -5,7 +5,7 @@
 ```
 Browser ──► Gateway / ingress ──► Web (Next.js)
                      └── /api ──► API (FastAPI) ──► PostgreSQL
-Windows agent (Phase 4) ────────►      │       └──► Redis ──► Worker, scheduler (Celery) ──► SMTP
+Windows agent           ────────►      │       └──► Redis ──► Worker, scheduler (Celery) ──► SMTP
                                        └── signed URLs (Phase 6) ──► Private object storage
 ```
 
@@ -21,8 +21,9 @@ different commands, so they scale separately and always run the same code.
 | `audit` | Append-only audit log | Phase 2 |
 | `structure` | Departments, teams, locations, schedules, holidays | Phase 3 |
 | `employees` | Employee records, invitations, employee portal | Phase 3 |
+| `devices` | Linking, device credentials, heartbeat, device events | Phase 4 |
 
-Later phases add `devices`, `attendance`, `activity`, `screenshots`, `analytics`,
+Later phases add `attendance`, `activity`, `screenshots`, `analytics`,
 `ai`, `billing`, `reports` and `admin`.
 
 ## Tenant isolation

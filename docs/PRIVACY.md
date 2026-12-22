@@ -13,7 +13,12 @@ it operates, what notice or consent it needs, and how long it may keep data.
 | Employee record: name, work email, code, job title, team, location, start date | Organization structure | No deletion workflow yet |
 | Audit entries, with IP address | Accountability | No limit yet |
 
-**No monitoring data is collected.** There is no agent, and no endpoint accepts such data.
+| Computer name, Windows and agent version, last contact | Which computers are linked, and whether they work | No deletion workflow yet |
+| Start and end of the computer, the Windows session and the agent | Device history, and attendance from Phase 5 | No deletion workflow yet |
+
+The last two come from the [Windows agent](WINDOWS_AGENT.md), only after the employee has read the
+list of recorded data and linked the computer. **Nothing else is monitored**: no activity, applications,
+websites or screenshots.
 
 ## Rules for the monitoring phases
 

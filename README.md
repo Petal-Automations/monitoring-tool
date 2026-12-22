@@ -3,8 +3,8 @@
 A multi-tenant SaaS platform for transparent, authorized workforce monitoring.
 
 **Status: in development.** Organizations, sign-in, roles, employees, teams,
-schedules, invitations and the audit log work. There is no
-desktop agent yet, so nothing is monitored. See [the plan](docs/IMPLEMENTATION_PLAN.md) for the
+schedules, invitations and the audit log work. The Windows
+agent can be linked and reports when a computer starts and stops, but it does not record activity yet. See [the plan](docs/IMPLEMENTATION_PLAN.md) for the
 status of every feature.
 
 ## Run it
@@ -34,8 +34,9 @@ Create an organization, open the email in Mailpit, follow the link, then sign in
 | [API_SPEC](docs/API_SPEC.md) | API conventions and endpoints |
 | [SECURITY](docs/SECURITY.md) | Threat model and controls |
 | [PRIVACY](docs/PRIVACY.md) | Data collected, limits and retention |
+| [WINDOWS_AGENT](docs/WINDOWS_AGENT.md) | What the agent records, linking a computer, building the installer |
 | [DEVELOPMENT](DEVELOPMENT.md) | Working on the code, tests, troubleshooting |
 | [CHANGELOG](CHANGELOG.md) | What changed |
 
-The guides for deployment, the Windows agent, monitoring, billing, and backup and restore are
+The guides for deployment, monitoring, billing, and backup and restore are
 written in the phase that builds each of them.

@@ -2,7 +2,8 @@
 
 ## Tools
 
-Docker with Compose, Python 3.13 with [uv](https://docs.astral.sh/uv/), and Node.js 24.
+Docker with Compose, Python 3.13 with [uv](https://docs.astral.sh/uv/), Node.js 24, and the
+.NET 10 SDK for the Windows agent.
 
 ## Layout
 
@@ -11,6 +12,7 @@ Docker with Compose, Python 3.13 with [uv](https://docs.astral.sh/uv/), and Node
 | `backend/app/` | API and worker, one package per module |
 | `backend/migrations/` | Alembic migrations |
 | `frontend/web/` | Next.js application |
+| `desktop-agent/` | Windows agent, see [WINDOWS_AGENT.md](docs/WINDOWS_AGENT.md) |
 | `infrastructure/` | Gateway and database setup files |
 | `docs/openapi.json` | API schema, generated from the code |
 
@@ -50,9 +52,12 @@ npm ci
 npm run format:check && npm run lint && npm run typecheck && npm test
 ```
 
-The end-to-end test drives a browser against the running Compose stack:
+The end-to-end tests drive a browser against the running Compose stack. One of them also runs the
+real core of the Windows agent, and is skipped without `E2E_AGENT`:
 
 ```sh
+dotnet build ../../desktop-agent/tests/WorkPulse.Agent.Harness -o /tmp/agent
+export E2E_AGENT=/tmp/agent/WorkPulse.Agent.Harness.dll
 npx playwright install chromium
 npm run e2e
 ```

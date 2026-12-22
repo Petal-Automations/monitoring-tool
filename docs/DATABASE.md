@@ -17,6 +17,10 @@ PostgreSQL 17. Primary keys are UUIDs and all timestamps are stored in UTC with 
 | `work_schedules`, `work_schedule_days`, `holidays` | Expected working time | Yes |
 | `employees` | People whose work is recorded, with or without an account | Yes |
 | `employee_invitations` | Single-use invitations and the role they grant | Yes |
+| `devices` | One Windows account on one computer, with its latest heartbeat | Yes |
+| `device_credentials`, `device_enrollments` | Digests of device secrets and of single-use links | Yes |
+| `device_events` | What the agent reported. The application cannot change or delete it. | Yes |
+| `device_status_history` | When a device connected and lost its connection | Yes |
 
 Only digests of refresh, verification, reset and invitation tokens are stored. References between
 tenant tables use a composite key that includes the organization, so a role, team or schedule from
@@ -33,8 +37,7 @@ profile.
 
 | Phase | Tables |
 |---|---|
-| 4 | `devices`, `device_credentials`, `device_enrollments`, `device_status_history`, `device_heartbeats`, `monitoring_policies`, `policy_assignments`, `device_policies`, `monitoring_schedules` |
-| 5 | `leave_records`, `attendance_records`, `attendance_events`, `attendance_adjustments`, `work_sessions`, `break_sessions`, `monitoring_sessions`, `activity_events`, `idle_events`, `computer_events`, `application_usage`, `website_usage`, `application_exclusions`, `website_exclusions` |
+| 5 | `monitoring_policies`, `policy_assignments`, `monitoring_schedules`, `leave_records`, `attendance_records`, `attendance_events`, `attendance_adjustments`, `work_sessions`, `break_sessions`, `monitoring_sessions`, `activity_events`, `idle_events`, `computer_events`, `application_usage`, `website_usage`, `application_exclusions`, `website_exclusions` |
 | 6 | `screenshots`, `screenshot_access_logs`, `screenshot_retention_policies`, `screenshot_exclusions` |
 | 7 | `notification_events` |
 | 8 | `employee_daily_summaries`, `team_daily_summaries`, `productivity_summaries`, `report_jobs` |
@@ -42,8 +45,10 @@ profile.
 | 10 | `subscription_plans`, `subscriptions`, `feature_entitlements`, `billing_customers`, `invoices`, `payment_transactions`, `usage_records`, `billing_webhook_events` |
 | 11 | `organization_domains`, `admin_actions`, `system_settings`, `background_jobs` |
 
-`device_heartbeats`, `activity_events` and the usage tables grow with every device, so they will be
-partitioned by time. Screenshot files never enter the database, only their storage keys.
+`activity_events` and the usage tables will grow with every device, so they will be partitioned by
+time. The brief also lists `device_heartbeats` and `device_policies`. A row for every heartbeat would
+add over 1,000 rows for each device and day without new information, so `devices` keeps the latest one
+and `device_status_history` keeps the changes. Policies are assigned to employees and teams. Screenshot files never enter the database, only their storage keys.
 
 ## Roles
 

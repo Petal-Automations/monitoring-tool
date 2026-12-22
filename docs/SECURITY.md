@@ -10,6 +10,9 @@ This describes what is built today. No external penetration test has been done.
 | Privilege escalation | Nobody can grant or manage access they lack; only owners change owners; the last owner stays | Yes, with races |
 | A manager reading other teams | Employee queries are limited to the teams a person leads; other records answer 404 | Yes |
 | Misused invitation | Emailed only to the work address, single use, 7 days, cancelled when the address changes; the inviter cannot grant more than they have | Yes |
+| Stolen or copied device credential | Bound to one device, renewed every 30 days, encrypted by Windows for one user, revocable at once | Yes |
+| Someone else's computer linked to an employee | Links work once, for 24 hours, and need `devices.manage`; each new computer is listed and audited | Yes |
+| Forged device data | Unknown fields and event types are refused; stored events cannot be changed. A person who controls their computer can still report false times. | Partly |
 | Password guessing | Limits per address, per account, and per account and address; Argon2id | Yes |
 | Finding out who has an account | Same answer and similar timing for known and unknown addresses | Answers only |
 | Stolen access token | 10-minute life, held in memory, dies with its session | Yes |
@@ -35,7 +38,7 @@ session until either side refreshes later, and that reuse ends it.
 
 ## Not built yet
 
-Multi-factor authentication, device credentials, upload validation, webhook verification, support
+Multi-factor authentication, signing and automatic updates of the agent, upload validation, webhook verification, support
 access controls, encryption at rest (a deployment setting) and secret management for Kubernetes.
 
 ## Operations

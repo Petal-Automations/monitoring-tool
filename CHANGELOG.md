@@ -10,6 +10,8 @@
 - Tenant isolation in the API and, separately, in PostgreSQL row-level security (Phase 2).
 - Departments, teams with leads, locations, work schedules and holidays (Phase 3).
 - Employees, email invitations, and an employee page with schedule and monitoring status (Phase 3).
+- Windows agent with a visible icon, a notice before linking, and an installer (Phase 4).
+- Linking and revoking computers, device credentials, heartbeat and connection history (Phase 4).
 
 ### Changed
 - Team managers and supervisors see only the teams they lead, and no longer the member list (Phase 3).

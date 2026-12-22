@@ -35,18 +35,24 @@ also shows it at `/api/docs`; staging and production do not.
 | `POST /employees`, `PATCH, DELETE /employees/{id}` | `employees.manage` and `employees.read_all` |
 | `POST /employees/invitations` | `members.invite` |
 | `POST /invitations/preview`, `/invitations/accept` | Public, with the emailed token |
-| `GET /employee/dashboard`, `/employee/monitoring-status` | Own employee record |
+| `GET /devices`, `GET /devices/{id}` | `devices.read` |
+| `POST /devices/enrollments`, `POST /devices/{id}/revoke` | `devices.manage` |
+| `POST /devices/enroll/preview`, `/devices/enroll` | Public, with the token from the link |
+| `POST /devices/{id}/heartbeat`, `/events`, `/credentials` | Device credential |
+| `GET /employee/dashboard`, `/employee/monitoring-status`, `/employee/devices` | Own employee record |
 
 Without `employees.read_all`, a caller sees only employees in the teams they lead, and any other
-employee answers 404. `DELETE /employees/{id}` deactivates: it ends access and keeps the record.
+employee answers 404. The same limit applies to their computers. `DELETE /employees/{id}` deactivates: it ends access and keeps the record.
 
 `/health/live`, `/health/ready` and `/metrics` are outside `/api` and are not routed publicly.
 
 ## Planned, and changes from the brief
 
-The other endpoints in the brief arrive with their phases. Two differ:
+The other endpoints in the brief arrive with their phases. These differ:
 
 - An organization's audit log is `GET /audit-logs`. `/admin/*` is reserved for platform
   administrators, so that a tenant role can never match a platform route.
 - Employees have their own endpoints under `/employees`. A member is a person who can sign in,
   and an employee is a person whose work is recorded. One person can be either or both.
+- An employee can use several computers, so the endpoint is `/employee/devices` and returns a list.
+- `PATCH /devices/{id}/policy` arrives with monitoring policies in Phase 5.

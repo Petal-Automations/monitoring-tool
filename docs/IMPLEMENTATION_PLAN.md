@@ -17,8 +17,9 @@ technology stack is used as written, with the deviations listed in
 | 1. Foundation | Done |
 | 2. Sign-in and multi-tenancy | Done, except MFA |
 | 3. Organization and employee management | Done, except items listed below |
-| 4. Windows agent foundation | Next |
-| 5 to 14 | `NOT_STARTED` |
+| 4. Windows agent foundation | Done, except signing and automatic updates |
+| 5. Attendance and activity | Next |
+| 6 to 14 | `NOT_STARTED` |
 
 ## Feature status
 
@@ -48,26 +49,37 @@ technology stack is used as written, with the deviations listed in
 | Bulk import of employees | `NOT_STARTED` |
 | Company domains | `NOT_STARTED` |
 | Leave records | `NOT_STARTED`, planned with attendance in Phase 5 |
+| Device linking, credentials, rotation, revocation | `VERIFIED` with the real agent core on Linux |
+| Heartbeat, connection history, device problems | `VERIFIED` |
+| Computers page, and computers on "My work" | `VERIFIED` |
+| Agent core: encrypted storage, offline queue, retries | `TESTED` |
+| Agent on Windows: icon, windows, Data Protection, start detection | `TESTED` on GitHub's Windows Server |
+| Installer: install, start, update, remove | `TESTED` on GitHub's Windows Server |
+| Agent on an employee's Windows 10 or 11 PC, with a real shutdown | `IMPLEMENTED`, needs a trial |
+| Signed installer and automatic updates | `NOT_STARTED`, need a certificate |
 | Public website: landing page | `VERIFIED` |
 | Public website: features, pricing, security, contact | `NOT_STARTED` |
 | Multi-factor authentication | `NOT_STARTED` |
 
-## Phase 4: next
+## Phase 5: next
 
-1. Windows agent in C#: a visible tray application, with its logic in a platform-neutral library.
-2. Enrollment with a one-time code created by an administrator, and a separate credential per device.
-3. Heartbeats, device status, and revoking a device.
-4. Monitoring policies and the notice that an employee sees before anything is collected.
-5. An encrypted offline queue with retries.
+1. Monitoring policies: what is collected, for whom and during which hours, with the notice for the
+   employee generated from the policy.
+2. Active and idle time, without recording input. Breaks that the employee starts in the agent.
+3. The program in the foreground, and website domains where a policy allows it, with exclusions
+   applied on the computer.
+4. Attendance and work sessions from these events, kept apart from active, idle and break time.
+5. Adjustments with a reason and an audit entry, and leave records.
+6. Time partitions and a load test for the event tables.
 
-Done when an enrolled agent shows its state to the employee, reports to the server, and stops working
-as soon as an administrator revokes it. No activity is collected before Phase 5.
+Done when a working day with breaks, idle time and a lost connection gives the right attendance, active,
+idle and break durations, and nothing is collected outside the policy.
 
 ## Risks
 
 | Risk | Response |
 |---|---|
-| The agent cannot be run or tested on Linux | Keep its logic in a platform-neutral library with tests. Test Windows calls on a GitHub Windows runner and on a real PC. |
+| The Windows parts have not run on an employee's PC | Their logic is in a library that is tested on Linux, and CI runs the rest on Windows Server. A trial on a real PC is still needed. |
 | Unsigned installers trigger Windows warnings, and updates need signing | A code-signing certificate before the first pilot. |
 | Browsers do not offer the current website to other programs reliably | Decide in Phase 5 between UI Automation and a browser extension, after a trial. |
 | Activity data grows quickly | Time partitions and daily summaries, with a load test in Phase 5. |
@@ -78,8 +90,8 @@ as soon as an administrator revokes it. No activity is collected before Phase 5.
 
 | Item | Needed for |
 |---|---|
-| Windows PC for trials | Phase 4 |
-| Code-signing certificate | Phase 4, before a pilot |
+| Windows PC for trials | Now, to confirm Phase 4 |
+| Code-signing certificate | Before a pilot, and for automatic updates |
 | Payment gateway account with test keys | Phase 10 |
 | AI provider key, and the decision on what data may be sent | Phase 9 |
 | Domain, SMTP service, Kubernetes cluster, managed PostgreSQL, S3 bucket | Phase 13, or earlier for staging |
