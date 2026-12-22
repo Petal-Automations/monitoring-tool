@@ -132,8 +132,9 @@ jobs:
       - name: Scan images
         run: |
           for image in backend web; do
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
-              image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "workpulse/$image:local"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$PWD/.github/trivy-secret.yaml:/trivy-secret.yaml:ro" aquasec/trivy:latest \
+              image --secret-config /trivy-secret.yaml --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "workpulse/$image:local"
           done
       # First exactly as a new user starts it, and then with the stand-ins that the tests need.
       - run: docker compose up -d --wait
