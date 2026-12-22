@@ -18,6 +18,7 @@ celery_app = Celery(
         "app.notifications.tasks",
         "app.reports.schedules",
         "app.reports.tasks",
+        "app.worker.erasure",
         "app.worker.maintenance",
         "app.worker.runs",
     ],
@@ -72,6 +73,14 @@ celery_app.conf.update(
         "run-schedules": {
             "task": "schedules.run",
             "schedule": 300.0,
+        },
+        "purge-recorded-data": {
+            "task": "maintenance.purge_recorded_data",
+            "schedule": 3600.0,
+        },
+        "erase": {
+            "task": "maintenance.erase",
+            "schedule": 3600.0,
         },
         "purge-notifications": {
             "task": "maintenance.purge_notifications",

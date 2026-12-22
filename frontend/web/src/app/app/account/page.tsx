@@ -13,6 +13,7 @@ import { api, type SessionInfo } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { newPassword } from "@/lib/password";
 import { useSession } from "@/lib/session";
+import { DeleteAccount } from "./delete-account";
 import { SecondFactor } from "./second-factor";
 
 const schema = z.object({
@@ -106,6 +107,7 @@ export default function AccountPage() {
             </ul>
           </Panel>
         </section>
+        <DeleteAccount />
       </div>
     </>
   );

@@ -34,6 +34,7 @@ class Employee(IdMixin, TimestampMixin, Base):
         UniqueConstraint("organization_id", "employee_code"),
         CheckConstraint("work_email = lower(work_email)", name="work_email_lowercase"),
         CheckConstraint("status IN ('active', 'inactive')", name="status"),
+        CheckConstraint("erase_at IS NULL OR status = 'inactive'", name="erase_inactive"),
         *(
             ForeignKeyConstraint(
                 ["organization_id", column], [f"{table}.organization_id", f"{table}.id"]
@@ -66,6 +67,8 @@ class Employee(IdMixin, TimestampMixin, Base):
     # The day on which the person was deactivated. Reports about earlier days still include them.
     left_on: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(20), default=EmployeeStatus.ACTIVE)
+    # Everything about the person is deleted then. Only for inactive people.
+    erase_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class EmployeeInvitation(IdMixin, CreatedAtMixin, Base):

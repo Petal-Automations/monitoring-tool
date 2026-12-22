@@ -18,6 +18,7 @@ def _known_zone(value: str) -> str:
 
 OrgName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
 RoleName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)]
+KeepDays = Annotated[int, Field(ge=30, le=3650)]
 TimeZone = Annotated[str, AfterValidator(_known_zone)]
 
 
@@ -46,12 +47,16 @@ class OrganizationOut(_Out):
     slug: str
     status: str
     created_at: datetime
+    delete_at: datetime | None
 
 
 class SettingsOut(_Out):
     timezone: str
     week_start: int
     privacy_contact_email: str | None
+    activity_keep_days: int | None
+    attendance_keep_days: int | None
+    delete_from: datetime | None
     updated_at: datetime
 
 
@@ -59,6 +64,14 @@ class SettingsPatch(_Patch):
     timezone: TimeZone | None = None
     week_start: Annotated[int, Field(ge=0, le=6)] | None = None
     privacy_contact_email: EmailStr | None = None
+    # Empty means that nothing is deleted by time.
+    activity_keep_days: KeepDays | None = None
+    attendance_keep_days: KeepDays | None = None
+
+
+class DeletionIn(BaseModel):
+    name: str
+    password: Annotated[str, Field(min_length=1, max_length=128)]
 
 
 class RoleOut(BaseModel):

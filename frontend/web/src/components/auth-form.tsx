@@ -19,6 +19,7 @@ type Props<T extends FieldValues> = {
   schema: z.ZodType<T, T>;
   defaults: DefaultValues<T>;
   submitLabel: string;
+  submitVariant?: "primary" | "danger";
   onSubmit: (values: T, form: UseFormReturn<T>) => Promise<void>;
   children: (form: UseFormReturn<T>, error: (name: Path<T>) => string | undefined) => ReactNode;
   onError?: (error: ApiError) => ReactNode;
@@ -54,7 +55,12 @@ export function ApiForm<T extends FieldValues>(props: Props<T>) {
     <form noValidate onSubmit={form.handleSubmit(submit)} className="grid gap-5">
       {failure && <Notice tone="danger">{failure}</Notice>}
       {props.children(form, (name) => form.getFieldState(name, form.formState).error?.message)}
-      <Button type="submit" disabled={form.formState.isSubmitting} className="justify-self-start">
+      <Button
+        type="submit"
+        variant={props.submitVariant}
+        disabled={form.formState.isSubmitting}
+        className="justify-self-start"
+      >
         {form.formState.isSubmitting ? "Please wait…" : props.submitLabel}
       </Button>
     </form>

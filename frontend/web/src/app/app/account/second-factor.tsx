@@ -28,12 +28,16 @@ const TITLES: Record<Action, string> = {
   "turn-off": "Turn off the second step",
 };
 
-export function SecondFactor() {
-  const queryClient = useQueryClient();
-  const state = useQuery({
+export function useSecondFactor() {
+  return useQuery({
     queryKey: ["second-factor"],
     queryFn: () => api<Schemas["SecondFactorOut"]>(PATH),
   });
+}
+
+export function SecondFactor() {
+  const queryClient = useQueryClient();
+  const state = useSecondFactor();
   const [action, setAction] = useState<Action | null>(null);
   const [setup, setSetup] = useState<Schemas["SecondFactorSetupOut"] | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);

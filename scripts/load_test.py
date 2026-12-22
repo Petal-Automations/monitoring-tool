@@ -181,7 +181,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://localhost:8090")
     parser.add_argument("--mail", default="http://localhost:8026")
-    parser.add_argument("--employees", type=int, default=300)
+    parser.add_argument("--people", type=int, default=300)
     parser.add_argument("--days", type=int, default=30)
     parser.add_argument("--seconds", type=int, default=20)
     parser.add_argument("--at-once", type=int, default=20)
@@ -196,10 +196,10 @@ def main() -> int:
             headers=owner.headers(),
         ).raise_for_status()
         began = time.monotonic()
-        devices = fill(owner.org, given.employees, given.days)
-        rows = given.employees * given.days * 416
+        devices = fill(owner.org, given.people, given.days)
+        rows = given.people * given.days * 416
         print(
-            f"{rows:,} recorded times of {given.employees} people, "
+            f"{rows:,} recorded times of {given.people} people, "
             f"written in {time.monotonic() - began:.0f} s"
         )
         print("Pages:")

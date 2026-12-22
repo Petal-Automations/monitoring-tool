@@ -26,6 +26,7 @@ const ACTIONS: Record<string, string> = {
   staff_removed: "Removed someone from the staff",
   organization_suspended: "Suspended an organization",
   organization_restored: "Ended a suspension",
+  organization_deleted: "Deleted an organization after its owner decided it",
   plan_given: "Gave an individual plan",
   plan_ended: "Ended an individual plan or trial",
   support_requested: "Asked for support access",

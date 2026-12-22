@@ -78,6 +78,10 @@ class PasswordIn(BaseModel):
     password: Annotated[str, Field(min_length=1, max_length=128)]
 
 
+class DeleteAccountIn(PasswordIn):
+    code: Code | None = None
+
+
 class CodeIn(BaseModel):
     code: Code
 

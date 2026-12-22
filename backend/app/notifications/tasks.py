@@ -94,6 +94,13 @@ def send_account_email(self: Any, kind: AccountEmail, address: str) -> str:
                 "password for WorkPulse AI just now. Each code works once.\n\n"
                 f"If this was not you, choose a new password at once: {base}/forgot-password"
             )
+        elif kind == "organization_deletion":
+            subject = "One of your organizations will be deleted"
+            text = (
+                f"Hello {user.full_name},\n\nAn owner decided to delete an organization that you "
+                "own in WorkPulse AI, with everything in it. This happens in 14 days.\n\nUntil "
+                f"then, each owner can stop it on the page of the organization: {base}/app/settings"
+            )
         elif kind == "session_reused":
             subject = "We ended a session of your account"
             text = (

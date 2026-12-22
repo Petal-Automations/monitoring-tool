@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, Request, Response
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
 
@@ -17,6 +17,7 @@ from app.auth.models import TokenPurpose, User, UserSession
 from app.auth.schemas import (
     AccessTokenOut,
     ChangePasswordIn,
+    DeleteAccountIn,
     EmailIn,
     LoginIn,
     MembershipOut,
@@ -277,6 +278,32 @@ async def change_password(
     await service.revoke_sessions(db, current.user.id, "password_change", keep=current.session_id)
     audit.record(db, request, "auth.password_changed", actor_id=current.user.id)
     tasks.add_task(enqueue_security_email, "password_changed", current.user.email)
+
+
+@router.post("/delete-account", status_code=204, dependencies=[FromTrustedOrigin])
+async def delete_account(
+    body: DeleteAccountIn, request: Request, db: DbSession, current: SignedIn
+) -> Response:
+    """Delete the own account at once. What an organization recorded stays with the organization."""
+    await enforce(PASSWORD_CHANGE_PER_USER, str(current.user.id))
+    if not await verify_password(current.user.password_hash, body.password):
+        raise ApiError(400, "invalid_password", "The password is not correct.")
+    if await second_factor.is_on(db, current.user.id):
+        if body.code is None:
+            raise ApiError(400, "second_factor_needed", "Enter the code from your app.")
+        await second_factor.check(db, request, current.user, body.code)
+    if await db.get(PlatformAdmin, current.user.id) is not None:
+        raise ApiError(409, "is_staff", "Whoever runs the server has to remove you first.")
+    if not await db.scalar(select(func.delete_own_account())):
+        raise ApiError(
+            409,
+            "last_owner",
+            "You are the only owner of an organization. Make someone else an owner, or delete it.",
+        )
+    audit.record(db, request, "auth.account_deleted")
+    response = Response(status_code=204)
+    _clear_cookie(response)
+    return response
 
 
 @router.get("/me")

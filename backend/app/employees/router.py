@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 from zoneinfo import ZoneInfo
 
@@ -28,6 +28,7 @@ from app.employees.schemas import (
     EmployeeOut,
     EmployeePatch,
     EmployeeSort,
+    ErasureIn,
     InvitationIn,
     InvitationOut,
     InvitationPreview,
@@ -63,6 +64,7 @@ async def _manager(
 
 Manager = Annotated[TenantContext, Depends(_manager)]
 
+ERASED_AFTER = timedelta(days=7)
 INVITES_PER_ORG = Limit("invites-org", 200, 3600)
 DUPLICATE = "Another employee already has that email address or employee code."
 
@@ -120,6 +122,7 @@ def _out(row: Any) -> EmployeeOut:
         schedule_name=schedule,
         hired_on=employee.hired_on,
         status=employee.status,
+        erase_at=employee.erase_at,
         access=access,
     )
 
@@ -206,7 +209,7 @@ async def update_employee(
     for field in changed:
         setattr(employee, field, getattr(body, field))
     if employee.status == EmployeeStatus.ACTIVE:
-        employee.left_on = None
+        employee.left_on = employee.erase_at = None
     await flush_or_reject(db, DUPLICATE)
     if "work_email" in changed:
         # An open invitation went to the old address.
@@ -261,6 +264,49 @@ async def deactivate_employee(
         target_id=employee.id,
     )
     return Response(status_code=204)
+
+
+@employees.post("/{employee_id}/erasure")
+async def schedule_erasure(
+    employee_id: uuid.UUID, body: ErasureIn, request: Request, db: DbSession, tenant: Manager
+) -> EmployeeOut:
+    """Delete everything recorded about a former employee, and the employee, after 7 days."""
+    employee = await service.get_employee(db, tenant, employee_id, lock=True)
+    if employee.status != EmployeeStatus.INACTIVE:
+        raise ApiError(409, "still_active", "Deactivate the employee first.")
+    if body.full_name.strip() != employee.full_name:
+        raise ApiError(400, "wrong_name", "This is not the name of the employee.")
+    if employee.erase_at is None:
+        employee.erase_at = datetime.now(UTC) + ERASED_AFTER
+        _record_erasure(request, db, tenant, employee.id, "employee.erasure_scheduled")
+        await db.flush()
+    return await _load(db, tenant, employee.id)
+
+
+@employees.delete("/{employee_id}/erasure")
+async def cancel_erasure(
+    employee_id: uuid.UUID, request: Request, db: DbSession, tenant: Manager
+) -> EmployeeOut:
+    employee = await service.get_employee(db, tenant, employee_id, lock=True)
+    if employee.erase_at is not None:
+        employee.erase_at = None
+        _record_erasure(request, db, tenant, employee.id, "employee.erasure_cancelled")
+        await db.flush()
+    return await _load(db, tenant, employee.id)
+
+
+def _record_erasure(
+    request: Request, db: DbSession, tenant: TenantContext, employee_id: uuid.UUID, action: str
+) -> None:
+    audit.record(
+        db,
+        request,
+        action,
+        actor_id=tenant.user.id,
+        org_id=tenant.org_id,
+        target_type="employee",
+        target_id=employee_id,
+    )
 
 
 # Invitations

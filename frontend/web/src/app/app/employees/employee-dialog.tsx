@@ -9,6 +9,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { SelectField, TextField } from "@/components/ui/field";
 import type { Department, Employee, Location, Schedule, Team } from "@/lib/api";
 import { blankToNull, useOrgAction, useOrgChange, useOrgQuery } from "@/lib/use-org";
+import { Erasure } from "./erasure";
 
 const schema = z.object({
   full_name: z.string().trim().min(2, "Enter the full name").max(120),
@@ -153,20 +154,24 @@ function StatusControl({ employee, onClose }: { employee: Employee; onClose: () 
   return (
     <div className="mt-6 border-t border-line pt-5">
       {employee.status === "inactive" ? (
-        <Button
-          variant="secondary"
-          disabled={action.isPending}
-          onClick={() =>
-            action.mutate({
-              method: "PATCH",
-              path,
-              body: { status: "active" },
-              message: "Employee activated",
-            })
-          }
-        >
-          Activate employee
-        </Button>
+        <div className="grid gap-5">
+          <Button
+            variant="secondary"
+            className="justify-self-start"
+            disabled={action.isPending}
+            onClick={() =>
+              action.mutate({
+                method: "PATCH",
+                path,
+                body: { status: "active" },
+                message: "Employee activated",
+              })
+            }
+          >
+            Activate employee
+          </Button>
+          <Erasure employee={employee} onDone={onClose} />
+        </div>
       ) : confirming ? (
         <div className="grid gap-3">
           <p>{employee.full_name} can no longer sign in here. Their records stay.</p>

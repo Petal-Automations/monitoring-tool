@@ -13,6 +13,8 @@ import { api, type OrgSettings } from "@/lib/api";
 import { WEEKDAYS } from "@/lib/format";
 import { timeZones } from "@/lib/time-zones";
 import { useSession } from "@/lib/session";
+import { Deletion } from "./deletion";
+import { describeKept, Retention } from "./retention";
 
 const profile = z.object({ name: z.string().trim().min(2, "Enter a name").max(120) });
 const preferences = z.object({
@@ -52,6 +54,11 @@ function Settings() {
             <Fact label="Time zone" value={current.timezone} />
             <Fact label="Week starts on" value={WEEKDAYS[current.week_start]} />
             <Fact label="Privacy contact" value={current.privacy_contact_email ?? "Not set"} />
+            <Fact label="Activity is kept for" value={describeKept(current.activity_keep_days)} />
+            <Fact
+              label="Attendance is kept for"
+              value={describeKept(current.attendance_keep_days)}
+            />
           </dl>
         </Panel>
       </>
@@ -139,6 +146,8 @@ function Settings() {
             )}
           </ApiForm>
         </Panel>
+        <Retention settings={current} />
+        {org.role_key === "owner" && <Deletion />}
       </div>
     </>
   );

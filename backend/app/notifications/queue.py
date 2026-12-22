@@ -21,6 +21,7 @@ AccountEmail = Literal[
     "second_factor_on",
     "second_factor_off",
     "recovery_code_used",
+    "organization_deletion",
 ]
 ACCOUNT_EMAIL_TASK = "notifications.account_email"
 INVITATION_TASK = "notifications.invitation"

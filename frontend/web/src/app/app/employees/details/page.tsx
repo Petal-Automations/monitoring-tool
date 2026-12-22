@@ -108,6 +108,11 @@ function Profile({ person }: { person: Employee }) {
           </div>
         ))}
       </dl>
+      {person.erase_at && (
+        <p className="mt-4 text-danger">
+          All records will be deleted on {formatDateTime(person.erase_at)}.
+        </p>
+      )}
     </Panel>
   );
 }

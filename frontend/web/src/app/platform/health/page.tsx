@@ -27,6 +27,8 @@ const JOBS: Record<string, string> = {
   "maintenance.purge_reports": "Delete reports after their time",
   "maintenance.purge_insights": "Delete AI texts after their time",
   "maintenance.purge_notifications": "Delete old notifications",
+  "maintenance.purge_recorded_data": "Delete activity and attendance after their time",
+  "maintenance.erase": "Delete former employees and organizations",
   "billing.reconcile": "Compare subscriptions with the payment provider",
   "billing.record_usage": "Count employees and storage",
   "notifications.send_waiting": "Send waiting emails",

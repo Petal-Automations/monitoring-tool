@@ -44,6 +44,8 @@ const ACTIONS: Record<string, string> = {
   "organization.created": "Created the organization",
   "organization.updated": "Renamed the organization",
   "organization.settings_updated": "Changed organization settings",
+  "organization.deletion_scheduled": "Decided to delete the organization",
+  "organization.deletion_cancelled": "Kept the organization after all",
   "member.role_changed": "Changed a member's role",
   "member.removed": "Removed a member",
   "role.created": "Created a role",
@@ -52,6 +54,9 @@ const ACTIONS: Record<string, string> = {
   "employee.created": "Added an employee",
   "employee.updated": "Changed an employee",
   "employee.deactivated": "Deactivated an employee",
+  "employee.erasure_scheduled": "Decided to delete an employee's records",
+  "employee.erasure_cancelled": "Kept an employee's records after all",
+  "employee.erased": "Deleted an employee's records",
   "employee.invited": "Invited an employee",
   "employee.joined": "Accepted an invitation",
   "device.enrollment_created": "Created a link for a computer",
@@ -119,6 +124,7 @@ export function actorOf(entry: AuditLog) {
   }
   if (entry.actor_name) return entry.actor_name;
   if (entry.action.startsWith("billing.")) return "The payment provider";
+  if (entry.action === "employee.erased") return "WorkPulse, after the waiting time";
   return ["device.enrolled", "device.notice_accepted"].includes(entry.action)
     ? "The employee, on the computer"
     : "Deleted user";

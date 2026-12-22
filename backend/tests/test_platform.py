@@ -429,6 +429,6 @@ def test_health_shows_jobs_that_failed(
     with owner_engine.begin() as conn:
         conn.execute(text("UPDATE job_runs SET succeeded_at = now() - interval '2 hours'"))
     assert state()["status"] == "late"
-    monkeypatch.setattr("app.worker.maintenance._for_each_organization", lambda *_: 1 / 0)
+    monkeypatch.setattr("app.worker.maintenance.for_each_organization", lambda *_: 1 / 0)
     purge_insights.apply()
     assert (state()["status"], state()["error"]) == ("failed", "ZeroDivisionError")

@@ -17,6 +17,9 @@ from app.core.errors import ApiError
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client
 
+# Every folder is named after an ID with 36 characters.
+MIN_PREFIX = 37
+
 StorageError = (BotoCoreError, ClientError, S3UploadFailedError)
 
 
@@ -123,6 +126,20 @@ class Storage:
                     {"Error": {"Code": errors[0].get("Code", ""), "Message": "not deleted"}},
                     "DeleteObjects",
                 )
+
+    def delete_folder(self, prefix: str) -> int:
+        """Delete everything whose key begins with this, also what no row knows any more."""
+        if len(prefix) < MIN_PREFIX or not prefix.endswith("/"):
+            raise ValueError("this would delete the files of others")
+        deleted = 0
+        for page in self._client.get_paginator("list_objects_v2").paginate(
+            Bucket=self._bucket, Prefix=prefix
+        ):
+            keys = [found["Key"] for found in page.get("Contents", [])]
+            if keys:
+                self.delete(keys)
+                deleted += len(keys)
+        return deleted
 
     def check(self) -> None:
         """Raise if the storage does not answer or the bucket is missing."""

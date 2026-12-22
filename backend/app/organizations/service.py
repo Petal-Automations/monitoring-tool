@@ -22,6 +22,9 @@ from app.organizations.models import (
 from app.organizations.permissions import DEFAULT_ROLES, OWNER_ROLE, Permission
 from app.structure.service import standard_week
 
+# Enough to compare a year. Each organization can choose another time, or none.
+ACTIVITY_KEEP_DAYS = 365
+
 
 def slugify(name: str) -> str:
     ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
@@ -50,7 +53,9 @@ async def create_organization(
     ]
     db.add_all(
         [
-            OrganizationSettings(organization_id=org_id, timezone=timezone),
+            OrganizationSettings(
+                organization_id=org_id, timezone=timezone, activity_keep_days=ACTIVITY_KEEP_DAYS
+            ),
             standard_week(org_id),
             standard_policy(org_id),
             *standard_categories(org_id),
