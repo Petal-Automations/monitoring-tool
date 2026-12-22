@@ -35,6 +35,7 @@ Create an organization, open the email in Mailpit, follow the link, then sign in
 | [API_SPEC](docs/API_SPEC.md) | API conventions and endpoints |
 | [SECURITY](docs/SECURITY.md) | Threat model and controls |
 | [PRIVACY](docs/PRIVACY.md) | Data collected, limits and retention |
+| [ANALYTICS](docs/ANALYTICS.md) | How every number is calculated, categories and reports |
 | [WINDOWS_AGENT](docs/WINDOWS_AGENT.md) | What the agent records, linking a computer, building the installer |
 | [DEVELOPMENT](DEVELOPMENT.md) | Working on the code, tests, troubleshooting |
 | [CHANGELOG](CHANGELOG.md) | What changed |

@@ -62,7 +62,7 @@ function Analytics() {
         <TeamField value={team_id} onChange={setTeam} />
         <DepartmentField value={department_id} onChange={setDepartment} />
       </div>
-      <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6">
         <LoadState query={found}>
           {(data) =>
             data.people === 0 ? (
@@ -167,7 +167,7 @@ function Numbers({ data, interval }: { data: AttendanceAnalytics; interval: Inte
           right before.
         </p>
       </Panel>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <StackedBars
           title="Average working day"
           description="For each person on a day when they were present"

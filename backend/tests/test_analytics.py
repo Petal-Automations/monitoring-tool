@@ -78,6 +78,10 @@ def test_attendance_over_a_range(org: Org, new_client: MakeClient) -> None:  # n
     assert get(org.owner, "attendance", first_day=str(day(-2))) == found
     later = get(org.owner, "groups", by="employee", first_day=str(day(1)), last_day=str(day(2)))
     assert [p["id"] for p in later] == [leela["id"]]
+    again = org.owner.call("PATCH", f"/employees/{ravi['id']}", json={"status": "active"})
+    assert again.status_code == 200, again.text
+    later = get(org.owner, "groups", by="employee", first_day=str(day(1)), last_day=str(day(2)))
+    assert len(later) == 2
 
 
 def test_a_holiday_is_all_overtime_and_a_correction_counts(

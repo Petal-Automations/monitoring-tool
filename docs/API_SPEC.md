@@ -46,6 +46,10 @@ also shows it at `/api/docs`; staging and production do not.
 | `GET /attendance`, `/attendance/summary`, `/attendance/{employee_id}`, `GET /leave` | `attendance.read` |
 | `POST /attendance/adjustments`, `POST /leave`, `DELETE /leave/{id}` | `attendance.manage` |
 | `GET /activity/timeline`, `/activity/applications`, `/activity/websites` | `activity.read` |
+| `GET /analytics/attendance`, `/analytics/groups` | `attendance.read` |
+| `GET /analytics/usage`, `/analytics/categories`, `GET /categories`, `/categories/rules` | `activity.read` |
+| `POST /categories`, `PATCH, DELETE /categories/{id}`, `POST /categories/rules` | `categories.manage` |
+| `GET, POST /reports`, `POST /reports/{id}/download`, `DELETE /reports/{id}` | `reports.create`, and the permission for the data. Only one's own reports |
 | `GET /live`, WebSocket `/live/changes` | `activity.read` |
 | `GET /screenshots`, `GET /screenshots/{id}`, `POST /screenshots/open` | `screenshots.read` |
 | `DELETE /screenshots/{id}` | `screenshots.delete` |
@@ -90,4 +94,6 @@ The other endpoints in the brief arrive with their phases. These differ:
   the policy of its employee.
 - `POST /screenshots/open` returns the addresses of pictures, and records each as opened. No list ever
   contains an address.
+- The brief's `/reports/attendance`, `/reports/activity` and similar are one `POST /reports` with a `kind`. It answers
+  202, and `GET /reports` shows when the file is ready.
 - `POST /policies/{id}/assign` replaces the teams and employees of that policy.

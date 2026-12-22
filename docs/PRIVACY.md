@@ -20,6 +20,8 @@ it operates, what notice or consent it needs, and how long it may keep data.
 | What a computer records right now, for the live page | Live view for managers | Only the latest state. Each contact replaces it, and a shutdown deletes it |
 | Pictures of the screens, if a policy turns them on, with time, computer and program | Decided by the organization | 1 to 365 days, 30 by default, then deleted by a job |
 | Who opened which picture, and when | Accountability | No limit yet |
+| Daily totals of programs and websites | Analytics and reports | No deletion workflow yet |
+| Report files with any of this data | Download by the person who asked for it | 7 days, then deleted by a job |
 | Leave days, paid or unpaid. There is no field for a reason. | Attendance | No deletion workflow yet |
 
 The computer and activity data comes from the [Windows agent](WINDOWS_AGENT.md), only after the employee
@@ -42,7 +44,7 @@ Rules 1 to 7 are built, and 8 for screenshots. The rest are requirements for lat
 9. Employees can see their own records and ask for an export.
 10. Nothing goes to an external AI provider unless the organization turns that on.
 
-Employees can already see their own attendance, live state, timeline, programs, websites and screenshots, as
+Employees can already see their own attendance, worked time and overtime, live state, timeline, programs, websites and screenshots, as
 their managers do. They can download all of it for up to 31 days at a time, with the list of people who opened
 their pictures. They also see their record, their schedule, whether monitoring is on and the
 organization's privacy contact, on their "My work" page. The audit log names the fields changed on an

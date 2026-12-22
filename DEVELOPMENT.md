@@ -112,4 +112,5 @@ endpoint, and write a migration that grants it to the built-in roles of existing
 | API stops with `bypasses row-level security` | `WP_DATABASE_URL` uses the owner or a superuser. Use `workpulse_app`. |
 | Sign-in answers 429 | A rate limit. Wait, or clear local limits with `docker compose exec redis redis-cli --scan --pattern 'rl:*'` and `DEL`. |
 | No email arrives | Run `docker compose logs worker`, then look at http://localhost:8025. |
+| A report stays at "Waiting to start" | Run `docker compose logs report-worker`. It is a separate worker for the `reports` queue. |
 | Port 8080 is in use | Change `WP_PORT` in `.env`. |

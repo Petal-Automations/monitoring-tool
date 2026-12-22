@@ -21,8 +21,9 @@ technology stack is used as written, with the deviations listed in
 | 5. Attendance and activity | Done, except items listed below |
 | 6. Screenshots | Done, except a trial on an ordinary PC |
 | 7. Live dashboard | Done |
-| 8. Analytics and reports | Next |
-| 9 to 14 | `NOT_STARTED` |
+| 8. Analytics and reports | Done |
+| 9. AI summaries | Next |
+| 10 to 14 | `NOT_STARTED` |
 
 ## Feature status
 
@@ -71,6 +72,13 @@ technology stack is used as written, with the deviations listed in
 | Overview with live numbers, average times and computers with problems | `VERIFIED` |
 | Live page only for one's own teams | `TESTED` |
 | Employees see their live state and download their own data | `VERIFIED` |
+| Analytics: attendance, working time, overtime, comparison of periods and groups | `VERIFIED` |
+| Categories for programs and websites, with rules for domains | `VERIFIED` |
+| Reports as CSV and PDF, in the background, with links that expire | `VERIFIED` |
+| Reports only about one's own teams, also after a change of teams | `TESTED` |
+| Deletion of report files after 7 days | `TESTED` |
+| Reports by schedule and email, notifications | `NOT_STARTED`, planned for Phase 11 |
+| Subscription report | `NOT_STARTED`, with Phase 10 |
 | Time partitions and load test for activity data | `NOT_STARTED`, moved to Phase 12 |
 | Device linking, credentials, rotation, revocation | `VERIFIED` with the real agent core on Linux |
 | Heartbeat, connection history, device problems | `VERIFIED` |
@@ -84,15 +92,18 @@ technology stack is used as written, with the deviations listed in
 | Public website: features, pricing, security, contact | `NOT_STARTED` |
 | Multi-factor authentication | `NOT_STARTED` |
 
-## Phase 8: next
+## Phase 9: next
 
-1. Reports about attendance, activity, programs and websites, for a person, a team or the organization.
-2. Categories for programs and websites, which each organization decides for itself.
-3. Reports as CSV and PDF, made in the background, with a link that expires.
-4. Summaries for each day, so that long ranges load quickly.
+1. Summaries of a day or week for an employee, a team or the organization, written by an AI provider that can be
+   exchanged.
+2. Questions in plain language, answered only from data that the person can see.
+3. Every statement names the numbers behind it. AI text is marked, and never the sole basis for a decision about a person.
+4. Off by default. Nothing goes to an external provider until the organization turns it on, and never screenshots.
 
-Done when a manager can compare weeks, download a report with only their own teams in it, and check every
-number against the timeline.
+Done when a summary can be checked against its numbers, a manager gets no answer about other teams, and the
+feature stays silent without a configured provider.
+
+The brief lists notifications without a phase. Email and in-app alerts and scheduled reports are planned for Phase 11.
 
 ## Risks
 

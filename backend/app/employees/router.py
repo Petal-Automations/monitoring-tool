@@ -201,6 +201,8 @@ async def update_employee(
     changed = [f for f, value in body.changes().items() if getattr(employee, f) != value]
     for field in changed:
         setattr(employee, field, getattr(body, field))
+    if employee.status == EmployeeStatus.ACTIVE:
+        employee.left_on = None
     await flush_or_reject(db, DUPLICATE)
     if "work_email" in changed:
         # An open invitation went to the old address.

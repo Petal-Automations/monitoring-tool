@@ -102,7 +102,7 @@ function Reports() {
         title="Reports"
         description="Files with the data that you can see. They are made in the background, only you can download them, and they are deleted after 7 days."
       />
-      <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6">
         <NewReport />
         <LoadState query={reports}>{(rows) => <ReportList rows={rows} />}</LoadState>
       </div>

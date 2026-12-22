@@ -20,7 +20,12 @@
 - Live page with who is active, idle, on a break or not connected, updated within seconds (Phase 7).
 - A page with everything about one employee, and live numbers on the overview (Phase 7).
 - Employees see their own live state and can download what was recorded about them (Phase 7).
+- Analytics: attendance, working time and overtime over a period, compared with the days before, between teams,
+  departments and employees (Phase 8).
+- Categories for programs and websites, which each organization decides for itself (Phase 8).
+- Ten reports as CSV and PDF, made in the background and deleted after 7 days (Phase 8).
 
 ### Changed
+- Days before an employee was added or hired no longer count as absent (Phase 8).
 - A computer that shuts down counts as not connected at once, and not after 3 minutes (Phase 7).
 - Team managers and supervisors see only the teams they lead, and no longer the member list (Phase 3).

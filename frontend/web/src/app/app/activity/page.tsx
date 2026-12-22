@@ -53,7 +53,7 @@ function Activity() {
         <TeamField value={team_id} onChange={setTeam} />
         <DepartmentField value={department_id} onChange={setDepartment} />
       </div>
-      <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6">
         <LoadState query={totals}>{(rows) => <Categories rows={rows} />}</LoadState>
         <LoadState query={categories}>
           {(known) => (

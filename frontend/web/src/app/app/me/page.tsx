@@ -40,7 +40,7 @@ export default function MyWorkPage() {
             title={data.full_name}
             description={[data.job_title, data.team_name].filter(Boolean).join(", ")}
           />
-          <div className="grid gap-6">
+          <div className="grid grid-cols-1 gap-6">
             <LoadState query={monitoring}>
               {(status) => (
                 <section className="rounded-lg bg-brand-soft px-5 py-4 text-brand-strong">

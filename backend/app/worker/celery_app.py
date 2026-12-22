@@ -1,4 +1,4 @@
-"""Celery application. Run the worker and beat as separate processes."""
+"""Celery application. Run one beat, and a worker for each queue, as separate processes."""
 
 from typing import Any
 
@@ -19,6 +19,9 @@ celery_app.conf.update(
     enable_utc=True,
     # A job is acknowledged after it finishes, so a crashed worker does not lose it.
     task_acks_late=True,
+    # Long reports have their own worker, so that they do not hold up emails and deletions.
+    task_default_queue="default",
+    task_routes={"reports.*": {"queue": "reports"}},
     task_reject_on_worker_lost=True,
     worker_prefetch_multiplier=1,
     task_time_limit=300,

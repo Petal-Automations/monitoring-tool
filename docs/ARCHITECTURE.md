@@ -26,9 +26,11 @@ different commands, so they scale separately and always run the same code.
 | `attendance` | Working days, corrections, leave | Phase 5 |
 | `screenshots` | Upload, checks, access history and deletion of pictures | Phase 6 |
 | `live` | What people do now, and news about it | Phase 7 |
+| `analytics` | Totals for each day, categories, comparisons | Phase 8 |
+| `reports` | CSV and PDF files, made in the background | Phase 8 |
 | `portal` | What employees see about themselves | Phase 5 |
 
-Later phases add `analytics`, `ai`, `billing`, `reports` and `admin`.
+Later phases add `ai`, `billing` and `admin`.
 
 ## Tenant isolation
 
@@ -87,6 +89,19 @@ Browsers load pictures directly from the storage. If it has another origin than 
 `STORAGE_ORIGIN` for the web container, so that the Content Security Policy allows it, and `WP_S3_PUBLIC_URL`
 for the API. In Compose, the gateway serves both from one origin.
 
+## The way of a report
+
+1. The API checks the permissions, stores the request and queues it after the commit.
+2. A separate worker makes the file, so that a long report does not hold up emails. It looks up the person's
+   role and teams again and reads the data with the same functions as the pages, inside the same row-level
+   security.
+3. The file goes to the private storage. The page asks every 2 seconds whether it is there.
+4. Each download checks the permissions and teams once more, is written to the audit log, and gets an address for
+   60 seconds.
+5. A job deletes files after 7 days, and marks reports as failed that did not finish within 2 hours.
+
+[ANALYTICS](ANALYTICS.md) explains the calculations.
+
 ## Decisions
 
 | Decision | Reason |
@@ -101,6 +116,7 @@ for the API. In Compose, the gateway serves both from one origin.
 | Website domains through UI Automation, not a browser extension | No extension to install or approve in every browser. It works in Edge and Chrome with an English interface. |
 | Tokens in the `#` part of links | Browsers do not send it to servers, so tokens stay out of access logs. |
 | The WebSocket carries no data | One place decides what a person may see, and a mistake in the live channel cannot leak anything. |
+| Attendance numbers are calculated when asked, usage is stored for each day | Corrections, leave and holidays change past days, and 40,000 days take 1.4 seconds. Usage has far more rows, so its daily totals are stored. |
 | Rate limits fail closed | They guard credentials. Without Redis, sign-in answers 503. |
 | SeaweedFS as local object storage | MinIO's open-source repository is archived. The application uses only the S3 API. |
 | `user_sessions` instead of `employee_sessions` | Sessions belong to a user, who can be in several organizations. |

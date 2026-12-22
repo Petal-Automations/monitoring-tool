@@ -62,16 +62,24 @@ services:
 
   worker:
     <<: *backend
-    command: [celery, -A, app.worker.celery_app, worker, --concurrency=2, --loglevel=INFO]
-    depends_on:
+    command: [celery, -A, app.worker.celery_app, worker, -Q, default, --concurrency=2, --loglevel=INFO]
+    depends_on: &worker-needs
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
-    healthcheck:
+      objectstore: { condition: service_healthy }
+    healthcheck: &worker-health
       test: ["CMD-SHELL", "celery -A app.worker.celery_app inspect ping -d celery@$$HOSTNAME"]
       interval: 30s
       timeout: 20s
       retries: 3
       start_period: 20s
+
+  # Long reports have their own worker, so that they do not hold up emails and deletions.
+  report-worker:
+    <<: *backend
+    command: [celery, -A, app.worker.celery_app, worker, -Q, reports, --concurrency=2, --loglevel=INFO]
+    depends_on: *worker-needs
+    healthcheck: *worker-health
 
   scheduler:
     <<: *backend

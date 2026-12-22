@@ -35,7 +35,9 @@ test("from recorded time to categories, analytics and a report", async ({ page, 
   }
   await quit();
   const today = new Date().toISOString().slice(0, 10);
-  const chooseToday = async () => {
+  const chooseToday = async (heading: string) => {
+    // Every page here has the same fields, so wait until the old page is gone.
+    await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
     await page.getByLabel("Period").selectOption("Other days");
     await page.getByLabel("Last day").fill(today);
     await page.getByLabel("First day").fill(today);
@@ -44,7 +46,7 @@ test("from recorded time to categories, analytics and a report", async ({ page, 
   await signIn(page, owner);
   await test.step("the organization decides what counts as work", async () => {
     await page.getByRole("link", { name: "Activity", exact: true }).click();
-    await chooseToday();
+    await chooseToday("Activity");
     const categories = page.getByRole("region", { name: "Categories" });
     await expect(categories.getByRole("listitem")).toHaveCount(1);
     await page.getByLabel("Category of excel.exe").selectOption("Administration");
@@ -67,7 +69,7 @@ test("from recorded time to categories, analytics and a report", async ({ page, 
 
   await test.step("analytics show the same day", async () => {
     await page.getByRole("link", { name: "Analytics" }).click();
-    await chooseToday();
+    await chooseToday("Analytics");
     await expect(page.getByRole("region", { name: "Summary" })).toContainText("100%");
     await page.getByText("Show as a table").last().click();
     await expect(page.getByRole("region", { name: "Attendance" }).getByRole("row")).toHaveCount(2);
@@ -79,7 +81,7 @@ test("from recorded time to categories, analytics and a report", async ({ page, 
   await test.step("reports are made in the background and downloaded", async () => {
     await page.getByRole("link", { name: "Download a report" }).click();
     await page.getByLabel("Report", { exact: true }).selectOption("Programs");
-    await chooseToday();
+    await chooseToday("Reports");
     await page.getByRole("button", { name: "Make report" }).click();
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download Programs" }).click();
