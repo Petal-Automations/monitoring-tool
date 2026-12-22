@@ -6,9 +6,11 @@ requires-python = ">=3.13,<3.14"
 dependencies = [
   "alembic>=1.20",
   "argon2-cffi>=25.1",
+  "boto3>=1.45.6",
   "celery[redis]>=5.7",
   "email-validator>=2.4",
   "fastapi>=0.168",
+  "pillow>=13.0.0",
   "prometheus-client>=0.27",
   "psycopg[binary,pool]>=3.3",
   "pydantic-settings>=2.16",
@@ -21,7 +23,16 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["httpx2", "mypy>=2.5", "pip-audit", "pytest>=9.2", "pytest-cov", "ruff>=0.17", "celery-types"]
+dev = [
+    "httpx2",
+    "mypy>=2.5",
+    "pip-audit",
+    "pytest>=9.2",
+    "pytest-cov",
+    "ruff>=0.17",
+    "celery-types",
+    "boto3-stubs-lite[s3]",
+]
 
 [tool.uv]
 package = false

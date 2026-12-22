@@ -20,6 +20,11 @@ x-backend: &backend
     WP_JWT_SECRET: ${WP_JWT_SECRET:?run scripts/setup-env first}
     WP_SMTP_HOST: mailpit
     WP_SMTP_PORT: "1025"
+    WP_S3_ENDPOINT_URL: http://objectstore:8333
+    # Browsers and agents reach the storage through the gateway.
+    WP_S3_PUBLIC_URL: http://localhost:${WP_PORT:-8080}
+    WP_S3_ACCESS_KEY: ${WP_S3_ACCESS_KEY:?run scripts/setup-env first}
+    WP_S3_SECRET_KEY: ${WP_S3_SECRET_KEY:?run scripts/setup-env first}
     # Safe here only because the API port is not published: every caller is the gateway.
     FORWARDED_ALLOW_IPS: "*"
 
@@ -48,6 +53,7 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
+      objectstore: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health/ready', timeout=4)"]
       interval: 5s
@@ -121,7 +127,7 @@ services:
     ports: ["127.0.0.1:8025:8025"]
     restart: unless-stopped
 
-  # S3-compatible storage. Nothing uses it before the screenshot and report phases.
+  # S3-compatible storage for screenshots. The API creates the bucket when it starts.
   objectstore:
     image: chrislusf/seaweedfs:latest
     command: [server, -s3, -dir=/data, -ip.bind=0.0.0.0]
@@ -129,7 +135,11 @@ services:
       AWS_ACCESS_KEY_ID: ${WP_S3_ACCESS_KEY:?run scripts/setup-env first}
       AWS_SECRET_ACCESS_KEY: ${WP_S3_SECRET_KEY:?run scripts/setup-env first}
     volumes: ["objects:/data"]
-    ports: ["127.0.0.1:8333:8333"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
     restart: unless-stopped
 
 volumes:

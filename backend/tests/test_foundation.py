@@ -67,6 +67,8 @@ def test_log_redaction() -> None:
         {"smtp_starttls": False},
         {"cors_origins": ["*"]},
         {"jwt_secret": "short"},
+        {"s3_public_url": "http://files.example.com"},
+        {"s3_secret_key": None},
     ],
 )
 def test_production_refuses_unsafe_settings(override: dict[str, Any]) -> None:
@@ -75,6 +77,9 @@ def test_production_refuses_unsafe_settings(override: dict[str, Any]) -> None:
         "public_web_url": "https://app.example.com",
         "jwt_secret": "k" * 40,
         "smtp_starttls": True,
+        "s3_public_url": "https://files.example.com",
+        "s3_access_key": "access",
+        "s3_secret_key": "secret",
     }
     Settings(**safe)
     with pytest.raises(ValidationError):

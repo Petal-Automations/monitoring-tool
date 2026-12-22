@@ -28,6 +28,10 @@ celery_app.conf.update(
             "task": "maintenance.purge_expired_credentials",
             "schedule": 3600.0,
         },
+        "purge-screenshots": {
+            "task": "maintenance.purge_screenshots",
+            "schedule": 900.0,
+        },
     },
 )
 

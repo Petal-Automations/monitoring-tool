@@ -19,6 +19,7 @@ from app.organizations.models import (
     OrganizationSettings,
     Role,
 )
+from app.screenshots.models import Screenshot, ScreenshotView
 from app.structure.models import (
     Department,
     Holiday,
@@ -53,6 +54,8 @@ __all__ = [
     "PolicyAssignment",
     "RefreshToken",
     "Role",
+    "Screenshot",
+    "ScreenshotView",
     "Team",
     "TeamLead",
     "UsageSpan",

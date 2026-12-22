@@ -1,14 +1,17 @@
 """The employee's own page. Everything here is limited to the signed-in person's own record."""
 
+import uuid
 from datetime import UTC, date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
+from sqlalchemy import Select, select
 
 from app.attendance import service as attendance
 from app.attendance.schemas import AttendanceDay
 from app.auth.deps import DbSession, TenantContext, tenant_with
+from app.core.errors import not_found
+from app.core.pagination import Page, Pagination
 from app.devices.models import Device
 from app.devices.schemas import OwnDevice
 from app.devices.service import is_online
@@ -20,6 +23,10 @@ from app.monitoring.router import build_timeline
 from app.monitoring.schemas import Timeline
 from app.organizations.models import OrganizationSettings
 from app.organizations.permissions import Permission
+from app.screenshots.models import Screenshot
+from app.screenshots.router import page_of, views_of
+from app.screenshots.schemas import OpenIn, OpenOut, ScreenshotDetail, ScreenshotOut
+from app.screenshots.service import open_images, out, visible
 from app.structure.models import Department, Team, TeamLead
 from app.structure.schemas import ScheduleDay
 
@@ -125,3 +132,39 @@ async def my_attendance(
 async def my_activity(day: date, db: DbSession, tenant: Member) -> Timeline:
     """Exactly what a manager sees about this day."""
     return await build_timeline(db, await service.own_employee(db, tenant), day)
+
+
+def _own_screenshots(employee: Employee) -> Select[Screenshot, str, str]:
+    return (
+        select(Screenshot, Employee.full_name, Device.name)
+        .join(Employee, Employee.id == Screenshot.employee_id)
+        .join(Device, Device.id == Screenshot.device_id)
+        .where(Screenshot.employee_id == employee.id, visible(datetime.now(UTC)))
+    )
+
+
+@portal.get("/screenshots")
+async def my_screenshots(db: DbSession, tenant: Member, page: Pagination) -> Page[ScreenshotOut]:
+    return await page_of(db, _own_screenshots(await service.own_employee(db, tenant)), page)
+
+
+@portal.get("/screenshots/{screenshot_id}")
+async def my_screenshot(
+    screenshot_id: uuid.UUID, db: DbSession, tenant: Member
+) -> ScreenshotDetail:
+    """One of the caller's own images, and who has looked at it."""
+    query = _own_screenshots(await service.own_employee(db, tenant))
+    row = (await db.execute(query.where(Screenshot.id == screenshot_id))).one_or_none()
+    if row is None:
+        raise not_found("The screenshot")
+    return ScreenshotDetail(**out(*row).model_dump(), views=await views_of(db, screenshot_id))
+
+
+@portal.post("/screenshots/open")
+async def open_my_screenshots(body: OpenIn, db: DbSession, tenant: Member) -> OpenOut:
+    employee = await service.own_employee(db, tenant)
+    query = _own_screenshots(employee).where(Screenshot.id.in_(body.ids))
+    found = [row[0] for row in await db.execute(query)]
+    if len(found) != len(set(body.ids)):
+        raise not_found("A screenshot")
+    return await open_images(db, found, tenant.user.id)

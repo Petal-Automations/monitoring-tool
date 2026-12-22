@@ -28,6 +28,8 @@ class Permission(StrEnum):
     ATTENDANCE_READ = "attendance.read"
     ATTENDANCE_MANAGE = "attendance.manage"
     ACTIVITY_READ = "activity.read"
+    SCREENSHOTS_READ = "screenshots.read"
+    SCREENSHOTS_DELETE = "screenshots.delete"
 
 
 PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
@@ -50,6 +52,8 @@ PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
     Permission.ATTENDANCE_READ: "View the attendance and leave of employees they can see",
     Permission.ATTENDANCE_MANAGE: "Correct attendance and enter leave",
     Permission.ACTIVITY_READ: "View activity, programs and websites of employees they can see",
+    Permission.SCREENSHOTS_READ: "View screenshots of employees they can see. Each view is logged",
+    Permission.SCREENSHOTS_DELETE: "Delete screenshots of employees they can see",
 }
 
 ALL_PERMISSIONS = frozenset(Permission)

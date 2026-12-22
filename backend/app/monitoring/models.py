@@ -40,8 +40,10 @@ class MonitoringPolicy(_TenantRow, IdMixin, TimestampMixin, Base):
             postgresql_where=text("is_default"),
         ),
         CheckConstraint("idle_after_minutes BETWEEN 1 AND 60", name="idle_after_minutes"),
+        CheckConstraint("screenshot_seconds BETWEEN 60 AND 3600", name="screenshot_seconds"),
+        CheckConstraint("screenshot_keep_days BETWEEN 1 AND 365", name="screenshot_keep_days"),
         CheckConstraint(
-            "record_activity OR NOT (record_applications OR record_websites)",
+            "record_activity OR NOT (record_applications OR record_websites OR take_screenshots)",
             name="usage_needs_activity",
         ),
     )
@@ -52,6 +54,9 @@ class MonitoringPolicy(_TenantRow, IdMixin, TimestampMixin, Base):
     record_activity: Mapped[bool] = mapped_column(Boolean, default=False)
     record_applications: Mapped[bool] = mapped_column(Boolean, default=False)
     record_websites: Mapped[bool] = mapped_column(Boolean, default=False)
+    take_screenshots: Mapped[bool] = mapped_column(Boolean, default=False)
+    screenshot_seconds: Mapped[int] = mapped_column(Integer, default=120)
+    screenshot_keep_days: Mapped[int] = mapped_column(Integer, default=30)
     only_scheduled_hours: Mapped[bool] = mapped_column(Boolean, default=True)
     idle_after_minutes: Mapped[int] = mapped_column(Integer, default=5)
     # Program files such as "keepass.exe" and domains such as "bank.example".

@@ -1,6 +1,7 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from anyio.to_thread import run_sync
 from fastapi import APIRouter, FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
@@ -15,6 +16,7 @@ from app.core.errors import ErrorResponse, install_error_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.middleware import RequestContextMiddleware
 from app.core.redis import get_redis
+from app.core.storage import get_storage, is_configured
 from app.devices.router import agent as agent_router
 from app.devices.router import devices as devices_router
 from app.employees.router import employees, invitations
@@ -23,6 +25,8 @@ from app.monitoring.router import activity, policies
 from app.monitoring.router import agent as monitoring_agent_router
 from app.organizations.router import members, organizations, roles
 from app.portal.router import portal
+from app.screenshots.router import agent as screenshot_agent_router
+from app.screenshots.router import screenshots
 from app.structure.router import router as structure_router
 
 
@@ -30,6 +34,8 @@ from app.structure.router import router as structure_router
 async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
     await assert_unprivileged_role()
     get_logger(__name__).info("api_started", environment=get_settings().environment)
+    if is_configured() and not get_settings().is_deployed:
+        await run_sync(get_storage().create_bucket)
     yield
     await get_engine().dispose()
     await get_redis().aclose()
@@ -73,6 +79,8 @@ def create_app() -> FastAPI:
         agent_router,
         devices_router,
         monitoring_agent_router,
+        screenshot_agent_router,
+        screenshots,
         policies,
         activity,
         attendance,

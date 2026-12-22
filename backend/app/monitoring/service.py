@@ -13,6 +13,8 @@ from app.employees.service import work_plan
 from app.monitoring.models import MonitoringPolicy, PolicyAssignment, UsageKind
 from app.structure.models import Holiday, WorkSchedule
 
+SCREENSHOT = "screenshot"
+
 # How far ahead a device knows its working hours. After longer without contact it records nothing.
 WINDOW_DAYS = 8
 
@@ -73,7 +75,21 @@ def describe(policy: MonitoringPolicy) -> list[str]:
             "Which website is in front in Edge or Chrome, by its domain, such as example.com. "
             "Pages, searches and private browsing windows are never recorded"
         )
+    if policy.take_screenshots:
+        every = _duration(policy.screenshot_seconds)
+        lines.append(
+            f"A picture of your screens about every {every} while you are active, deleted after "
+            f"{policy.screenshot_keep_days} days. The WorkPulse icon shows each picture. None is "
+            "taken during breaks, when the computer is idle or locked, or while a private browsing "
+            "window or something on your organization's exclusion list is visible"
+        )
     return lines
+
+
+def _duration(seconds: int) -> str:
+    if seconds % 60:
+        return f"{seconds} seconds"
+    return "minute" if seconds == 60 else f"{seconds // 60} minutes"
 
 
 def recorded_kinds(policy: MonitoringPolicy) -> list[str]:
@@ -85,6 +101,8 @@ def recorded_kinds(policy: MonitoringPolicy) -> list[str]:
         kinds.append(UsageKind.APPLICATION)
     if policy.record_websites:
         kinds.append(UsageKind.WEBSITE)
+    if policy.take_screenshots:
+        kinds.append(SCREENSHOT)
     return kinds
 
 

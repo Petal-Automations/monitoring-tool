@@ -50,6 +50,15 @@ class Settings(BaseSettings):
     email_verification_hours: int = Field(default=48, ge=1)
     password_reset_minutes: int = Field(default=30, ge=5)
 
+    # Private object storage. Without keys, screenshots cannot be turned on.
+    s3_endpoint_url: str | None = None
+    # The address of the same storage for browsers and agents, if it is a different one.
+    s3_public_url: str | None = None
+    s3_region: str = "us-east-1"
+    s3_bucket: str = "workpulse-private"
+    s3_access_key: SecretStr | None = None
+    s3_secret_key: SecretStr | None = None
+
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     smtp_username: str | None = None
@@ -72,6 +81,8 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _refuse_unsafe_deployments(self) -> Self:
         """Fail at startup instead of running a deployed environment insecurely."""
+        if (self.s3_access_key is None) != (self.s3_secret_key is None):
+            raise ValueError("Set both WP_S3_ACCESS_KEY and WP_S3_SECRET_KEY, or neither")
         if "*" in self.cors_origins:
             raise ValueError("WP_CORS_ORIGINS must list explicit origins")
         if not self.is_deployed:
@@ -83,6 +94,8 @@ class Settings(BaseSettings):
             raise ValueError("WP_PUBLIC_WEB_URL and WP_CORS_ORIGINS must use https when deployed")
         if "change-me" in self.jwt_secret.get_secret_value():
             raise ValueError("WP_JWT_SECRET still holds the example value")
+        if (self.s3_public_url or self.s3_endpoint_url or "https:").startswith("http:"):
+            raise ValueError("The address of the object storage for clients must use https")
         if not self.smtp_starttls:
             raise ValueError("WP_SMTP_STARTTLS must be true when deployed")
         return self

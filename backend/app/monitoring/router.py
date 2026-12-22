@@ -1,17 +1,18 @@
 import uuid
 from collections.abc import Sequence
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Request, Response
-from sqlalchemy import delete, func, null, select
+from sqlalchemy import delete, func, null, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.attendance import service as attendance
 from app.attendance.calculation import DAY, day_start
 from app.audit import service as audit
 from app.auth.deps import DbSession, TenantContext, tenant_with
+from app.core import storage
 from app.core.errors import ApiError, forbidden, not_found
 from app.core.integrity import flush_or_reject
 from app.devices.service import CurrentDevice, clock_correction
@@ -42,6 +43,7 @@ from app.monitoring.schemas import (
     Window,
 )
 from app.organizations.permissions import Permission
+from app.screenshots.models import Screenshot
 from app.structure.models import Team
 
 policies = APIRouter(prefix="/policies", tags=["monitoring policies"])
@@ -102,9 +104,14 @@ async def _policy(
 
 
 def _check(policy: MonitoringPolicy) -> None:
-    if (policy.record_applications or policy.record_websites) and not policy.record_activity:
+    details = (policy.record_applications, policy.record_websites, policy.take_screenshots)
+    if any(details) and not policy.record_activity:
         raise ApiError(
-            422, "activity_required", "Turn on activity before programs or websites are recorded."
+            422, "activity_required", "Turn on activity before anything else is recorded."
+        )
+    if policy.take_screenshots and not storage.is_configured():
+        raise ApiError(
+            409, "storage_missing", "Screenshots need object storage, which is not set up."
         )
 
 
@@ -172,6 +179,14 @@ async def update_policy(
     if changes:
         _check(policy)
         await flush_or_reject(db, DUPLICATE)
+        if "screenshot_keep_days" in changes:
+            await db.execute(
+                update(Screenshot)
+                .where(Screenshot.policy_id == policy.id)
+                .values(
+                    expires_at=Screenshot.taken_at + timedelta(days=policy.screenshot_keep_days)
+                )
+            )
         _audit(db, request, tenant, "policy.updated", policy.id, dict(changes))
     return (await _out(db, [policy]))[0]
 
@@ -248,6 +263,8 @@ async def device_policy(db: DbSession, current: CurrentDevice) -> DevicePolicy:
         record_activity=policy.record_activity,
         record_applications=policy.record_applications,
         record_websites=policy.record_websites,
+        take_screenshots=policy.take_screenshots,
+        screenshot_seconds=policy.screenshot_seconds,
         idle_after_seconds=policy.idle_after_minutes * 60,
         excluded_applications=policy.excluded_applications,
         excluded_websites=policy.excluded_websites,

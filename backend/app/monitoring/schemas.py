@@ -18,6 +18,8 @@ from app.monitoring.models import ActivityKind, UsageKind
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 Minutes = Annotated[int, Field(ge=1, le=60)]
+ScreenshotSeconds = Annotated[int, Field(ge=60, le=3600)]
+KeepDays = Annotated[int, Field(ge=1, le=365)]
 _DOMAIN = re.compile(r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9-]{1,63}$")
 _PROGRAM = re.compile(r"^[^\\/:*?\"<>|\x00-\x1f]{1,96}\.exe$")
 
@@ -60,6 +62,9 @@ class PolicyIn(BaseModel):
     record_activity: bool = False
     record_applications: bool = False
     record_websites: bool = False
+    take_screenshots: bool = False
+    screenshot_seconds: ScreenshotSeconds = 120
+    screenshot_keep_days: KeepDays = 30
     only_scheduled_hours: bool = True
     idle_after_minutes: Minutes = 5
     excluded_applications: Programs = []
@@ -73,6 +78,9 @@ class PolicyPatch(Patch):
     record_activity: bool | None = None
     record_applications: bool | None = None
     record_websites: bool | None = None
+    take_screenshots: bool | None = None
+    screenshot_seconds: ScreenshotSeconds | None = None
+    screenshot_keep_days: KeepDays | None = None
     only_scheduled_hours: bool | None = None
     idle_after_minutes: Minutes | None = None
     excluded_applications: Programs | None = None
@@ -120,6 +128,8 @@ class DevicePolicy(BaseModel):
     record_activity: bool
     record_applications: bool
     record_websites: bool
+    take_screenshots: bool
+    screenshot_seconds: int
     idle_after_seconds: int
     excluded_applications: list[str]
     excluded_websites: list[str]

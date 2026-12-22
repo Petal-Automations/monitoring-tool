@@ -26,6 +26,10 @@ jobs:
       WP_REDIS_URL: redis://127.0.0.1:6379/0
       WP_PUBLIC_WEB_URL: http://localhost:3000
       WP_JWT_SECRET: ci-only-secret-ci-only-secret-000000
+      WP_S3_ENDPOINT_URL: http://127.0.0.1:8333
+      WP_S3_BUCKET: workpulse-test
+      WP_S3_ACCESS_KEY: ci-only-access
+      WP_S3_SECRET_KEY: ci-only-secret
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -35,7 +39,7 @@ jobs:
       - run: uv run mypy
       - name: Audit dependencies
         run: uv export --frozen --no-hashes -o /tmp/requirements.txt && uv run pip-audit -r /tmp/requirements.txt
-      - name: Start PostgreSQL and Redis
+      - name: Start PostgreSQL, Redis and object storage
         run: |
           docker run -d --name pg -p 127.0.0.1:5432:5432 \
             -e POSTGRES_PASSWORD=admin-test -e POSTGRES_DB=workpulse_test \
@@ -43,6 +47,10 @@ jobs:
             -v "$PWD/../infrastructure/postgres/init-roles.sh:/docker-entrypoint-initdb.d/init-roles.sh:ro" \
             postgres:17-alpine
           docker run -d -p 127.0.0.1:6379:6379 redis:8-alpine
+          docker run -d -p 127.0.0.1:8333:8333 -e AWS_ACCESS_KEY_ID=ci-only-access \
+            -e AWS_SECRET_ACCESS_KEY=ci-only-secret \
+            chrislusf/seaweedfs:latest server -s3 -dir=/data -ip.bind=0.0.0.0
+          timeout 60 sh -c 'until curl -sf http://127.0.0.1:8333/healthz; do sleep 1; done'
           timeout 60 sh -c 'until docker exec pg pg_isready -h 127.0.0.1 -U postgres; do sleep 1; done'
       - run: uv run pytest --cov=app --cov-report=term
 
