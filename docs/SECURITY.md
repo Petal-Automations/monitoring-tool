@@ -47,17 +47,36 @@ This describes what is built today. No external penetration test has been done.
 | Stolen access token | 10-minute life, held in memory, dies with its session | Yes |
 | Stolen refresh token | HttpOnly cookie, rotation, reuse ends the session | Yes |
 | CSRF | Bearer tokens; the refresh cookie is `SameSite=Strict` with an Origin check | Yes |
-| XSS | React escaping, Content Security Policy with a nonce per request | Policy active in the browser test |
-| SQL injection | Bound parameters through SQLAlchemy, unprivileged database role | Partly |
+| XSS | React escaping, Content Security Policy with a nonce per request | Policy active in the browser test, and checked for each push |
+| SQL injection | Bound parameters through SQLAlchemy, unprivileged database role | Yes, thousands of unusual values for each push |
 | Forged client address | The gateway replaces `X-Forwarded-For`; the API trusts only configured proxies | API part |
 | Secrets in logs | Redaction by field name; invalid input is never echoed | Yes |
 | Tampering with the audit log | The application role cannot change or delete entries | Yes |
 | Unsafe production settings | The application refuses to start | Yes |
-| Vulnerable dependencies | `pip-audit`, `npm audit` and image scans in CI | Run locally |
+| Vulnerable dependencies | `pip-audit`, `npm audit`, `dotnet list package --vulnerable` and image scans for each push | Yes |
+| Weak code, or secrets in the repository | CodeQL and a scan of the repository for each push | Yes |
+| Personal data in the log of a failed database statement | The values are left out | By setting |
 
 A repeated refresh within 30 seconds returns the same successor token while that successor is unused
 (see [ARCHITECTURE.md](ARCHITECTURE.md)). A thief who replays a token in that window shares the
 session until either side refreshes later, and that reuse ends it.
+
+## OWASP Top 10 (2021)
+
+What `scripts/security_check.py` and the tests cover. It is a check by the makers and does not replace a penetration test.
+
+| Category | Checked |
+|---|---|
+| A01 Access control | Every operation without a token, as a member of another organization, and with a role that lacks the permission |
+| A02 Cryptography | Forged tokens, cookie flags, encrypted keys. TLS belongs to the deployment in Phase 13 |
+| A03 Injection | Unusual values for every operation, formulas in CSV, CodeQL |
+| A04 Design | The table above |
+| A05 Settings | Private addresses, headers, other origins, containers without root, refusal of unsafe settings |
+| A06 Old components | Scans of all packages and images |
+| A07 Sign-in | Limits, second step, sessions, reset |
+| A08 Integrity | Signed webhooks, checksums of uploads. The agent is not signed yet |
+| A09 Logging | Audit log, redaction. Alerts come in Phase 13 |
+| A10 Server-side requests | No endpoint fetches an address that a user enters |
 
 ## Accepted for now
 

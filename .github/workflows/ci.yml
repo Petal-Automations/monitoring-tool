@@ -103,6 +103,11 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore WorkPulse.Agent.slnx --locked-mode
+      - name: Look for packages with known holes
+        run: |
+          $found = dotnet list WorkPulse.Agent.slnx package --vulnerable --include-transitive
+          $found
+          if ($found -match 'has the following vulnerable packages') { exit 1 }
       - run: dotnet format WorkPulse.Agent.slnx --verify-no-changes --no-restore
       - run: dotnet build WorkPulse.Agent.slnx --no-restore
       - run: dotnet test WorkPulse.Agent.slnx --no-build
@@ -120,6 +125,26 @@ jobs:
           path: |
             desktop-agent/artifacts/installer/*.exe
             desktop-agent/screenshots/*.png
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Look for secrets and unsafe settings in the repository
+        run: >
+          docker run --rm -v "$PWD:/repo:ro" aquasec/trivy:latest fs --scanners secret,misconfig
+          --severity MEDIUM,HIGH,CRITICAL --exit-code 1 /repo
+      - run: ./scripts/setup-env.sh
+      - run: docker compose build
+      - run: docker compose up -d --wait
+      - name: Attack the running system
+        run: >
+          uv run --no-project --with httpx --with pyjwt --with "schemathesis>=4.36"
+          python scripts/security_check.py --throwaway
+      - if: failure()
+        run: docker compose logs --tail 200 api
 
   stack:
     runs-on: ubuntu-latest

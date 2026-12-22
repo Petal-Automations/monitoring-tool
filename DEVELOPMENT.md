@@ -81,6 +81,19 @@ Set `E2E_BROWSER_PATH` to use an installed Chrome or Chromium instead.
 For live reload, run `API_ORIGIN=http://localhost:8000 npm run dev` with the API running on that
 port, and set the API's `WP_PUBLIC_WEB_URL` to `http://localhost:3000`.
 
+## Security checks
+
+```sh
+uv run --no-project --with httpx --with pyjwt --with "schemathesis>=4.36" python scripts/security_check.py
+```
+
+It needs the running system of `docker compose up -d --wait`, and attacks it for about 90 seconds: missing and forged tokens, other
+organizations, private addresses, headers, huge requests, and thousands of unusual requests as a customer, as
+the staff and as a computer. It adds organizations of its own, so never use a system with real data. With `--throwaway`
+it also tries to change plans.
+
+GitHub runs it for each push, together with scans of the packages, the images, the repository and the code (CodeQL).
+
 ## Settings
 
 All backend settings are in `backend/app/core/config.py` and use the `WP_` prefix. In staging and

@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -9,6 +10,7 @@ from sqlalchemy import Engine, text
 
 from app.core.config import Settings
 from app.core.logging import redact
+from tests.conftest import Account
 
 
 def test_health_and_security_headers(client: Any) -> None:
@@ -97,3 +99,16 @@ def test_migrations_match_models_and_reverse(owner_engine: Engine) -> None:
         left = conn.scalar(text("SELECT count(*) FROM pg_tables WHERE schemaname = 'public'"))
     command.upgrade(config, "head")
     assert left == 1  # only alembic_version
+
+
+@pytest.mark.parametrize("path", ["/employees?search=%00", "/attendance?day=2026-01-05&search=a%00b"])
+def test_a_null_character_is_a_wrong_request_and_no_fault(
+    make_account: Callable[..., Account], path: str
+) -> None:
+    refused = make_account().call("GET", path)
+    assert (refused.status_code, refused.json()["error"]["code"]) == (422, "invalid_value")
+
+
+def test_a_null_character_in_stored_text(make_account: Callable[..., Account]) -> None:
+    refused = make_account().call("POST", "/departments", json={"name": "a\x00b"})
+    assert refused.status_code == 422

@@ -116,7 +116,7 @@ technology stack is used as written, with the deviations listed in
 ## Phase 12: in progress
 
 1. Done: a second step for sign-in, required for the staff of the platform.
-2. Security tests: the OWASP list against the running system, and scans of code, dependencies and images.
+2. Done, repeated for each push. Security tests: the OWASP list against the running system, and scans of code, dependencies and images.
 3. A load test with realistic numbers of computers, and time partitions for activity data if it shows a need.
 4. Failure tests: database, Redis, storage and network lost while computers send data.
 5. Deletion of activity data and accounts after a time that each organization chooses.
