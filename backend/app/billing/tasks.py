@@ -8,11 +8,13 @@ import uuid
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, func, select, text
+from redis import Redis
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.audit.models import AuditLog
+from app.billing.api_usage import key_of
 from app.billing.entitlements import employees_query, entitlements_now, storage_query
 from app.billing.models import (
     Invoice,
@@ -31,6 +33,7 @@ from app.billing.provider import (
     get_provider,
 )
 from app.billing.service import EVENT_TASK, LIVE
+from app.core.config import get_settings
 from app.core.db import worker_session
 from app.core.logging import get_logger
 from app.worker.celery_app import celery_app
@@ -269,14 +272,29 @@ def record_usage() -> None:
         db.execute(
             delete(WebhookEvent).where(WebhookEvent.received_at < datetime.now(UTC) - KEEP_EVENTS)
         )
+    # Yesterday again, for the calls after the last run of that day.
+    yesterday = today - timedelta(days=1)
+    with Redis.from_url(
+        get_settings().redis_url.get_secret_value(), decode_responses=True
+    ) as redis:
+        requests, late = (redis.hgetall(key_of(day)) for day in (today, yesterday))
     for org_id in organizations:
         with worker_session(org_id) as db:
+            if str(org_id) in late:
+                db.execute(
+                    update(UsageRecord)
+                    .where(UsageRecord.organization_id == org_id, UsageRecord.day == yesterday)
+                    .values(
+                        api_requests=func.greatest(UsageRecord.api_requests, int(late[str(org_id)]))
+                    )
+                )
             found = entitlements_now(db, org_id)
             query = insert(UsageRecord).values(
                 organization_id=org_id,
                 day=today,
                 employees=db.scalar(employees_query(org_id)),
                 storage_bytes=db.scalar(storage_query(org_id)),
+                api_requests=int(requests.get(str(org_id), 0)),
                 seats=found.seats,
                 plan_name=found.plan_name,
             )
@@ -289,6 +307,7 @@ def record_usage() -> None:
                         "storage_bytes": func.greatest(
                             UsageRecord.storage_bytes, new.storage_bytes
                         ),
+                        "api_requests": func.greatest(UsageRecord.api_requests, new.api_requests),
                         "seats": new.seats,
                         "plan_name": new.plan_name,
                     },

@@ -36,10 +36,21 @@ Assert (@(Get-Agent).Count -eq 1) 'a second start does not run a second agent'
 $log = Get-Content "$env:LOCALAPPDATA\WorkPulse\logs\*.log" -Raw
 Assert ($log -match 'not linked, so nothing is recorded') 'the log says that nothing is recorded'
 Assert (-not (Test-Path "$env:LOCALAPPDATA\WorkPulse\*.dat")) 'nothing is stored before linking'
+# The message about a crash has the same title as the window, so only the log and the end tell them apart.
+Assert ($log -notmatch 'crashed') 'the agent did not crash'
+$started = Get-Agent
+$asked = Start-Process $program '--quit' -PassThru -Wait
+Assert ($asked.ExitCode -eq 0 -and $started.WaitForExit(1000)) 'the agent ends in order when asked'
+Start-Process $program
+Assert (Wait-Until { (Get-Agent).MainWindowTitle -eq 'WorkPulse' }) 'it starts again'
 
 $before = (Get-Agent).Id
 Invoke-Setup $setup 'update'
 Assert (Wait-Until { (Get-Agent) -and (Get-Agent).Id -ne $before }) 'an update restarts the running agent'
+
+Start-Sleep 3
+$log = Get-Content "$env:LOCALAPPDATA\WorkPulse\logs\*.log" -Raw
+Assert ($log -notmatch 'crashed' -and (Get-Agent)) 'the restarted agent works'
 
 Invoke-Setup "$env:ProgramFiles\WorkPulse\unins000.exe" 'uninstall'
 Assert (Wait-Until { -not (Get-Agent) -and -not (Test-Path $program) }) 'removing it stops and deletes the agent'

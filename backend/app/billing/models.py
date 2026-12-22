@@ -170,6 +170,8 @@ class UsageRecord(Base):
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     employees: Mapped[int] = mapped_column(Integer)
     storage_bytes: Mapped[int] = mapped_column(BigInteger)
+    # Calls by people and computers, see api_usage.py.
+    api_requests: Mapped[int] = mapped_column(BigInteger, server_default="0")
     # What the plan allowed on that day. Null without a limit.
     seats: Mapped[int | None] = mapped_column(Integer)
     plan_name: Mapped[str | None] = mapped_column(String(80))

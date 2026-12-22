@@ -62,6 +62,8 @@ class UsageDay(_Out):
     day: date
     employees: int
     storage_bytes: int
+    # Calls by the people and the computers of the organization.
+    api_requests: int
     seats: int | None
 
 

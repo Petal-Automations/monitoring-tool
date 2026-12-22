@@ -109,12 +109,14 @@ What `scripts/security_check.py` and the tests cover. It is a check by the maker
 - Pillow 13.0.0 has CVE-2026-137940, without a fixed version. It is a crash in ImageMath with 32-bit TIFF
   images. The API opens only JPEG files and does not use ImageMath, so CI ignores this one entry.
 - `style-src` allows inline styles, because the component libraries write them. Scripts need a nonce.
+- Whoever has the private key for [updates of the agent](WINDOWS_AGENT.md#updates) can run programs on every computer that has it. The key
+  is never on a server or in the repository.
 - Users and sessions have no row-level security, because they belong to people and not to a tenant.
 - Whoever controls the database owner account can change the audit log.
 
 ## Not built yet
 
-Signing and automatic updates of the agent. Encryption at rest is a setting of the database and storage that you choose.
+A code-signing certificate for the installer. Encryption at rest is a setting of the database and storage that you choose.
 
 ## In the cluster
 

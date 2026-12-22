@@ -9,6 +9,7 @@ from sqlalchemy import ColumnElement, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import DbSession
+from app.billing.api_usage import count_request
 from app.core.db import set_rls_context
 from app.core.errors import ApiError, forbidden
 from app.core.ratelimit import Limit, enforce
@@ -132,6 +133,7 @@ async def current_device(
     if organization.status != OrganizationStatus.ACTIVE:
         raise ApiError(403, "organization_suspended", "This organization is suspended.")
     await enforce(DEVICE_CALLS, str(device.id))
+    count_request(org_id)
     if credential.first_used_at is None:
         # The device holds its new credential for certain, so the previous one can end.
         now = datetime.now(UTC)

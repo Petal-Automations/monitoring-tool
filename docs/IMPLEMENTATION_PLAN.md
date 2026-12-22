@@ -17,7 +17,7 @@ technology stack is used as written, with the deviations listed in
 | 1. Foundation | Done |
 | 2. Sign-in and multi-tenancy | Done |
 | 3. Organization and employee management | Done, except items listed below |
-| 4. Windows agent foundation | Done, except signing and automatic updates |
+| 4. Windows agent foundation | Done, except signing |
 | 5. Attendance and activity | Done, except items listed below |
 | 6. Screenshots | Done, except a trial on an ordinary PC |
 | 7. Live dashboard | Done |
@@ -108,9 +108,10 @@ technology stack is used as written, with the deviations listed in
 | Agent on Windows: icon, windows, Data Protection, start detection | `TESTED` on GitHub's Windows Server |
 | Installer: install, start, update, remove | `TESTED` on GitHub's Windows Server |
 | Agent on an employee's Windows 10 or 11 PC, with a real shutdown | `IMPLEMENTED`, needs a trial |
-| Signed installer and automatic updates | `NOT_STARTED`, need a certificate |
-| Public website: landing page, pricing | `VERIFIED` |
-| Public website: features, security, contact | `NOT_STARTED` |
+| Automatic updates with a signature, and the way back | UPDATESTATUS |
+| Installer signed for Windows | `NOT_STARTED`, needs a certificate |
+| Public website: landing page, features, how it works, security, pricing, contact | `VERIFIED` |
+| API calls of each organization, for the staff of the platform | `TESTED` |
 | Second step for sign-in, required for the staff of the platform | `VERIFIED` |
 | Retention times, and deletion of employees, organizations and accounts | `VERIFIED` |
 | Backup, restore, and a comparison of both | `VERIFIED` with Docker Compose |
@@ -131,7 +132,7 @@ technology stack is used as written, with the deviations listed in
 | Failures | `scripts/failure_check.py` | Every confirmed record was there once. It found that reports failed for good when the storage was away for a moment, and that the gateway waited over 20 seconds for a missing API. Both are fixed |
 | Backup and restore | `scripts/backup_check.py` | All tables, rules, rights and files were equal |
 
-GitHub repeats all of them for each push, except the load test. [DEVELOPMENT.md](../DEVELOPMENT.md) has the full commands.
+GitHub repeats all of them for each push, except the load test. [TESTING](TESTING.md) has the full commands.
 
 ## Phase 13: done
 
@@ -152,7 +153,7 @@ All tests together, each important workflow, the 27 points of the brief, and the
 | Risk | Response |
 |---|---|
 | The Windows parts have not run on an employee's PC | Their logic is in a library that is tested on Linux, and CI runs the rest on Windows Server. A trial on a real PC is still needed. |
-| Unsigned installers trigger Windows warnings, and updates need signing | A code-signing certificate before the first pilot. |
+| Unsigned installers trigger Windows warnings | A code-signing certificate before the first pilot. |
 | A browser update can hide the address bar from the agent | The tests run on the browser versions that GitHub installs. The agent then records no website, and never a wrong one. |
 | Activity data grows quickly | Attendance is stored for each day already, old data is deleted, and a load test measured the rest. Time partitions can follow. |
 | Monitoring law differs by country and state | Neutral defaults, notices and retention. Legal review before a pilot. |
@@ -163,7 +164,7 @@ All tests together, each important workflow, the 27 points of the brief, and the
 | Item | Needed for |
 |---|---|
 | Windows PC for trials | Now, to confirm Phases 4 to 6 |
-| Code-signing certificate | Before a pilot, and for automatic updates |
+| Code-signing certificate | Before a pilot |
 | Razorpay account with test keys, final prices, and advice on GST | Now, to try Phase 10 with a real provider |
 | Key from the Claude Console, and the decision on what data may be sent | Now, to try Phase 9 with a real provider |
 | Domain, SMTP service, Kubernetes cluster, managed PostgreSQL and Redis, two S3 buckets | Now, for staging. [DEPLOYMENT](DEPLOYMENT.md) lists the requirements |

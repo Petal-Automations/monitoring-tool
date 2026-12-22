@@ -15,6 +15,7 @@ from sqlalchemy.orm import joinedload
 from app.admin.models import PlatformAdmin, SupportAccess
 from app.audit import service as audit
 from app.auth.models import User, UserSession
+from app.billing.api_usage import count_request
 from app.core.db import get_db, set_rls_context
 from app.core.errors import ApiError, forbidden, not_found, unauthorized
 from app.core.security import decode_access_token
@@ -125,6 +126,7 @@ async def resolve_tenant(db: AsyncSession, user: User, org_id: uuid.UUID) -> Ten
     if organization.status != OrganizationStatus.ACTIVE:
         raise ApiError(403, "organization_suspended", "This organization is suspended.")
     await set_rls_context(db, org_id=org_id)
+    count_request(org_id)
     return TenantContext(user, organization, membership.role)
 
 

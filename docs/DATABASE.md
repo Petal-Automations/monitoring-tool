@@ -40,7 +40,7 @@ PostgreSQL 17. Primary keys are UUIDs and all timestamps are stored in UTC with 
 | `provider_prices` | IDs of the prices at the payment provider | No, not tenant data |
 | `subscriptions` | Trials and subscriptions, with the time they give access | Yes |
 | `invoices` | Charges and their state, as the provider reports them | Yes |
-| `usage_records` | Highest number of employees and storage of each day | Yes |
+| `usage_records` | Highest number of employees and storage of each day, and its API calls | Yes |
 | `billing_webhook_events` | Which messages came from the provider, without their content, for 90 days | No, the tenant is not known when they arrive |
 | `notifications`, `notification_settings` | Messages for one person with the state of their email, and what each person chose | Yes |
 | `report_schedules` | Reports and AI summaries that are made again and again | Yes |

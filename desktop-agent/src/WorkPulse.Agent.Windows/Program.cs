@@ -63,6 +63,8 @@ internal static class Program
 
         try
         {
+            // Windows Forms refuses this after the first window exists.
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
             var computer = new WindowsComputer();
             using var runtime = new AgentRuntime(
                 directory,
@@ -73,7 +75,6 @@ internal static class Program
                 loggers.CreateLogger<AgentRuntime>());
             using var application = new AgentApplication(
                 runtime, computer, show, quit, log, startedByWindows: args.Contains("--startup"));
-            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
             Application.Run(application);
             return application.ExitCode;
         }

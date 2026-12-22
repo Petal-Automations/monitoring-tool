@@ -26,6 +26,7 @@ spec:
           env:
             # Pages may show pictures from the private storage.
             - { name: STORAGE_ORIGIN, value: {{ .Values.settings.WP_S3_PUBLIC_URL | default .Values.settings.WP_S3_ENDPOINT_URL | default "" | quote }} }
+            - { name: CONTACT_EMAIL, value: {{ .Values.contactEmail | default "" | quote }} }
           ports: [{ name: http, containerPort: 3000 }]
           securityContext: {{ include "workpulse.containerSecurity" . | nindent 12 }}
           resources: {{ toYaml .Values.web.resources | nindent 12 }}

@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -15,6 +16,7 @@ from app.attendance.router import attendance, leave
 from app.audit.router import router as audit_router
 from app.auth.router import router as auth_router
 from app.auth.second_factor import router as second_factor_router
+from app.billing.api_usage import keep_flushing
 from app.billing.router import router as billing_router
 from app.core.config import get_settings
 from app.core.db import assert_unprivileged_role, get_engine
@@ -48,7 +50,11 @@ async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
     get_logger(__name__).info("api_started", environment=get_settings().environment)
     if is_configured() and not get_settings().is_deployed:
         await run_sync(get_storage().create_bucket)
+    stop = asyncio.Event()
+    usage = asyncio.create_task(keep_flushing(stop))
     yield
+    stop.set()
+    await usage
     await get_engine().dispose()
     await get_redis().aclose()
 

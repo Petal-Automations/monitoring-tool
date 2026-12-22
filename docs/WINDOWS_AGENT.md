@@ -123,6 +123,44 @@ that it was stopped. The same information is on the "My work" page.
 A person with full control of the computer can stop the agent or read that Windows account's data.
 The agent does not try to prevent this.
 
+## Updates
+
+An installer can be built so that computers fetch later versions by themselves. An ordinary build, such as
+the one that CI keeps, never looks for any. The window of the agent says which kind it is.
+
+Windows runs two tasks, which everybody can see in the Task Scheduler under `WorkPulse`. `Update` looks for a
+new version when the computer starts and every four hours. `Start` opens the agent again after an update.
+
+1. The computer fetches `latest.json` and `latest.json.sig` from the address in the installer. It refuses
+   an offer that the maker has not signed, or that is not newer.
+2. It fetches the installer, and deletes it again if its size or SHA-256 differs from the signed offer.
+3. It waits until the agent does not run, usually until the next start of the computer. Nobody's work is interrupted.
+4. It installs, and asks the new version whether it works. If not, the old files come back and this
+   version is not tried again.
+
+This signature is separate from the code-signing certificate that Windows wants for installers.
+
+**Set it up once.** Make the key on a computer that is not connected to the build system, and keep it like the
+key of a safe. Whoever has it can run programs as the system on every computer with the agent.
+
+```sh
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out update-key.pem
+openssl pkey -in update-key.pem -pubout -outform DER | base64 -w0    # the public key
+```
+
+**For each version,** on Windows with PowerShell 7:
+
+```powershell
+.\installer\build.ps1 -Version 0.8.0 -UpdateAddress https://updates.example.com/agent/ -UpdateKey <public key>
+.\installer\release.ps1 -Installer .\artifacts\installer\WorkPulseAgent-0.8.0.exe `
+    -Address https://updates.example.com/agent/WorkPulseAgent-0.8.0.exe -Key D:\update-key.pem
+```
+
+Upload the installer first, then `latest.json.sig`, then `latest.json`. Try the version on a computer of your own
+before. To take back a version, release the old code again with a higher number, because no computer goes to a lower one.
+
+If the key is lost or stolen, computers have to get an installer with a new key by hand.
+
 ## Build and test
 
 On any system with the .NET 10 SDK:
@@ -135,7 +173,7 @@ dotnet test tests/WorkPulse.Agent.Core.Tests
 
 On Windows, `dotnet test WorkPulse.Agent.slnx` also runs the Windows tests, and `installer\build.ps1`
 builds the installer with [Inno Setup 6](https://jrsoftware.org/isinfo.php). `installer\test.ps1`
-installs, updates and removes the agent, so run it only on a disposable machine. CI does all of this
+installs, updates and removes the agent, and `installer\test-update.ps1` lets it update itself, so run them only on a disposable machine. CI does all of this
 on Windows and keeps the installer as the artifact `workpulse-agent-unsigned`.
 
 ## Remove it
@@ -147,5 +185,3 @@ the logs and the encrypted link. Delete it by hand, and revoke the computer in t
 
 - **Signing.** Windows shows a warning for the installer until it is signed with a code-signing
   certificate.
-- **Automatic updates.** They need signed packages, so they wait for the same certificate. Until then,
-  install a newer version over the old one.

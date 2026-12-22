@@ -27905,6 +27905,10 @@
       "type": "integer",
       "title": "Storage Bytes"
      },
+     "api_requests": {
+      "type": "integer",
+      "title": "Api Requests"
+     },
      "seats": {
       "anyOf": [
        {
@@ -27922,6 +27926,7 @@
      "day",
      "employees",
      "storage_bytes",
+     "api_requests",
      "seats"
     ],
     "title": "UsageDay"

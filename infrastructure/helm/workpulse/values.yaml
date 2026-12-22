@@ -4,6 +4,9 @@
 # staging or production. Both refuse to start with unsafe settings.
 environment: production
 
+# The address on the public contact page.
+contactEmail: ""
+
 image:
   # The two images are <registry>/backend and <registry>/web.
   registry: ghcr.io/petal-automations/monitoring-tool

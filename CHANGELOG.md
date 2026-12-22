@@ -44,6 +44,9 @@
 - Encrypted backups of the database every night, in a bucket of their own (Phase 13).
 - Numbers for Prometheus about the platform, a dashboard for Grafana, 16 alerts, and optional error tracking (Phase 13).
 - Images for each commit that passed all checks, deployment to staging, and to production after an approval (Phase 13).
+- Updates that the agent installs by itself, only with the maker's signature, and the way back from a broken version (Phase 14).
+- API calls of each organization for each day, for the staff of the platform (Phase 14).
+- Public pages for features, how it works, security and contact (Phase 14).
 
 ### Changed
 - An impossible date from a computer is refused instead of causing a server error (Phase 12).

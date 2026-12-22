@@ -54,6 +54,8 @@ services:
     <<: *hardened
     image: workpulse/web:local
     build: ./frontend/web
+    environment:
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
     healthcheck:
       test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 5s

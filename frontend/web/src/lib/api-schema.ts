@@ -5542,6 +5542,8 @@ export interface components {
             employees: number;
             /** Storage Bytes */
             storage_bytes: number;
+            /** Api Requests */
+            api_requests: number;
             /** Seats */
             seats: number | null;
         };

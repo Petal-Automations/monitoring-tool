@@ -153,7 +153,7 @@ function Details({ row }: { row: Detail }) {
             <p className="px-5 py-4 text-muted">Counted once an hour. Nothing is there yet.</p>
           ) : (
             <Rows
-              head={["Day", "Employees", "Seats", "Storage"]}
+              head={["Day", "Employees", "Seats", "Storage", "API calls"]}
               rows={row.usage
                 .toReversed()
                 .map((u) => [
@@ -161,6 +161,7 @@ function Details({ row }: { row: Detail }) {
                   u.employees,
                   u.seats ?? "No limit",
                   formatStorage(u.storage_bytes),
+                  u.api_requests.toLocaleString("en-US"),
                 ])}
             />
           )}

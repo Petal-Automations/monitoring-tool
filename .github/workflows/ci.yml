@@ -125,6 +125,13 @@ jobs:
           path: |
             desktop-agent/artifacts/installer/*.exe
             desktop-agent/screenshots/*.png
+      - uses: astral-sh/setup-uv@v8
+      - name: Use the agent as an employee does, with the real server
+        timeout-minutes: 12
+        working-directory: .
+        run: >
+          uv run --project backend --with pywinauto --with "fakeredis[lua]"
+          python scripts/windows_check.py (Get-Item desktop-agent/artifacts/installer/*.exe).FullName
       # After the upload, because these installers trust a key that exists only in this test.
       - name: Update by itself, refuse a false update, and go back from a broken one
         timeout-minutes: 15

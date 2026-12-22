@@ -43,5 +43,7 @@ Create an organization, open the email in Mailpit, follow the link, then sign in
 | [DEPLOYMENT](docs/DEPLOYMENT.md) | Kubernetes: what you need, secrets, new versions, the way back, runbooks |
 | [MONITORING](docs/MONITORING.md) | Dashboard, alerts by email, and what to do about each |
 | [WINDOWS_AGENT](docs/WINDOWS_AGENT.md) | What the agent records, linking a computer, building the installer |
-| [DEVELOPMENT](DEVELOPMENT.md) | Working on the code, tests, troubleshooting |
+| [DEVELOPMENT](DEVELOPMENT.md) | Working on the code, settings |
+| [TESTING](docs/TESTING.md) | Every check, what it proves, and its command |
+| [TROUBLESHOOTING](docs/TROUBLESHOOTING.md) | What to do when something does not work |
 | [CHANGELOG](CHANGELOG.md) | What changed |

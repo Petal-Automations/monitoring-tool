@@ -46,7 +46,14 @@ jobs:
               -v "$PWD/.github/trivy-secret.yaml:/trivy-secret.yaml:ro" aquasec/trivy:latest \
               image --secret-config /trivy-secret.yaml --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$image"
           done
-          for name in backend web; do docker push "$registry/$name:$VERSION"; done
+          # GitHub sometimes refuses the first push of a new image after it has taken all of it.
+          for name in backend web; do
+            for try in 1 2 3; do
+              docker push "$registry/$name:$VERSION" && break
+              [ "$try" -lt 3 ] || exit 1
+              sleep 15
+            done
+          done
 
   staging:
     needs: publish

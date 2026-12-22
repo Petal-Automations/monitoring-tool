@@ -22,6 +22,9 @@ x-program: &program
   security_opt: ["no-new-privileges:true"]
 
 services:
+  web:
+    environment: { CONTACT_EMAIL: help@example.com }
+
   api:
     environment: *stand-in
 

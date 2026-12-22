@@ -5,10 +5,15 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
+from redis import Redis as SyncRedis
+from redis.asyncio import Redis
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import DBAPIError
 
 from app.admin import cli
+from app.billing.api_usage import flush, key_of
+from app.billing.tasks import record_usage
 from app.core.config import get_settings
 from app.main import app
 from app.worker.maintenance import purge_insights
@@ -432,3 +437,54 @@ def test_health_shows_jobs_that_failed(
     monkeypatch.setattr("app.worker.maintenance.for_each_organization", lambda *_: 1 / 0)
     purge_insights.apply()
     assert (state()["status"], state()["error"]) == ("failed", "ZeroDivisionError")
+
+
+def test_calls_to_the_api_are_counted_for_each_organization(
+    make_account: MakeAccount,
+    staff: Account,
+    running_app: TestClient,
+    owner_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    portal = running_app.portal
+    assert portal
+    account, other = make_account(), make_account()
+    portal.call(flush)
+    record_usage()
+
+    def calls(of: Account) -> int:
+        seen = staff.client.get(
+            f"/api/v1/admin/organizations/{of.org_id}", headers=staff.headers
+        ).json()
+        return int(seen["usage"][-1]["api_requests"])
+
+    before = calls(account), calls(other)
+    for _ in range(3):
+        assert account.call("GET", "/employees").status_code == 200
+    # Somebody else's organization is not charged with refused calls.
+    account.org_id, own = other.org_id, account.org_id
+    assert account.call("GET", "/employees").status_code == 404
+    account.org_id = own
+
+    # Without Redis the numbers wait, and nothing is counted twice afterwards.
+    with monkeypatch.context() as patched:
+        gone = Redis.from_url("redis://127.0.0.1:1")
+        patched.setattr("app.billing.api_usage.get_redis", lambda: gone)
+        portal.call(flush)
+    portal.call(flush)
+    portal.call(flush)
+    record_usage()
+    record_usage()
+    assert (calls(account), calls(other)) == (before[0] + 3, before[1])
+
+    # Calls after the last run of a day still reach that day.
+    with owner_engine.begin() as db:
+        db.execute(text("UPDATE usage_records SET day = day - 1, api_requests = 0"))
+    today = datetime.now(UTC).date()
+    with SyncRedis.from_url(get_settings().redis_url.get_secret_value()) as redis:
+        redis.rename(key_of(today), key_of(today - timedelta(days=1)))
+    record_usage()
+    seen = staff.client.get(
+        f"/api/v1/admin/organizations/{account.org_id}", headers=staff.headers
+    ).json()
+    assert [day["api_requests"] for day in seen["usage"]] == [before[0] + 3, 0]
