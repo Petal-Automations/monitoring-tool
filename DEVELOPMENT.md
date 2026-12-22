@@ -94,6 +94,18 @@ it also tries to change plans.
 
 GitHub runs it for each push, together with scans of the packages, the images, the repository and the code (CodeQL).
 
+## Failure, backup and load checks
+
+These use the running system. The first two stop parts of it for some seconds, and none may run against a system that people use.
+
+```sh
+docker compose up -d --wait
+uv run --no-project --with httpx --with pyjwt python scripts/failure_check.py  # about 80 seconds
+uv run --no-project --with httpx --with pyjwt python scripts/backup_check.py   # about a minute
+```
+
+The load test needs a system of its own. Its commands are at the top of `scripts/load_test.py`.
+
 ## Settings
 
 All backend settings are in `backend/app/core/config.py` and use the `WP_` prefix. In staging and

@@ -99,7 +99,7 @@ technology stack is used as written, with the deviations listed in
 | Individual plans, such as Enterprise | `VERIFIED` |
 | Tax invoices | `NOT_STARTED` |
 | Subscription report | `TESTED` |
-| Time partitions and load test for activity data | `NOT_STARTED`, moved to Phase 12 |
+| Load test for activity data | `VERIFIED`. Time partitions are not needed yet, see [DATABASE.md](DATABASE.md) |
 | Device linking, credentials, rotation, revocation | `VERIFIED` with the real agent core on Linux |
 | Heartbeat, connection history, device problems | `VERIFIED` |
 | Computers page, and computers on "My work" | `VERIFIED` |
@@ -111,18 +111,25 @@ technology stack is used as written, with the deviations listed in
 | Public website: landing page, pricing | `VERIFIED` |
 | Public website: features, security, contact | `NOT_STARTED` |
 | Second step for sign-in, required for the staff of the platform | `VERIFIED` |
+| Retention times, and deletion of employees, organizations and accounts | `VERIFIED` |
+| Backup, restore, and a comparison of both | `VERIFIED` with Docker Compose |
+| Behaviour when the database, Redis, storage or a program fails | `VERIFIED` with Docker Compose |
 | An organization requires the second step from its members | `NOT_STARTED` |
 
-## Phase 12: in progress
+## Phase 12: done
 
-1. Done: a second step for sign-in, required for the staff of the platform.
-2. Done, repeated for each push. Security tests: the OWASP list against the running system, and scans of code, dependencies and images.
-3. A load test with realistic numbers of computers, and time partitions for activity data if it shows a need.
-4. Failure tests: database, Redis, storage and network lost while computers send data.
-5. Deletion of activity data and accounts after a time that each organization chooses.
-6. A backup that is restored and compared.
+| Test | Command | Result on 2026-12-22 |
+|---|---|---|
+| Attacks and unusual requests | `scripts/security_check.py` | All passed, over 6,000 unusual requests for each kind of caller |
+| Load | `scripts/load_test.py` | One API process serves about 1,600 computers on 4 shared cores. Pages at most 1.05 seconds with 3.7 million rows |
+| Failures | `scripts/failure_check.py` | Every confirmed record was there once. It found that reports failed for good when the storage was away for a moment, and that the gateway waited over 20 seconds for a missing API. Both are fixed |
+| Backup and restore | `scripts/backup_check.py` | All tables, rules, rights and files were equal |
 
-Done when each test can be repeated with one command, its result is written down, and every serious finding is fixed or listed as a risk.
+GitHub repeats all of them for each push, except the load test. [DEVELOPMENT.md](../DEVELOPMENT.md) has the full commands.
+
+## Phase 13: next
+
+Deployment: images, Kubernetes and Helm, staging, monitoring and alerts, backups on a schedule. A production deployment needs your approval.
 
 ## Risks
 
@@ -131,7 +138,7 @@ Done when each test can be repeated with one command, its result is written down
 | The Windows parts have not run on an employee's PC | Their logic is in a library that is tested on Linux, and CI runs the rest on Windows Server. A trial on a real PC is still needed. |
 | Unsigned installers trigger Windows warnings, and updates need signing | A code-signing certificate before the first pilot. |
 | A browser update can hide the address bar from the agent | The tests run on the browser versions that GitHub installs. The agent then records no website, and never a wrong one. |
-| Activity data grows quickly | Attendance is stored for each day already. Time partitions and a load test in Phase 12. |
+| Activity data grows quickly | Attendance is stored for each day already, old data is deleted, and a load test measured the rest. Time partitions can follow. |
 | Monitoring law differs by country and state | Neutral defaults, notices and retention. Legal review before a pilot. |
 | Screenshots can show private content | Exclusions on the computer, none while a browser could be private, short retention, access history. A program that is not on the exclusion list can still show something private. |
 

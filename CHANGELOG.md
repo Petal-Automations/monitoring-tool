@@ -37,8 +37,12 @@
 - Reports and AI summaries for each day, week or month (Phase 11).
 - An email after a password change, and when a session was ended because an old key was used again (Phase 11).
 - A second step for sign-in with an authenticator app and recovery codes. The staff of the platform needs it (Phase 12).
+- Retention times for activity and attendance, and deletion of former employees, organizations and accounts, each with time to
+  change one's mind (Phase 12).
+- Backup and restore scripts, a check that compares both sides, and a check that takes parts of the system away (Phase 12).
 
 ### Changed
+- The API answers 503 instead of 500 when the database, Redis or the storage is away, and reports try again for some minutes (Phase 12).
 - Days before an employee was added or hired no longer count as absent (Phase 8).
 - A computer that shuts down counts as not connected at once, and not after 3 minutes (Phase 7).
 - Team managers and supervisors see only the teams they lead, and no longer the member list (Phase 3).

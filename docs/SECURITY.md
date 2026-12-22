@@ -36,6 +36,10 @@ This describes what is built today. No external penetration test has been done.
 | Card data | Entered only on the page of the provider. WorkPulse stores amounts, states and IDs | By design |
 | Harmful or false uploads | The signed address fixes size, type and SHA-256; the server decodes the whole JPEG before anyone can see it, and deletes anything else | Yes |
 | Screenshots kept too long | A job deletes expired pictures from storage and database every 15 minutes, and nobody can open one after its time; the agent also deletes expired pictures that wait on the computer | Yes |
+| Data is kept longer than the organization wants, or deleted by mistake | Jobs delete it every night. The database checks the time again itself. Changes wait a day, employees 7 days and organizations 14 days, and owners get an email | Yes |
+| Someone deletes an organization with a stolen session | Only an owner, with the password and the name, and any owner can stop it for 14 days | Yes |
+| A part of the server fails while computers send | The answer is 503, the agent sends again, and each record is stored once | Yes, for each push |
+| A backup that cannot be restored | It is restored into a second system and compared, with its rules and rights | Yes, for each push |
 | A live page that stays open after access ended | The connection proves token, membership and permission every minute; it carries no data; the token is in a message, not in the address | Yes |
 | Open connections as an attack | Limits per address and person, 10 seconds for the first message, messages of at most 16 KB, a separate Redis pool | Yes, except the message size |
 | Hidden changes to attendance | Measured spans cannot be changed; corrections need a reason and an audit entry | Yes |
@@ -86,6 +90,8 @@ What `scripts/security_check.py` and the tests cover. It is a check by the maker
 - Someone who loses access to a live page still hears "changed" for up to a minute. That word says only that
   something happened in the organization.
 - The wording of AI texts is not checked, only numbers and people. The page says so and shows the facts.
+- A backup is a plain copy, so its place has to be encrypted. It holds deleted data until it is deleted itself.
+- Entries of the audit log are kept as long as the organization.
 - A nickname or a misspelled name in a question goes to the AI provider as it was typed.
 - A code from an app can be entered on a false page that passes it on at once. Only passkeys prevent that, and they are not built.
 - An organization cannot require the second step from its members yet.
