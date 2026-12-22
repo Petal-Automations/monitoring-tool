@@ -287,7 +287,7 @@ def work_as_employee(owner: Api, employee: str) -> None:
     eventually("the agent shows the break", shows("You are on a break"))
     eventually(
         "so does the live page",
-        lambda: owner.call("GET", "/live")["items"][0]["state"] == "on_break",
+        lambda: owner.call("GET", "/live")["items"][0]["state"] == "break",
     )
     taken = owner.call("GET", f"/screenshots?{days}")["total"]
     time.sleep(75)
@@ -296,6 +296,18 @@ def work_as_employee(owner: Api, employee: str) -> None:
     )
     press(window, "End the break")
     eventually("recording goes on after the break", shows("Recording is on"))
+    edge = Path(os.environ["PROGRAMFILES(X86)"]) / "Microsoft/Edge/Application/msedge.exe"
+    browser = subprocess.Popen(
+        [
+            edge,
+            f"--user-data-dir={Path(tempfile.gettempdir()) / uuid.uuid4().hex}",
+            "--no-first-run",
+            "--host-resolver-rules=MAP shop.example 127.0.0.1",
+            f"http://shop.example:{PORT}/health/live?private=words",
+        ]
+    )
+    time.sleep(25)
+    subprocess.run(["taskkill", "/F", "/T", "/PID", str(browser.pid)], capture_output=True)
     time.sleep(6)
 
     subprocess.run([PROGRAM, "--quit"], check=True, timeout=30)
@@ -310,6 +322,9 @@ def work_as_employee(owner: Api, employee: str) -> None:
     programs = owner.call("GET", f"/activity/applications?{days}")
     print(programs)
     check(any("notepad" in p["name"].lower() for p in programs), "the program in use was recorded")
+    websites = owner.call("GET", f"/activity/websites?{days}")
+    print(websites)
+    check([w["name"] for w in websites] == ["shop.example"], "the website is there by its domain")
     (today, *_) = (d for d in owner.call("GET", f"/attendance/{employee}?{days}") if d["first_in"])
     print(today)
     check(
@@ -322,6 +337,7 @@ def work_as_employee(owner: Api, employee: str) -> None:
         ]
     )
     check(typed not in line and typed.split()[1] not in line, "what was typed is nowhere")
+    check("private=words" not in line, "and neither is the address of the page")
     logs = Path(os.environ["LOCALAPPDATA"]) / "WorkPulse" / "logs"
     written = "".join(p.read_text("utf-8") for p in logs.glob("*.log"))
     check("crashed" not in written, "the log of the agent has no crash")
