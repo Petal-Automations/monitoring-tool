@@ -11,6 +11,7 @@ internal sealed partial class AgentApplication : ApplicationContext
 
     private readonly AgentRuntime _runtime;
     private readonly ILogger _log;
+    private readonly WaitingLink _waiting;
     private readonly Control _uiThread = new();
     private readonly SessionWatcher _session;
     private readonly NotifyIcon _icon;
@@ -27,12 +28,20 @@ internal sealed partial class AgentApplication : ApplicationContext
     private DateTime _nextReminder;
     private AgentStatus? _shown;
     private NoticeForm? _noticeForm;
+    private bool _linking;
 
     public AgentApplication(
-        AgentRuntime runtime, IComputer computer, WaitHandle showRequest, WaitHandle quitRequest, ILogger log, bool startedByWindows)
+        AgentRuntime runtime,
+        IComputer computer,
+        WaitingLink waiting,
+        WaitHandle showRequest,
+        WaitHandle quitRequest,
+        ILogger log,
+        bool startedByWindows)
     {
         _runtime = runtime;
         _log = log;
+        _waiting = waiting;
         _ = _uiThread.Handle; // creates the window that receives calls from other threads
 
         _status = new StatusForm(computer.Info.AgentVersion);
@@ -72,7 +81,11 @@ internal sealed partial class AgentApplication : ApplicationContext
         _runtime.StatusChanged += (_, _) => _uiThread.BeginInvoke(Refresh);
         _runtime.PictureTaken += (_, _) => _uiThread.BeginInvoke(ShowPictureTaken);
         _session = new SessionWatcher(StopAndExit);
-        _showRequests = OnSignal(showRequest, ShowStatus);
+        _showRequests = OnSignal(showRequest, () =>
+        {
+            ShowStatus();
+            _ = OfferWaitingLinkAsync();
+        });
         _quitRequests = OnSignal(quitRequest, () => StopAndExit(EventKind.AgentStopped));
 
         _runtime.Start();
@@ -95,6 +108,8 @@ internal sealed partial class AgentApplication : ApplicationContext
             _icon.ShowBalloonTip(
                 5000, "WorkPulse is running", "Click the icon to see what is recorded.", ToolTipIcon.Info);
         }
+        // After the constructor, because the window for it holds the caller until it is closed.
+        _uiThread.BeginInvoke(() => _ = OfferWaitingLinkAsync());
     }
 
     public int ExitCode { get; private set; }
@@ -200,8 +215,48 @@ internal sealed partial class AgentApplication : ApplicationContext
 
     private void ShowLinkForm()
     {
-        using var form = new LinkForm(_runtime);
-        form.ShowDialog(_status);
+        if (_linking)
+        {
+            return;
+        }
+        _linking = true;
+        try
+        {
+            using var form = new LinkForm(_runtime, _waiting);
+            form.ShowDialog(_status);
+        }
+        finally
+        {
+            _linking = false;
+        }
+    }
+
+    /// <summary>Show the notice for the link that came with the installer, without another click.</summary>
+    private async Task OfferWaitingLinkAsync()
+    {
+        if (_linking || _waiting.Load() is not { } text || !EnrollmentLink.TryParse(text, out var link, out _))
+        {
+            return;
+        }
+        if (_runtime.Status.State is not (ConnectionState.NotLinked or ConnectionState.Rejected))
+        {
+            // Somebody installed the agent again. Only a link that still works is worth a question.
+            try
+            {
+                await _runtime.PreviewAsync(link, _cancel.Token);
+            }
+            catch (ApiRefusedException)
+            {
+                _waiting.Delete();
+                return;
+            }
+            catch (Exception exception) when (exception is ApiUnreachableException or OperationCanceledException)
+            {
+                return;
+            }
+        }
+        ShowStatus();
+        ShowLinkForm();
     }
 
     private void Quit()

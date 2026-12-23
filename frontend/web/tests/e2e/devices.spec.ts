@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -25,10 +25,21 @@ test("an agent links, reports and is revoked", async ({ page, request }) => {
   await expect(page.getByRole("row", { name: /Ravi Kumar/ })).toBeVisible();
 
   await page.getByRole("link", { name: "Computers" }).click();
-  await page.getByRole("button", { name: "Link a computer" }).click();
+  await page.getByRole("button", { name: "Add a computer" }).click();
   await page.getByLabel("Who works on this computer?").fill("ravi");
   await page.getByRole("button", { name: "Ravi Kumar" }).click();
+  // The administrator learns now, and not after the installation, that activity is still off.
+  await expect(page.getByRole("dialog")).toContainText("turn them on in Monitoring");
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download for Ravi Kumar" }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe("WorkPulse setup - Ravi Kumar.exe");
+  const setup = await download.path();
+  await page.getByText("The agent is already on that computer").click();
   const link = await page.getByLabel("Link for the agent").inputValue();
+  expect((await readFile(setup)).toString("latin1").endsWith(`\nWORKPULSE-LINK:${link}`)).toBe(
+    true,
+  );
   await page.keyboard.press("Escape");
 
   const folder = await mkdtemp(join(tmpdir(), "workpulse-agent-"));
@@ -42,7 +53,7 @@ test("an agent links, reports and is revoked", async ({ page, request }) => {
   };
 
   await test.step("link, report and shut down", async () => {
-    const first = start(link);
+    const first = start(setup);
     await expect.poll(first.output, { timeout: 20_000 }).toContain("state: Connected");
     first.agent.stdin.write("quit\n");
     expect(await first.ended, first.output()).toBe(0);

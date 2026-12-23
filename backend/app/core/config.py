@@ -42,6 +42,9 @@ class Settings(BaseSettings):
 
     # Origin that serves the web application. Used in email links and Origin checks.
     public_web_url: str
+    # The installer of the Windows agent: a file, or an https address to fetch it from. Without
+    # this, the server fetches the one that belongs to its version.
+    agent_installer: str | None = None
     # Extra browser origins allowed to call the API. Not needed for a same-origin deployment.
     cors_origins: list[str] = []
 
@@ -117,6 +120,8 @@ class Settings(BaseSettings):
                 "WP_BILLING_PROVIDER needs WP_BILLING_KEY_ID, WP_BILLING_KEY_SECRET and "
                 "WP_BILLING_WEBHOOK_SECRET"
             )
+        if (self.agent_installer or "").startswith("http:"):
+            raise ValueError("WP_AGENT_INSTALLER must be a file or an https address")
         if "*" in self.cors_origins:
             raise ValueError("WP_CORS_ORIGINS must list explicit origins")
         if not self.is_deployed:

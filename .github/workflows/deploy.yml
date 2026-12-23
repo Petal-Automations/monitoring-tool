@@ -1,4 +1,5 @@
-# After all checks of a commit on main have passed: publishes its images, and puts them on staging.
+# After all checks of a commit on main have passed: publishes its images and a new version of the agent,
+# and puts the images on staging.
 # Production changes only when a person starts this by hand AND a reviewer approves it.
 # docs/DEPLOYMENT.md says how to set up both environments.
 name: Deploy
@@ -54,6 +55,39 @@ jobs:
               sleep 15
             done
           done
+
+  # The servers fetch the agent from here: backend/app/devices/installer.py.
+  agent:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    concurrency: { group: publish-agent, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.VERSION }}
+          fetch-depth: 0
+      - name: Publish the installer that the checks have used, once for each version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          number="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' desktop-agent/Directory.Build.props)"
+          tag="agent-v$number"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            git diff --quiet "$tag" HEAD -- desktop-agent/src desktop-agent/installer || {
+              echo "::error::The agent changed, but its version did not. See docs/WINDOWS_AGENT.md, Publish a version."; exit 1; }
+            echo "$tag is already published"
+            exit 0
+          fi
+          gh run download "$RUN" --name workpulse-agent-unsigned --dir /tmp/agent
+          file="$(find /tmp/agent -name "WorkPulseAgent-$number.exe")"
+          test -n "$file"
+          gh release create "$tag" "$file" --target "$VERSION" --title "WorkPulse agent $number" \
+            --notes "The Windows agent, without a code-signing certificate. Administrators get it from Computers in the web application, where it comes with the link for one computer."
 
   staging:
     needs: publish

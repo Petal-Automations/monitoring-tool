@@ -43,7 +43,7 @@ also shows it at `/api/docs`; staging and production do not.
 | `POST /employees/invitations` | `members.invite` |
 | `POST /invitations/preview`, `/invitations/accept` | Public, with the emailed token |
 | `GET /devices`, `GET /devices/{id}` | `devices.read` |
-| `POST /devices/enrollments`, `POST /devices/{id}/revoke` | `devices.manage` |
+| `POST /devices/enrollments`, `POST /devices/setup-file`, `POST /devices/{id}/revoke` | `devices.manage` |
 | `POST /devices/enroll/preview`, `/devices/enroll` | Public, with the token from the link |
 | `POST /devices/{id}/heartbeat`, `/events`, `/activity`, `/notice`, `/credentials` | Device credential |
 | `GET /devices/{id}/policy` | Device credential |

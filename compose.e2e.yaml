@@ -1,5 +1,5 @@
-# Only for the browser tests: stand-ins for the AI and the payment provider, so that no test costs
-# money or needs a key. Use it with: docker compose -f compose.yaml -f compose.e2e.yaml up -d --wait
+# Only for the browser tests: stand-ins for the AI, the payment provider and the agent's installer, so
+# that no test costs money or needs a key. Use it with: docker compose -f compose.yaml -f compose.e2e.yaml up -d --wait
 x-payment-keys: &payment-keys
   WP_BILLING_KEY_ID: rzp_test_stand_in
   WP_BILLING_KEY_SECRET: not-a-real-secret
@@ -26,7 +26,10 @@ services:
     environment: { CONTACT_EMAIL: help@example.com }
 
   api:
-    environment: *stand-in
+    environment:
+      <<: *stand-in
+      WP_AGENT_INSTALLER: /stand-in/agent.exe
+    volumes: ["./frontend/web/tests/e2e/agent-stand-in.txt:/stand-in/agent.exe:ro"]
 
   worker:
     environment: *stand-in

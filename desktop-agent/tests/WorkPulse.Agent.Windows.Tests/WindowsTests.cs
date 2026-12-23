@@ -193,7 +193,8 @@ public sealed class WindowsTests
             _ => throw new InvalidOperationException("No connection is expected."),
             TimeProvider.System,
             NullLogger<AgentRuntime>.Instance);
-        using var form = new LinkForm(runtime);
+        var folder = Directory.CreateTempSubdirectory("workpulse-link-").FullName;
+        using var form = new LinkForm(runtime, new WaitingLink(folder, new DataProtection()));
         Draw(form, "link-1");
         form.ShowNotice(Notice);
         Draw(form, "link-2");
