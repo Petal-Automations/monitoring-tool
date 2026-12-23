@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { LoadState } from "@/components/load-state";
-import { PageHeader, Panel } from "@/components/ui/panel";
+import { PageHeader, Panel, tableHead } from "@/components/ui/panel";
 import { api, type Schemas } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -145,11 +145,11 @@ function Table({
 }) {
   return (
     <section aria-label={title}>
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
       {note && <p className="mt-1 text-muted">{note}</p>}
       <Panel className="mt-3 overflow-x-auto">
         <table className="w-full text-left" aria-label={title}>
-          <thead className="border-b border-line text-sm text-muted">
+          <thead className={tableHead}>
             <tr>
               {head.map((h) => (
                 <th key={h} scope="col" className="px-5 py-3 font-medium">

@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useDeferredValue, useState } from "react";
 
+import { PersonName } from "@/components/avatar";
 import { RequirePermission } from "@/components/require-permission";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -103,20 +104,15 @@ function Devices() {
         columns={[
           {
             header: "Employee",
-            cell: (d) => (
-              <>
-                <span className="font-medium">{d.employee_name}</span>
-                <span className="block text-sm text-muted">{d.name}</span>
-              </>
-            ),
+            cell: (d) => <PersonName name={d.employee_name} detail={d.name} />,
           },
           {
             header: "Status",
             cell: (d) => (
               <span className="flex flex-wrap gap-1.5">
-                <Badge tone={d.status === "online" ? "brand" : "plain"}>{STATUS[d.status]}</Badge>
+                <Badge tone={d.status === "online" ? "good" : "plain"}>{STATUS[d.status]}</Badge>
                 {d.issues.map((issue) => (
-                  <Badge key={issue} tone="plain">
+                  <Badge key={issue} tone="warn">
                     {ISSUES[issue].title}
                   </Badge>
                 ))}

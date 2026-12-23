@@ -32,7 +32,9 @@ export function ChangePlan({ current }: { current: Schemas["SubscriptionOut"] })
   const valid = Number.isInteger(count) && count >= 1;
   return (
     <section aria-label="Choose a plan">
-      <h2 className="text-lg font-semibold">{paying ? "Change the plan" : "Choose a plan"}</h2>
+      <h2 className="text-lg font-semibold tracking-tight">
+        {paying ? "Change the plan" : "Choose a plan"}
+      </h2>
       <div className="mb-5 mt-3 grid max-w-md items-start gap-4 sm:grid-cols-2">
         <TextField
           label="Employees"

@@ -7,7 +7,7 @@ import { LoadState } from "@/components/load-state";
 import { RequirePermission } from "@/components/require-permission";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/feedback";
-import { PageHeader, Panel } from "@/components/ui/panel";
+import { CheckedList, PageHeader, Panel } from "@/components/ui/panel";
 import type { Policy } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { useOrgQuery } from "@/lib/use-org";
@@ -47,20 +47,16 @@ function Policies() {
                 <li
                   key={p.id}
                   aria-label={p.name}
-                  className="flex flex-wrap items-start justify-between gap-4 px-5 py-4"
+                  className="flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6"
                 >
-                  <div className="min-w-0 max-w-prose">
+                  <div className="min-w-0 flex-1">
                     <h2 className="flex items-center gap-2 font-semibold">
                       {p.name}
                       {p.is_default && <Badge tone="brand">Default</Badge>}
                     </h2>
                     <p className="text-sm text-muted">{whoHas(p)}</p>
                     <h3 className="mt-3 text-sm font-medium">What employees are told</h3>
-                    <ul className="mt-1 list-disc pl-5 text-sm">
-                      {p.data_collected.map((line) => (
-                        <li key={line}>{line}</li>
-                      ))}
-                    </ul>
+                    <CheckedList lines={p.data_collected} className="mt-2 text-sm" />
                   </div>
                   {canManage && (
                     <span className="flex gap-2">

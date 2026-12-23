@@ -11,7 +11,7 @@ import { RequirePermission } from "@/components/require-permission";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { SelectField, TextField } from "@/components/ui/field";
-import { PageHeader, Panel } from "@/components/ui/panel";
+import { Empty, PageHeader, Panel } from "@/components/ui/panel";
 import type { Department, Location, Team } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { timeZones } from "@/lib/time-zones";
@@ -138,7 +138,7 @@ function Section(props: { title: string; action: React.ReactNode; children: Reac
   return (
     <section aria-label={props.title}>
       <div className="mb-3 flex min-h-10 items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">{props.title}</h2>
+        <h2 className="text-lg font-semibold tracking-tight">{props.title}</h2>
         {props.action}
       </div>
       {props.children}
@@ -155,7 +155,7 @@ function Rows<T extends { id: string; name: string }>(props: {
   return (
     <Panel>
       {props.rows.length === 0 ? (
-        <p className="px-5 py-8 text-center text-muted">{props.empty}</p>
+        <Empty>{props.empty}</Empty>
       ) : (
         <ul className="divide-y divide-line">
           {props.rows.map((row) => (

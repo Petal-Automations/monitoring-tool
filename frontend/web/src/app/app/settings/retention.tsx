@@ -33,7 +33,7 @@ export function Retention({ settings }: { settings: OrgSettings }) {
   const waiting = settings.delete_from !== null && new Date(settings.delete_from) > new Date();
   return (
     <Panel className="p-6" aria-label="How long data is kept">
-      <h2 className="mb-2 text-lg font-semibold">How long data is kept</h2>
+      <h2 className="mb-2 text-lg font-semibold tracking-tight">How long data is kept</h2>
       <p className="mb-5 text-muted">
         Older data is deleted automatically and cannot be brought back. Empty means that nothing is
         deleted because of its age. Each monitoring policy has its own time for screenshots.

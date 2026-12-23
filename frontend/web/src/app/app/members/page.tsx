@@ -4,6 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { useDeferredValue, useState } from "react";
 import { toast } from "sonner";
 
+import { PersonName } from "@/components/avatar";
 import { RequirePermission } from "@/components/require-permission";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -91,11 +92,10 @@ function Members() {
           {
             header: "Name",
             cell: (m) => (
-              <>
-                <span className="font-medium">{m.full_name}</span>
-                {m.user_id === user.id && <span className="text-muted"> (you)</span>}
-                <span className="block text-sm text-muted">{m.email}</span>
-              </>
+              <PersonName
+                name={m.full_name}
+                detail={m.user_id === user.id ? `${m.email} (you)` : m.email}
+              />
             ),
           },
           {

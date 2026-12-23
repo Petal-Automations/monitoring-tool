@@ -11,7 +11,7 @@ import { PeriodFields } from "@/components/period-fields";
 import { RequirePermission } from "@/components/require-permission";
 import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/field";
-import { PageHeader, Panel } from "@/components/ui/panel";
+import { Empty, PageHeader, Panel } from "@/components/ui/panel";
 import { api, type Report } from "@/lib/api";
 import { formatDateTime, formatDay } from "@/lib/format";
 import { daysOf } from "@/lib/period";
@@ -130,7 +130,9 @@ function ReportList({ rows }: { rows: Report[] }) {
   });
   if (rows.length === 0) {
     return (
-      <Panel className="px-5 py-10 text-center text-muted">You have not made a report yet.</Panel>
+      <Panel>
+        <Empty>You have not made a report yet.</Empty>
+      </Panel>
     );
   }
   return (

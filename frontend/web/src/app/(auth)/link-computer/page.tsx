@@ -9,7 +9,7 @@ export default function LinkComputerPage() {
   const token = useLinkToken();
   return (
     <div className="grid gap-5">
-      <h1 className="text-2xl font-semibold tracking-tight">Link your computer</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">Link your computer</h1>
       {token === null && (
         <Notice tone="danger">
           This link is incomplete. Ask your administrator for a new one.

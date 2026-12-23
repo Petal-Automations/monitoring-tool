@@ -5,7 +5,7 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export const controlStyles =
-  "h-10 w-full rounded-md border border-field bg-surface px-3 text-ink aria-invalid:border-danger disabled:bg-canvas disabled:text-muted";
+  "h-10 w-full rounded-lg border border-field bg-surface px-3 text-ink transition-[border-color,box-shadow] hover:border-muted focus-visible:border-brand focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/25 aria-invalid:border-danger disabled:bg-sunken disabled:text-muted";
 
 type Shared = { label: string; hint?: ReactNode; error?: string };
 

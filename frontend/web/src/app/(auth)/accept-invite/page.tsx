@@ -35,7 +35,7 @@ export default function AcceptInvitePage() {
   if (accept.isSuccess) {
     return (
       <div className="grid justify-items-start gap-5">
-        <h1 className="text-2xl font-semibold tracking-tight">You have joined</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">You have joined</h1>
         <Notice tone="good">Sign in with {invitation.data?.email} to see your page.</Notice>
         <Button asChild>
           <Link href="/login">Sign in</Link>
@@ -46,7 +46,7 @@ export default function AcceptInvitePage() {
   if (token === null || invitation.isError) {
     return (
       <>
-        <h1 className="mb-4 text-2xl font-semibold tracking-tight">Invitation</h1>
+        <h1 className="mb-4 text-3xl font-semibold tracking-tight">Invitation</h1>
         <Notice tone="danger">
           {invitation.error?.message ?? "This link is incomplete."} Ask your administrator for a new
           one.
@@ -59,7 +59,7 @@ export default function AcceptInvitePage() {
   const { organization_name, full_name, email, has_account } = invitation.data;
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Join {organization_name}</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">Join {organization_name}</h1>
       <p className="mb-6 mt-3 text-muted">
         Hello {full_name}. This invitation is for{" "}
         <strong className="break-all text-ink">{email}</strong>.

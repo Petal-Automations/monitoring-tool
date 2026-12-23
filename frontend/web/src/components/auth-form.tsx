@@ -52,7 +52,8 @@ export function ApiForm<T extends FieldValues>(props: Props<T>) {
   }
 
   return (
-    <form noValidate onSubmit={form.handleSubmit(submit)} className="grid gap-5">
+    // Sent before the page is ready, a form without a method would put a password into the address.
+    <form method="post" noValidate onSubmit={form.handleSubmit(submit)} className="grid gap-5">
       {failure && <Notice tone="danger">{failure}</Notice>}
       {props.children(form, (name) => form.getFieldState(name, form.formState).error?.message)}
       <Button

@@ -18,7 +18,7 @@ export default function VerifyEmailPage() {
 
   return (
     <>
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight">Verify your email</h1>
+      <h1 className="mb-6 text-3xl font-semibold tracking-tight">Verify your email</h1>
       {verify.isSuccess ? (
         <div className="grid justify-items-start gap-5">
           <Notice tone="good">{verify.data.message}</Notice>

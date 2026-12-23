@@ -25,7 +25,7 @@ export function DeleteAccount() {
   });
   return (
     <Panel className="p-6">
-      <h2 className="mb-2 text-lg font-semibold">Delete your account</h2>
+      <h2 className="mb-2 text-lg font-semibold tracking-tight">Delete your account</h2>
       <p className="mb-5 text-muted">
         You can no longer sign in anywhere. What an organization recorded about your work stays with
         that organization, so ask its privacy contact about it.

@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { LoadState } from "@/components/load-state";
 import { Button } from "@/components/ui/button";
-import { PageHeader, Panel } from "@/components/ui/panel";
+import { Empty, PageHeader, Panel, tableHead } from "@/components/ui/panel";
 import { api, type Notification, type NotificationSetting } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -67,7 +67,11 @@ function Messages({ items }: { items: Notification[] }) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [orgId, "/notifications"] }),
   });
   if (items.length === 0) {
-    return <Panel className="px-5 py-10 text-center text-muted">Nothing has happened yet.</Panel>;
+    return (
+      <Panel>
+        <Empty>Nothing has happened yet.</Empty>
+      </Panel>
+    );
   }
   return (
     <Panel aria-label="Messages">
@@ -109,7 +113,7 @@ function Settings() {
     });
   return (
     <section aria-label="Settings">
-      <h2 className="text-lg font-semibold">How you hear about it</h2>
+      <h2 className="text-lg font-semibold tracking-tight">How you hear about it</h2>
       <p className="mb-3 mt-1 max-w-prose text-muted">
         Only for you, and only for this organization. Emails about the security of your own account
         are always sent.
@@ -118,7 +122,7 @@ function Settings() {
         {(rows) => (
           <Panel className="overflow-x-auto">
             <table className="w-full text-left" aria-label="Notification settings">
-              <thead className="border-b border-line text-sm text-muted">
+              <thead className={tableHead}>
                 <tr>
                   <th scope="col" className="px-5 py-3 font-medium">
                     When

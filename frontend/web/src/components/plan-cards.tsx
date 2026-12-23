@@ -49,13 +49,16 @@ export function PlanCards({
           <li key={plan.key}>
             <Panel
               aria-label={plan.name}
-              className={cn("flex h-full flex-col p-5", plan.key === marked && "border-brand")}
+              className={cn(
+                "flex h-full flex-col p-6",
+                plan.key === marked && "border-brand ring-1 ring-brand",
+              )}
             >
-              <h3 className="text-lg font-semibold">{plan.name}</h3>
+              <h3 className="text-lg font-semibold tracking-tight">{plan.name}</h3>
               <p className="mt-3 min-h-12">
                 {price ? (
                   <>
-                    <span className="text-2xl font-semibold tabular-nums">
+                    <span className="text-3xl font-semibold tracking-tight tabular-nums">
                       {formatMoney(price.amount, price.currency)}
                     </span>{" "}
                     <span className="text-sm text-muted">for each employee, {EVERY[interval]}</span>

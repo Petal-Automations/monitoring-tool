@@ -30,7 +30,7 @@ export function Deletion() {
   const organization = useOrgQuery<Schemas["OrganizationOut"]>(base);
   return (
     <Panel className="p-6" aria-label="Delete the organization">
-      <h2 className="mb-2 text-lg font-semibold">Delete the organization</h2>
+      <h2 className="mb-2 text-lg font-semibold tracking-tight">Delete the organization</h2>
       <LoadState query={organization}>
         {({ delete_at }) =>
           delete_at ? (

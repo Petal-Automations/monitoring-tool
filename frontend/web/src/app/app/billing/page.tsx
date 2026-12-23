@@ -137,7 +137,7 @@ function Invoices() {
   });
   return (
     <section aria-label="Invoices">
-      <h2 className="mb-3 text-lg font-semibold">Invoices</h2>
+      <h2 className="mb-3 text-lg font-semibold tracking-tight">Invoices</h2>
       <DataTable
         label="Invoices"
         query={invoices}
@@ -156,7 +156,7 @@ function Invoices() {
             header: "Invoice",
             cell: (row) =>
               row.url && (
-                <a className="text-brand underline" href={row.url} target="_blank" rel="noreferrer">
+                <a className="link" href={row.url} target="_blank" rel="noreferrer">
                   Open
                 </a>
               ),

@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
 
 import { presence, StatusBadges } from "@/components/attendance";
+import { Avatar } from "@/components/avatar";
 import { DayField } from "@/components/day-field";
 import { DayView, UsageList } from "@/components/day-view";
 import { Gallery } from "@/components/gallery";
@@ -14,7 +15,7 @@ import { LoadState } from "@/components/load-state";
 import { RequirePermission } from "@/components/require-permission";
 import { DataTable } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/feedback";
-import { PageHeader, Panel } from "@/components/ui/panel";
+import { PageHeader, Panel, tableHead } from "@/components/ui/panel";
 import {
   api,
   type AttendanceDay,
@@ -53,6 +54,7 @@ function Details() {
       {(person) => (
         <>
           <PageHeader
+            picture={<Avatar name={person.full_name} size="lg" />}
             title={person.full_name}
             description={[person.job_title, person.team_name, person.department_name]
               .filter(Boolean)
@@ -79,7 +81,7 @@ function Part(props: { title: string; children: ReactNode; action?: ReactNode })
   return (
     <section aria-label={props.title}>
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-lg font-semibold">{props.title}</h2>
+        <h2 className="text-lg font-semibold tracking-tight">{props.title}</h2>
         {props.action}
       </div>
       {props.children}
@@ -126,7 +128,7 @@ function Now({ id }: { id: string }) {
   });
   return (
     <Panel className="p-5" aria-label="Right now">
-      <h2 className="font-semibold">Right now</h2>
+      <h2 className="text-lg font-semibold tracking-tight">Right now</h2>
       <LoadState query={live}>
         {({ at, items: [person] }) =>
           person && (
@@ -217,7 +219,7 @@ function TwoWeeks({ id }: { id: string }) {
         {(rows) => (
           <Panel className="overflow-x-auto">
             <table aria-label="Last 14 days" className="w-full text-left">
-              <thead className="border-b border-line text-sm text-muted">
+              <thead className={tableHead}>
                 <tr>
                   {["Day", "Status", "Present", "Active", "Idle", "Breaks"].map((name) => (
                     <th key={name} scope="col" className="px-4 py-3 font-medium">
@@ -231,7 +233,7 @@ function TwoWeeks({ id }: { id: string }) {
                   <tr key={entry.day}>
                     <td>
                       <Link
-                        className="text-brand underline"
+                        className="link"
                         href={`/app/attendance/day?employee=${id}&day=${entry.day}`}
                       >
                         {formatDay(entry.day)}
@@ -291,11 +293,13 @@ function Computers({ id }: { id: string }) {
             header: "Status",
             cell: (d) => (
               <span className="flex flex-wrap gap-1.5">
-                <Badge tone={d.status === "online" ? "brand" : "plain"}>
+                <Badge tone={d.status === "online" ? "good" : "plain"}>
                   {d.status === "online" ? "Connected" : "Not connected"}
                 </Badge>
                 {d.issues.map((issue) => (
-                  <Badge key={issue}>{ISSUES[issue].title}</Badge>
+                  <Badge key={issue} tone="warn">
+                    {ISSUES[issue].title}
+                  </Badge>
                 ))}
               </span>
             ),

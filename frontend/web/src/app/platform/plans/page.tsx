@@ -67,7 +67,7 @@ function PlanPanel({
   return (
     <Panel className="flex flex-col gap-3 p-5" aria-label={plan.name}>
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-lg font-semibold">
+        <h2 className="text-lg font-semibold tracking-tight">
           {plan.name} <span className="text-sm font-normal text-muted">{plan.key}</span>
         </h2>
         <Badge tone={plan.is_public ? "brand" : "plain"}>
