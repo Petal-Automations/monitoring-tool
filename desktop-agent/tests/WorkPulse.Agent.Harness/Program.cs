@@ -1,7 +1,7 @@
 // Runs the real agent core without Windows, so that the browser tests can use it against a real
 // server. It is a test tool: it keeps its secrets unprotected and must never be given to anyone.
 //
-// Usage: WorkPulse.Agent.Harness <folder> [link]
+// Usage: WorkPulse.Agent.Harness <folder> [link, or a setup file from the web application]
 // Prints one line for each change of state. Reads commands from standard input:
 //   work <program file> [website]   what is in front, with someone at the keyboard
 //   idle                            nobody at the keyboard
@@ -22,7 +22,7 @@ runtime.PictureTaken += (_, _) => Console.WriteLine("picture taken");
 runtime.Start();
 if (args.Length > 1)
 {
-    if (!EnrollmentLink.TryParse(args[1], out var link, out var problem))
+    if (!EnrollmentLink.TryParse(File.Exists(args[1]) ? SetupFile.ReadLink(args[1]) : args[1], out var link, out var problem))
     {
         Console.Error.WriteLine(problem);
         return 1;

@@ -1,11 +1,12 @@
 """Use the installed Windows agent as an employee does, with the real server on the same computer.
 
-It clicks through the windows of the real program: link the computer, read the notice, work, take
-a break and quit. Then it asks the server what has arrived. Run it only on a disposable Windows
+It downloads the setup file for one employee, as an administrator does, and clicks through the
+windows of the real programs: install, read the notice, link the computer, work, take a break and
+quit. Then it asks the server what has arrived. Run it only on a disposable Windows
 computer with PostgreSQL (PGBIN), because it installs the agent and removes it again:
 
     uv run --project backend --with pywinauto --with "fakeredis[lua]" \
-        python scripts/windows_check.py desktop-agent/artifacts/installer/WorkPulseAgent-0.7.1.exe
+        python scripts/windows_check.py desktop-agent/artifacts/installer/WorkPulseAgent-0.8.0.exe
 """
 
 import asyncio
@@ -77,12 +78,13 @@ def serve() -> None:
     asyncio.run(server.serve(), loop_factory=asyncio.SelectorEventLoop)
 
 
-def start_server(folder: Path, processes: list[subprocess.Popen[bytes]]) -> None:
+def start_server(setup: Path, folder: Path, processes: list[subprocess.Popen[bytes]]) -> None:
     binaries = Path(os.environ["PGBIN"])
     data = folder / "database"
     env = {
         **os.environ,
         **SETTINGS,
+        "WP_AGENT_INSTALLER": str(setup),
         "PATH": f"{binaries}{os.pathsep}{os.environ['PATH']}",
         "PGHOST": "127.0.0.1",
         "PGPORT": str(DATABASE),
@@ -218,22 +220,38 @@ def make_organization() -> tuple[Api, str]:
 # The employee
 
 
-def install(setup: Path, *options: str) -> None:
-    done = subprocess.run(
-        [setup, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", *options], timeout=180
-    )
+def run_silently(setup: Path) -> None:
+    done = subprocess.run([setup, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], timeout=180)
     check(done.returncode == 0, f"{setup.name} works")
 
 
-def work_as_employee(owner: Api, employee: str) -> None:
+def download(owner: Api, link: str, to: Path) -> None:
+    request = urllib.request.Request(  # noqa: S310  # a fixed address on this computer
+        f"{SERVER}/api/v1/devices/setup-file",
+        json.dumps({"token": link.split("#token=")[1]}).encode(),
+        {**owner.headers, "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=60) as answer:  # noqa: S310
+        to.write_bytes(answer.read())
+    check(to.stat().st_size > 10_000_000, "the administrator gets the setup file for one employee")
+
+
+def work_as_employee(owner: Api, employee: str, setup: Path) -> None:
     from pywinauto import Desktop
     from pywinauto.keyboard import send_keys
 
     link = owner.call("POST", "/devices/enrollments", {"employee_id": employee})["link"]
-    agent = subprocess.Popen([PROGRAM])
+    download(owner, link, setup)
     desktop = Desktop(backend="uia")
+    subprocess.Popen([setup])
+    wizard = desktop.window(title_re="Setup - WorkPulse Agent.*", control_type="Window")
+    for name in ("Install", "Finish"):
+        button = wizard.child_window(title_re=f"&?{name}", control_type="Button")
+        button.wait("ready", timeout=120)
+        button.click_input()
+    check(True, "the setup needs two clicks")
     window = desktop.window(title="WorkPulse", control_type="Window")
-    window.wait("ready", timeout=30)
+    window.wait("ready", timeout=60)
 
     def shows(text: str) -> Callable[[], bool]:
         return lambda: any(text in label.window_text() for label in window.descendants())
@@ -243,13 +261,13 @@ def work_as_employee(owner: Api, employee: str) -> None:
         place.set_focus()
         place.child_window(title=button, control_type="Button").click_input()
 
-    eventually("the agent says that nothing is recorded", shows("Recording is off"))
-    press(window, "Link this computer…")
     form = window.child_window(title="Link this computer", control_type="Window")
-    form.wait("ready", timeout=20)
-    form.child_window(control_type="Edit").set_edit_text(link)
-    press(form, "Continue")
     agree = form.child_window(title="I understand, link this computer", control_type="Button")
+    agree.wait("ready", timeout=30)
+    check(True, "the notice opens by itself")
+    press(form, "Cancel")
+    eventually("without consent, the agent records nothing", shows("Recording is off"))
+    press(window, "Link this computer…")
     agree.wait("ready", timeout=30)
     notice = " ".join(label.window_text() for label in form.descendants(control_type="Text"))
     check(
@@ -259,10 +277,20 @@ def work_as_employee(owner: Api, employee: str) -> None:
         "the employee reads who records what, before anything is sent",
     )
     check(owner.call("GET", "/devices")["total"] == 0, "the computer is not linked before that")
+    waiting = Path(os.environ["LOCALAPPDATA"]) / "WorkPulse" / "link.dat"
+    check(waiting.exists(), "the link waits for the employee")
+    agreed = time.monotonic()
     press(form, "I understand, link this computer")
     eventually("the agent says that recording is on", shows("Recording is on"))
     device = owner.call("GET", "/devices")["items"][0]
     check((device["status"], device["employee_name"]) == ("online", "Ravi Kumar"), "it is linked")
+    check(not waiting.exists(), "the used link is gone")
+    eventually(
+        "the dashboard shows what the employee does",
+        lambda: owner.call("GET", "/live")["items"][0]["state"] in ("active", "idle"),
+        120,
+    )
+    print(f"That took {time.monotonic() - agreed:.0f} seconds from the consent.")
 
     now = datetime.now(UTC)
     days = f"first_day={(now - timedelta(1)).date()}&last_day={(now + timedelta(1)).date()}"
@@ -310,8 +338,8 @@ def work_as_employee(owner: Api, employee: str) -> None:
     subprocess.run(["taskkill", "/F", "/T", "/PID", str(browser.pid)], capture_output=True)
     time.sleep(6)
 
-    subprocess.run([PROGRAM, "--quit"], check=True, timeout=30)
-    check(agent.wait(10) == 0, "the agent ends in order")
+    done = subprocess.run([PROGRAM, "--quit"], timeout=30)
+    check(done.returncode == 0, "the agent ends in order")
     notepad.kill()
     subprocess.run(["taskkill", "/F", "/IM", "Notepad.exe"], capture_output=True)
 
@@ -352,12 +380,11 @@ def main() -> None:
     folder.mkdir()
     done = False
     try:
-        start_server(folder, processes)
+        start_server(setup, folder, processes)
         eventually("the server runs", ready)
         owner, employee = make_organization()
-        install(setup)
-        work_as_employee(owner, employee)
-        install(PROGRAM.parent / "unins000.exe")
+        work_as_employee(owner, employee, folder / "WorkPulse setup - Ravi Kumar (1).exe")
+        run_silently(PROGRAM.parent / "unins000.exe")
         done = True
     finally:
         if not done:

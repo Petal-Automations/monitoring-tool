@@ -58,7 +58,7 @@ function Devices() {
         description="Windows computers with the WorkPulse agent. The agent contacts the server every minute."
         action={
           canManage &&
-          can("employees.read") && <Button onClick={() => setLinking(true)}>Link a computer</Button>
+          can("employees.read") && <Button onClick={() => setLinking(true)}>Add a computer</Button>
         }
       />
       <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -98,7 +98,7 @@ function Devices() {
         empty={
           search || status
             ? "No computer matches these filters."
-            : "No computer is linked yet. Install the agent on a computer, then link it to an employee."
+            : "No computer is linked yet. Choose “Add a computer” to get the agent file for an employee."
         }
         columns={[
           {

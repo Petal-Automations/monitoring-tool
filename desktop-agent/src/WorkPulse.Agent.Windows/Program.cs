@@ -38,6 +38,15 @@ internal static class Program
             return Update(updater => updater.Apply(version), target);
         }
 
+        var directory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WorkPulse");
+        var waiting = new WaitingLink(directory, new DataProtection());
+        if (args is ["--setup", var setup] && SetupFile.ReadLink(setup) is { } link)
+        {
+            // Before the next lines, so that an agent that already runs finds it as well.
+            waiting.Save(link);
+        }
+
         // One agent for each signed-in user. Starting it again shows the window of the first.
         using var show = new EventWaitHandle(false, EventResetMode.AutoReset, InstanceName, out var first);
         if (!first)
@@ -48,8 +57,6 @@ internal static class Program
         using var quit = new EventWaitHandle(false, EventResetMode.AutoReset, QuitName);
         SessionWatcher.RestartAfterUpdate("--startup");
 
-        var directory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WorkPulse");
         using var logger = new LoggerConfiguration()
             .WriteTo.File(
                 new CompactJsonFormatter(),
@@ -74,7 +81,7 @@ internal static class Program
                 TimeProvider.System,
                 loggers.CreateLogger<AgentRuntime>());
             using var application = new AgentApplication(
-                runtime, computer, show, quit, log, startedByWindows: args.Contains("--startup"));
+                runtime, computer, waiting, show, quit, log, startedByWindows: args.Contains("--startup"));
             Application.Run(application);
             return application.ExitCode;
         }

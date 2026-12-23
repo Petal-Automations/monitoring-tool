@@ -31,6 +31,10 @@ class EnrollmentOut(BaseModel):
 
     link: str
     expires_at: datetime
+    # What the employee will have to agree to, for the person who sets up the computer.
+    data_collected: list[str]
+    records_activity: bool
+    only_scheduled_hours: bool
 
 
 class EnrollmentTokenIn(Strict):

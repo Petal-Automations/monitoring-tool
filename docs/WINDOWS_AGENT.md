@@ -70,17 +70,37 @@ it knows the working hours only that far.
 
 ## Link a computer
 
-1. Install `WorkPulseAgent-<version>.exe`. This needs an administrator of the computer.
-2. In the web application, open **Computers**, choose **Link a computer** and pick the employee. Send
-   the link to that person. It works once, for 24 hours.
-3. On the computer, open **WorkPulse**, choose **Link this computer** and paste the link.
-4. The agent shows the organization, the employee and the list of recorded data. Recording starts
+1. In the web application, open **Computers**, choose **Add a computer**, pick the employee and download
+   the agent file. It works for one computer, for 24 hours. The page also says what this person's policy records.
+2. Open the file on the employee's computer, in that person's Windows account. Installing needs an
+   administrator of the computer. Windows warns about an unknown publisher until the installer is signed.
+3. WorkPulse opens and shows the organization, the employee and the list of recorded data. Recording starts
    when the person presses **I understand, link this computer**. The server stores which version of
-   that list was accepted.
+   that list was accepted. If the person closes the window, the agent asks again at the next sign-in.
 
-The installer holds no secret. The link names the server, so one installer works for every
-organization and for a test server. Several people can share a computer. Each one links it in their
-own Windows account.
+The computer appears on the Computers page at once, and what it records on the live page within about a minute.
+Activity, programs, websites and pictures need a policy that turns them on, and they are off at first.
+
+If the agent is already installed, open the same file again, or open **WorkPulse**, choose **Link this
+computer** and paste the link that the dialog also shows. A computer that is already linked shows the notice of the new
+link. If the person agrees, it reports only to the new one, and what it had not sent yet is deleted. The old entry stays on
+the Computers page until it is revoked. Several people can share a computer. Each one links it in their own Windows account.
+
+### How the file knows the employee
+
+The server takes the installer, which is the same for everybody, and writes the link behind its end. Whoever has
+the file can link one computer to that employee, as with the link itself, so send it only to that person. The agent
+keeps the link encrypted until it is used. A silent installation (`/VERYSILENT`) does not open WorkPulse, so it does
+not use the link.
+
+### Publish a version
+
+The server fetches the installer of its own version from the releases of this repository, the first time somebody
+downloads it, and keeps it in `/tmp`. It needs outgoing `https` to `github.com` and
+`release-assets.githubusercontent.com`. `WP_AGENT_INSTALLER` names a file or another address instead.
+
+The Deploy workflow publishes the installer from `main` after all checks have passed, once for each version. So raise the
+version with every change to the agent, in `desktop-agent/Directory.Build.props` and `backend/app/devices/installer.py`.
 
 ## What the employee can do
 
@@ -184,4 +204,4 @@ the logs and the encrypted link. Delete it by hand, and revoke the computer in t
 ## Not built yet
 
 - **Signing.** Windows shows a warning for the installer until it is signed with a code-signing
-  certificate.
+  certificate. A signature covers the whole file, so the link then has to travel in another way than behind its end.

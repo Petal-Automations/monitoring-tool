@@ -21,6 +21,7 @@ import {
   type ScreenshotPage,
   type Timeline,
 } from "@/lib/api";
+import { saveFile } from "@/lib/save-file";
 import { useSession } from "@/lib/session";
 import { addDays, formatDuration } from "@/lib/time";
 import { describeHours, formatDateTime, formatDay, WEEKDAYS } from "@/lib/format";
@@ -183,7 +184,10 @@ function OwnExport({ today }: { today: string }) {
         submitLabel="Download"
         onSubmit={async (values) => {
           const data = await api<unknown>("/employee/export", { orgId, query: values });
-          save(data, `workpulse-${values.first_day}-to-${values.last_day}.json`);
+          saveFile(
+            new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+            `workpulse-${values.first_day}-to-${values.last_day}.json`,
+          );
         }}
       >
         {(form, error) => (
@@ -205,17 +209,6 @@ function OwnExport({ today }: { today: string }) {
       </ApiForm>
     </Panel>
   );
-}
-
-function save(data: unknown, name: string) {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
 }
 
 /** What was recorded about one day. It is the same view that a manager has. */

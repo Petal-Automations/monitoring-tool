@@ -9030,6 +9030,118 @@
     }
    }
   },
+  "/api/v1/devices/setup-file": {
+   "post": {
+    "tags": [
+     "devices"
+    ],
+    "summary": "Setup File",
+    "description": "The agent's installer with an open link inside, so that nobody has to copy the link.",
+    "operationId": "setup_file_api_v1_devices_setup_file_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "X-Organization-ID",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EnrollmentTokenIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Content"
+     },
+     "429": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Too Many Requests"
+     }
+    }
+   }
+  },
   "/api/v1/devices": {
    "get": {
     "tags": [
@@ -21960,12 +22072,30 @@
       "type": "string",
       "format": "date-time",
       "title": "Expires At"
+     },
+     "data_collected": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Data Collected"
+     },
+     "records_activity": {
+      "type": "boolean",
+      "title": "Records Activity"
+     },
+     "only_scheduled_hours": {
+      "type": "boolean",
+      "title": "Only Scheduled Hours"
      }
     },
     "type": "object",
     "required": [
      "link",
-     "expires_at"
+     "expires_at",
+     "data_collected",
+     "records_activity",
+     "only_scheduled_hours"
     ],
     "title": "EnrollmentOut",
     "description": "``link`` is shown once. It holds the server address and a secret that works once."

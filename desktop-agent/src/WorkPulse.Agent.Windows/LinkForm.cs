@@ -6,6 +6,7 @@ namespace WorkPulse.Agent.Windows;
 internal sealed class LinkForm : Form
 {
     private readonly AgentRuntime _runtime;
+    private readonly WaitingLink _waiting;
     private readonly CancellationTokenSource _cancel = new();
     private readonly Label _intro = Theme.Text(
         "Paste the link that your administrator gave you. You then see what will be recorded, before anything starts.");
@@ -21,9 +22,10 @@ internal sealed class LinkForm : Form
     private EnrollmentLink? _link;
     private EnrollmentPreview? _preview;
 
-    public LinkForm(AgentRuntime runtime)
+    public LinkForm(AgentRuntime runtime, WaitingLink waiting)
     {
         _runtime = runtime;
+        _waiting = waiting;
         var column = Theme.Prepare(this, "Link this computer");
         StartPosition = FormStartPosition.CenterParent;
         var buttons = new FlowLayoutPanel { AutoSize = true, Margin = Padding.Empty };
@@ -35,6 +37,13 @@ internal sealed class LinkForm : Form
         AcceptButton = _next;
         CancelButton = cancel;
         _next.Click += async (_, _) => await ContinueAsync();
+        if (waiting.Load() is { } link)
+        {
+            _input.Text = link;
+            _intro.Text = "Your setup file has a link from your administrator. "
+                + "You see what will be recorded, before anything starts.";
+            Shown += async (_, _) => await ContinueAsync();
+        }
     }
 
     /// <summary>The second step. The employee agrees by pressing the button that says so.</summary>
@@ -92,12 +101,19 @@ internal sealed class LinkForm : Form
             else
             {
                 await _runtime.LinkAsync(_link, _preview, _cancel.Token);
+                _waiting.Delete();
                 Close();
             }
         }
         catch (OperationCanceledException)
         {
             // The window was closed.
+        }
+        catch (ApiRefusedException refusal) when (refusal.Code == "invalid_token")
+        {
+            // Used or expired. Another one can be pasted.
+            _waiting.Delete();
+            ShowProblem(refusal.Message);
         }
         catch (Exception exception) when (exception is ApiRefusedException or ApiUnreachableException
             or IOException or UnauthorizedAccessException)

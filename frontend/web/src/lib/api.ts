@@ -127,7 +127,7 @@ type Options = {
   query?: Record<string, string | number | undefined>;
 };
 
-export async function api<T>(path: string, options: Options = {}): Promise<T> {
+async function request(path: string, options: Options): Promise<Response> {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(options.query ?? {})) {
     if (value !== undefined && value !== "") query.set(key, String(value));
@@ -153,5 +153,20 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     if (renewed) response = await attempt(accessToken);
   }
   if (!response.ok) throw await toError(response);
+  return response;
+}
+
+export async function api<T>(path: string, options: Options = {}): Promise<T> {
+  const response = await request(path, options);
   return response.status === 204 ? (undefined as T) : response.json();
+}
+
+/** For an answer that is a file and not JSON. */
+export async function apiFile(path: string, options: Options = {}): Promise<Blob> {
+  const response = await request(path, options);
+  try {
+    return await response.blob();
+  } catch {
+    throw new ApiError(0, "network_error", "The download was interrupted. Try again.");
+  }
 }

@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
+from fastapi.responses import StreamingResponse
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 
@@ -12,8 +13,8 @@ from app.core.config import get_settings
 from app.core.errors import ApiError, not_found
 from app.core.pagination import Page, Pagination
 from app.core.ratelimit import Limit, enforce
-from app.core.security import new_tenant_token
-from app.devices import service
+from app.core.security import new_tenant_token, tenant_of_token
+from app.devices import installer, service
 from app.devices.models import (
     Device,
     DeviceCredential,
@@ -306,9 +307,40 @@ async def create_enrollment(
         target_type="employee",
         target_id=employee.id,
     )
+    policy = await monitoring.policy_for(db, employee)
+    return EnrollmentOut(
+        link=_link(token),
+        expires_at=expires_at,
+        data_collected=monitoring.describe(policy),
+        records_activity=policy.record_activity,
+        only_scheduled_hours=policy.only_scheduled_hours,
+    )
+
+
+def _link(token: str) -> str:
     # A fragment is never sent to a server, so the secret stays out of access logs.
     origin = get_settings().public_web_url.rstrip("/")
-    return EnrollmentOut(link=f"{origin}/link-computer#token={token}", expires_at=expires_at)
+    return f"{origin}/link-computer#token={token}"
+
+
+@devices.post("/setup-file", response_class=StreamingResponse)
+async def setup_file(body: EnrollmentTokenIn, db: DbSession, tenant: Manager) -> StreamingResponse:
+    """The agent's installer with an open link inside, so that nobody has to copy the link."""
+    # First, because the first request on a server fetches the file, and must not hold a lock then.
+    path = await installer.find()
+    if tenant_of_token(body.token) != tenant.org_id:
+        raise ApiError(400, "invalid_token", "This link is invalid, was used, or has expired.")
+    await service.open_enrollment(db, body.token)
+    link = _link(body.token)
+    return StreamingResponse(
+        installer.with_link(path, link),
+        media_type="application/vnd.microsoft.portable-executable",
+        headers={
+            "Content-Length": str(installer.size_with_link(path, link)),
+            "Content-Disposition": 'attachment; filename="WorkPulse-setup.exe"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 def _out(device: Device, employee_name: str, now: datetime) -> DeviceOut:

@@ -29,7 +29,7 @@ RestartApplications=yes
 
 [Messages]
 WelcomeLabel2=This installs the WorkPulse agent on this computer.%n%nThe agent shows an icon next to the clock while it runs. It records nothing until the computer is linked, and it shows what is recorded before that happens.
-FinishedLabel=Setup has installed the WorkPulse agent. It starts when you sign in to Windows. Open WorkPulse from the Start menu to link this computer.
+FinishedLabel=Setup has installed the WorkPulse agent. It starts when you sign in to Windows.%n%nWorkPulse opens now and shows what your organization wants to record. Nothing is recorded before you agree.
 
 [Files]
 Source: "..\artifacts\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
@@ -53,7 +53,8 @@ Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Filename: "{sys}\schtasks.exe"; Parameters: "/Create /F /TN WorkPulse\Update /XML ""{app}\update-task.xml"""; Flags: runhidden
 Filename: "{sys}\schtasks.exe"; Parameters: "/Create /F /TN WorkPulse\Start /XML ""{app}\start-task.xml"""; Flags: runhidden
 #endif
-Filename: "{app}\WorkPulseAgent.exe"; Description: "Open WorkPulse now"; \
+; A file from the web application has a link at its end. The agent reads it there, as the user who started setup.
+Filename: "{app}\WorkPulseAgent.exe"; Parameters: "--setup ""{srcexe}"""; Description: "Open WorkPulse now"; \
   Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallDelete]
