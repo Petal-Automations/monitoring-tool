@@ -5,6 +5,7 @@
 ### Added
 - Backend API, background worker and scheduler, with PostgreSQL and Redis (Phase 1).
 - Docker Compose stack, health checks, metrics endpoint, structured logs and CI workflow (Phase 1).
+- One line that puts a trial with its own https address on a rented server.
 - Registration with email verification, sign-in, session list, password change and reset (Phase 2).
 - Organizations, settings, members, configurable roles and an append-only audit log (Phase 2).
 - Tenant isolation in the API and, separately, in PostgreSQL row-level security (Phase 2).
@@ -47,7 +48,6 @@
 - Updates that the agent installs by itself, only with the maker's signature, and the way back from a broken version (Phase 14).
 - API calls of each organization for each day, for the staff of the platform (Phase 14).
 - Public pages for features, how it works, security and contact (Phase 14).
-- One line that puts a trial with its own https address on a rented server.
 
 ### Fixed
 - The Windows agent stopped with an error right after its start, in every version before 0.7.1 (Phase 14).
