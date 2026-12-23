@@ -7,7 +7,7 @@ your own computer.** For real employees and customers, see [DEPLOYMENT](DEPLOYME
 ## What you need
 
 - **A server** with Ubuntu 24.04 or newer, 4 GB of memory, 40 GB of disk and a public IPv4 address. Choose a place near the employees, such as Mumbai
-  or Bangalore.
+  or Bangalore. A new, empty one is best. If another website already runs there, the script says so and changes nothing.
 - **Open ports** 80, 443 and 8025. Many providers open all of them. AWS Lightsail opens only some: add the others under "Networking".
 - **A domain name, if you have one.** Add an A record, such as `workpulse.example.com`, with the address of the server.
   Without one, WorkPulse uses a free name such as `203-0-113-5.sslip.io`.
