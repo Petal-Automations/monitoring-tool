@@ -12,6 +12,7 @@ GitHub runs everything below for each push, except the load test. Production dat
 | Can somebody get in? | Security checks | The complete system |
 | Is anything lost when a part fails? | Failure and backup checks | The complete system |
 | Does an outage reach a person? | `alert_check.py` | The complete system with [monitoring](MONITORING.md) |
+| Does the trial server set itself up? | `server_check.py` | [One machine](ONLINE_SERVER.md), over https |
 | Can it be upgraded, rolled back and restored? | `cluster_check.py` | A throwaway [cluster](DEPLOYMENT.md) |
 
 ## Backend checks
