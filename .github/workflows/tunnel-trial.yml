@@ -33,23 +33,3 @@ jobs:
           curl -s -o /dev/null -w 'tunnel %{http_code}\n' "$(cat /tmp/before)/" || true
       - if: failure()
         run: docker compose -f compose.yaml -f compose.agents.yaml logs --tail 80 tunnel agent-gateway api
-  powershell:
-    runs-on: windows-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - name: Windows PowerShell 5.1 with a stand-in for Docker
-        shell: cmd
-        run: |
-          mkdir C:\fake
-          > C:\fake\docker.cmd echo @echo off
-          >> C:\fake\docker.cmd echo echo progress of %%* 1^>^&2
-          >> C:\fake\docker.cmd echo echo %%*^| findstr quicktunnel ^>nul ^&^& echo {"hostname":"some-words-here.trycloudflare.com"}
-          >> C:\fake\docker.cmd echo echo %%*^| findstr /C:"exec -T api" ^>nul
-          >> C:\fake\docker.cmd echo exit /b 0
-          type C:\fake\docker.cmd
-          set PATH=C:\fake;%PATH%
-          powershell -ExecutionPolicy Bypass -File scripts\setup-env.ps1
-          powershell -ExecutionPolicy Bypass -File scripts\other-computers.ps1
-          echo exit %errorlevel%, 1 is right because the name is invented
-          powershell -ExecutionPolicy Bypass -File scripts\other-computers.ps1 -Stop

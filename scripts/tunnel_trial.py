@@ -13,6 +13,7 @@ emp = call("POST", "/employees", {"full_name": "Ravi Kumar", "work_email": "ravi
 link = call("POST", "/devices/enrollments", {"employee_id": emp["id"]})["link"]
 base = link.split("/link-computer")[0]
 check("the link names the tunnel", base.endswith(".trycloudflare.com"), base)
+__import__("os").makedirs("/tmp/agentdata", exist_ok=True)
 agent = subprocess.Popen(["dotnet", "/tmp/agent/WorkPulse.Agent.Harness.dll", "/tmp/agentdata", link], stdin=subprocess.PIPE, text=True)
 time.sleep(8)
 now = datetime.now(UTC); days = f"first_day={(now-timedelta(1)).date()}&last_day={(now+timedelta(1)).date()}"
