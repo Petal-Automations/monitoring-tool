@@ -6,8 +6,8 @@ import type { ReactNode } from "react";
 import { ApiError, type Page } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
-import { Notice } from "./feedback";
-import { Panel } from "./panel";
+import { Notice, Skeleton } from "./feedback";
+import { Empty, Panel, tableHead } from "./panel";
 
 type Column<T> = { header: string; cell: (row: T) => ReactNode; className?: string };
 
@@ -42,7 +42,7 @@ export function DataTable<T>({ label, columns, query, rowKey, empty, onPage }: P
   const first = data ? (data.page - 1) * data.page_size + 1 : 0;
 
   return (
-    <Panel>
+    <Panel className="overflow-hidden">
       {outdated && (
         <div className="p-3">
           <Notice tone="danger">{query.error?.message} What you see may be out of date.</Notice>
@@ -50,10 +50,10 @@ export function DataTable<T>({ label, columns, query, rowKey, empty, onPage }: P
       )}
       <div className="overflow-x-auto">
         <table aria-label={label} aria-busy={query.isFetching} className="w-full text-left">
-          <thead className="border-b border-line text-sm text-muted">
+          <thead className={tableHead}>
             <tr>
               {columns.map((c, i) => (
-                <th key={i} scope="col" className="whitespace-nowrap px-4 py-3 font-medium">
+                <th key={i} scope="col" className="whitespace-nowrap px-5 py-3 font-medium">
                   {c.header}
                 </th>
               ))}
@@ -61,9 +61,9 @@ export function DataTable<T>({ label, columns, query, rowKey, empty, onPage }: P
           </thead>
           <tbody className="divide-y divide-line">
             {data?.items.map((row) => (
-              <tr key={rowKey(row)}>
+              <tr key={rowKey(row)} className="transition-colors hover:bg-sunken">
                 {columns.map((c, i) => (
-                  <td key={i} className={cn("px-4 py-3 align-top", c.className)}>
+                  <td key={i} className={cn("px-5 py-3.5 align-middle", c.className)}>
                     {c.cell(row)}
                   </td>
                 ))}
@@ -73,15 +73,18 @@ export function DataTable<T>({ label, columns, query, rowKey, empty, onPage }: P
         </table>
       </div>
       {!data && (
-        <p role="status" className="px-4 py-10 text-center text-muted">
-          Loading…
-        </p>
+        <div role="status" className="grid gap-5 px-5 py-5">
+          <span className="sr-only">Loading…</span>
+          {["w-3/5", "w-4/5", "w-1/2", "w-2/3"].map((width) => (
+            <Skeleton key={width} className={cn("h-5", width)} />
+          ))}
+        </div>
       )}
-      {data?.items.length === 0 && <div className="px-4 py-10 text-center text-muted">{empty}</div>}
+      {data?.items.length === 0 && <Empty>{empty}</Empty>}
       {data && data.total > data.page_size && (
         <nav
           aria-label={`${label} pages`}
-          className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 text-sm"
+          className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm"
         >
           <span className="tabular-nums text-muted">
             {first} to {first + data.items.length - 1} of {data.total}

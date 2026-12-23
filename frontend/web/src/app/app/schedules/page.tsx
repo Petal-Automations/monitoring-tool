@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 
@@ -11,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/feedback";
 import { SelectField, TextField } from "@/components/ui/field";
-import { PageHeader, Panel } from "@/components/ui/panel";
+import { Empty, PageHeader, Panel } from "@/components/ui/panel";
 import type { Holiday, Location, Schedule } from "@/lib/api";
 import { describeHours, formatDay, WEEKDAYS } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -133,7 +134,7 @@ function Holidays({ canManage }: { canManage: boolean }) {
             aria-label="Previous year"
             onClick={() => setYear(year - 1)}
           >
-            ←
+            <ChevronLeft aria-hidden />
           </Button>
           <Button
             size="sm"
@@ -141,7 +142,7 @@ function Holidays({ canManage }: { canManage: boolean }) {
             aria-label="Next year"
             onClick={() => setYear(year + 1)}
           >
-            →
+            <ChevronRight aria-hidden />
           </Button>
         </div>
         {canManage && (
@@ -154,7 +155,7 @@ function Holidays({ canManage }: { canManage: boolean }) {
         {(rows) => (
           <Panel>
             {rows.length === 0 ? (
-              <p className="px-5 py-8 text-center text-muted">There are no holidays in {year}.</p>
+              <Empty>There are no holidays in {year}.</Empty>
             ) : (
               <ul className="divide-y divide-line">
                 {rows.map((h) => (

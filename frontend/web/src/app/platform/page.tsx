@@ -61,9 +61,9 @@ function Overview({ found: { totals, plans, monthly_income } }: { found: Schemas
 function Figures({ title, figures }: { title: string; figures: Figure[] }) {
   return (
     <section aria-label={title}>
-      <h2 className="mb-3 text-lg font-semibold">{title}</h2>
+      <h2 className="mb-3 text-lg font-semibold tracking-tight">{title}</h2>
       <Panel>
-        <dl className="grid overflow-hidden rounded-lg sm:grid-cols-2 lg:grid-cols-3">
+        <dl className="grid overflow-hidden rounded-xl sm:grid-cols-2 lg:grid-cols-3">
           {figures.map((figure) => (
             <div
               key={figure.label}

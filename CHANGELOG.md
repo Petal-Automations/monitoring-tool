@@ -49,11 +49,14 @@
 - Public pages for features, how it works, security and contact (Phase 14).
 
 ### Fixed
+- A form that is sent before the page is ready no longer puts what was typed, such as a password, into the address.
 - The Windows agent stopped with an error right after its start, in every version before 0.7.1 (Phase 14).
 - The notice of the agent could be taller than a small screen, so that its buttons could not be reached (Phase 14).
 - The notice said that the screen is not recorded, also when a policy takes screenshots (Phase 14).
 
 ### Changed
+- New design of the whole web application: grouped navigation, an overview with charts, a phone menu, dark colors
+  that follow the device or a choice (kept in the cookie `wp.theme`), and a new public site and sign-in.
 - An impossible date from a computer is refused instead of causing a server error (Phase 12).
 - The API answers 503 instead of 500 when the database, Redis or the storage is away, and reports try again for some minutes (Phase 12).
 - Days before an employee was added or hired no longer count as absent (Phase 8).

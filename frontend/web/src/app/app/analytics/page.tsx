@@ -1,5 +1,6 @@
 "use client";
 
+import { Download } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -7,9 +8,10 @@ import { DepartmentField, TeamField } from "@/components/day-field";
 import { LoadState } from "@/components/load-state";
 import { PeriodFields } from "@/components/period-fields";
 import { RequirePermission } from "@/components/require-permission";
-import { StackedBars, type Series } from "@/components/stacked-bars";
+import { StackedBars } from "@/components/stacked-bars";
+import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/field";
-import { PageHeader, Panel } from "@/components/ui/panel";
+import { Empty, PageHeader, Panel, tableHead } from "@/components/ui/panel";
 import type { AttendanceAnalytics, GroupMetrics, Metrics } from "@/lib/api";
 import { formatDay } from "@/lib/format";
 import { countDays, daysOf, intervalFor, type Days, type Interval } from "@/lib/period";
@@ -17,6 +19,7 @@ import { useSession } from "@/lib/session";
 import { formatDuration, today } from "@/lib/time";
 import { useOrgQuery } from "@/lib/use-org";
 import { cn } from "@/lib/utils";
+import { averageDay, hourTicks, PRESENCE, presenceDays, TIME } from "./bars";
 
 export default function AnalyticsPage() {
   return (
@@ -42,9 +45,12 @@ function Analytics() {
         description="Attendance and working time over a period, next to the same number of days before it. Idle only means no keyboard or mouse input, so these numbers do not measure how well someone works."
         action={
           can("reports.create") && (
-            <Link href="/app/reports" className="font-medium text-brand underline">
-              Download a report
-            </Link>
+            <Button asChild variant="secondary">
+              <Link href="/app/reports">
+                <Download aria-hidden />
+                Download a report
+              </Link>
+            </Button>
           )
         }
       />
@@ -66,8 +72,8 @@ function Analytics() {
         <LoadState query={found}>
           {(data) =>
             data.people === 0 ? (
-              <Panel className="px-5 py-10 text-center text-muted">
-                There are no active employees in this selection.
+              <Panel>
+                <Empty>There are no active employees in this selection.</Empty>
               </Panel>
             ) : (
               <Numbers data={data} interval={interval} />
@@ -105,55 +111,21 @@ const FIGURES: Figure[] = [
   { label: "Overtime in total", of: (m) => m.overtime_seconds, format: formatDuration },
 ];
 
-const TIME: Series[] = [
-  { key: "active", label: "Active", color: "#0e5a6b" },
-  { key: "idle", label: "Idle", color: "#8fa3a8" },
-  { key: "break", label: "Break", color: "#b87a10" },
-];
-const PRESENCE: Series[] = [
-  { key: "present", label: "Present", color: "#0e5a6b" },
-  { key: "leave", label: "On leave", color: "#b87a10" },
-  { key: "absent", label: "Absent", color: "#8a6fc0" },
-];
-const HOUR = 3600;
-
 function Numbers({ data, interval }: { data: AttendanceAnalytics; interval: Interval }) {
-  const bars = data.periods.map((p) => {
-    const m = p.metrics;
-    const each = m.present_days || 1;
-    return {
-      label: shortLabel(p.first_day, interval),
-      title:
-        p.first_day === p.last_day
-          ? formatDay(p.first_day)
-          : `${formatDay(p.first_day)} to ${formatDay(p.last_day)}`,
-      time: {
-        active: m.active_seconds / each,
-        idle: m.idle_seconds / each,
-        break: m.break_seconds / each,
-      },
-      presence: { present: m.present_days, leave: m.leave_days, absent: m.absent_days },
-    };
-  });
-  const longest = Math.max(...bars.map((b) => b.time.active + b.time.idle + b.time.break), HOUR);
-  const step = longest > 12 * HOUR ? 4 : longest > 4 * HOUR ? 2 : 1;
-  const ticks = Array.from(
-    { length: Math.ceil(longest / (step * HOUR)) + 1 },
-    (_, i) => i * step * HOUR,
-  );
+  const days = averageDay(data.periods, interval);
   const length = countDays(data);
   return (
     <>
-      <Panel aria-label="Summary">
-        <dl className="flex flex-wrap">
+      <Panel aria-label="Summary" className="overflow-hidden">
+        <dl className="-mr-px flex flex-wrap">
           {FIGURES.map(({ label, of, format }) => {
             const [now, before] = [of(data.total), of(data.previous)];
             return (
-              <div key={label} className="min-w-44 flex-1 px-5 py-4">
+              <div key={label} className="min-w-44 flex-1 border-r border-line px-5 py-4">
                 <dt className="text-sm text-muted">{label}</dt>
-                <dd className="mt-1 text-xl font-semibold tabular-nums">
+                <dd className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
                   {now === null ? "No data" : format(now)}
-                  <span className="block text-sm font-normal text-muted">
+                  <span className="block text-sm font-normal tracking-normal text-muted">
                     {before === null ? "no data before" : `${format(before)} before`}
                   </span>
                 </dd>
@@ -172,28 +144,20 @@ function Numbers({ data, interval }: { data: AttendanceAnalytics; interval: Inte
           title="Average working day"
           description="For each person on a day when they were present"
           series={TIME}
-          bars={bars.map(({ label, title, time }) => ({ label, title, values: time }))}
-          ticks={ticks}
+          bars={days}
+          ticks={hourTicks(days)}
           format={formatDuration}
         />
         <StackedBars
           title="Attendance"
           description="Working days of all people, one for each person and day"
           series={PRESENCE}
-          bars={bars.map(({ label, title, presence }) => ({ label, title, values: presence }))}
+          bars={presenceDays(data.periods, interval)}
           format={(value) => value.toLocaleString("en-IN")}
         />
       </div>
     </>
   );
-}
-
-function shortLabel(day: string, interval: Interval) {
-  return new Intl.DateTimeFormat("en-IN", {
-    ...(interval !== "month" && { day: "numeric" }),
-    month: "short",
-    timeZone: "UTC",
-  }).format(new Date(`${day}T00:00:00Z`));
 }
 
 type By = "team" | "department" | "employee";
@@ -207,7 +171,7 @@ function Comparison({ scope }: { scope: Days & { team_id: string; department_id:
   return (
     <section aria-label="Comparison">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-lg font-semibold">Side by side</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Side by side</h2>
         <div className="w-48">
           <SelectField
             label="Compare"
@@ -222,10 +186,10 @@ function Comparison({ scope }: { scope: Days & { team_id: string; department_id:
       </div>
       <LoadState query={groups}>
         {(rows) => (
-          <Panel>
+          <Panel className="overflow-hidden">
             <div className="overflow-x-auto">
               <table aria-label="Comparison" className="w-full text-left">
-                <thead className="border-b border-line text-sm text-muted">
+                <thead className={tableHead}>
                   <tr>
                     {[
                       "Name",
@@ -247,7 +211,7 @@ function Comparison({ scope }: { scope: Days & { team_id: string; department_id:
                 </thead>
                 <tbody className="divide-y divide-line">
                   {(all ? rows : rows.slice(0, ROWS)).map((row) => (
-                    <tr key={row.id ?? "none"}>
+                    <tr key={row.id ?? "none"} className="transition-colors hover:bg-sunken">
                       <th scope="row" className="min-w-40 px-4 py-3 font-medium">
                         <GroupName row={row} by={by} days={scope} />
                       </th>
@@ -273,9 +237,7 @@ function Comparison({ scope }: { scope: Days & { team_id: string; department_id:
                 </tbody>
               </table>
             </div>
-            {rows.length === 0 && (
-              <p className="px-4 py-10 text-center text-muted">Nobody is in this selection.</p>
-            )}
+            {rows.length === 0 && <Empty>Nobody is in this selection.</Empty>}
             {!all && rows.length > ROWS && (
               <button
                 type="button"
@@ -308,7 +270,7 @@ function GroupName({ row, by, days }: { row: GroupMetrics; by: By; days: Days })
     ? `/app/employees/details?employee=${row.id}`
     : `/app/attendance/day?employee=${row.id}&day=${days.last_day}`;
   return (
-    <Link href={href} className="text-brand underline">
+    <Link href={href} className="link">
       {row.name}
     </Link>
   );

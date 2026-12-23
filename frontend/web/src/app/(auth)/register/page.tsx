@@ -21,13 +21,13 @@ export default function RegisterPage() {
   if (sentTo) {
     return (
       <div role="status">
-        <h1 className="text-2xl font-semibold tracking-tight">Check your inbox</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Check your inbox</h1>
         <p className="mt-3 text-muted">
           We sent a link to <strong className="break-all text-ink">{sentTo}</strong>. Open it to
           verify your address, then sign in.
         </p>
         <p className="mt-5 text-sm">
-          <Link href="/verify-email" className="text-brand underline">
+          <Link href="/verify-email" className="link">
             Send the link again
           </Link>
         </p>
@@ -36,7 +36,7 @@ export default function RegisterPage() {
   }
   return (
     <>
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight">Create your organization</h1>
+      <h1 className="mb-6 text-3xl font-semibold tracking-tight">Create your organization</h1>
       <ApiForm
         schema={schema}
         defaults={{ organization_name: "", full_name: "", email: "", password: "" }}
@@ -81,7 +81,7 @@ export default function RegisterPage() {
       </ApiForm>
       <p className="mt-6 text-sm text-muted">
         Already registered?{" "}
-        <Link href="/login" className="text-brand underline">
+        <Link href="/login" className="link">
           Sign in
         </Link>
       </p>

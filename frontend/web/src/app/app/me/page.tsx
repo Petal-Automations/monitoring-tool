@@ -1,17 +1,19 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 
 import { ApiForm } from "@/components/auth-form";
+import { Avatar } from "@/components/avatar";
 import { StatusBadges } from "@/components/attendance";
 import { DayField } from "@/components/day-field";
 import { DayView } from "@/components/day-view";
 import { Gallery } from "@/components/gallery";
-import { InFront, STATES } from "@/components/live";
+import { InFront, StateDot, STATES } from "@/components/live";
 import { LoadState } from "@/components/load-state";
-import { PageHeader, Panel } from "@/components/ui/panel";
+import { CheckedList, PageHeader, Panel, tableHead } from "@/components/ui/panel";
 import { TextField } from "@/components/ui/field";
 import {
   api,
@@ -37,23 +39,33 @@ export default function MyWorkPage() {
       {(data) => (
         <>
           <PageHeader
+            picture={<Avatar name={data.full_name} size="lg" />}
             title={data.full_name}
             description={[data.job_title, data.team_name].filter(Boolean).join(", ")}
           />
           <div className="grid grid-cols-1 gap-6">
             <LoadState query={monitoring}>
               {(status) => (
-                <section className="rounded-lg bg-brand-soft px-5 py-4 text-brand-strong">
-                  <h2 className="text-lg font-semibold">
+                <Panel className="p-5 sm:p-6">
+                  <h2 className="flex items-center gap-3 text-xl font-semibold tracking-tight">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "grid size-10 place-items-center rounded-full",
+                        status.monitoring_active ? "bg-good-soft text-good" : "bg-ink/6 text-muted",
+                      )}
+                    >
+                      {status.monitoring_active ? (
+                        <Eye className="size-5" />
+                      ) : (
+                        <EyeOff className="size-5" />
+                      )}
+                    </span>
                     Monitoring is {status.monitoring_active ? "on" : "off"}
                   </h2>
-                  <p className="mt-1 max-w-prose">{status.explanation}</p>
+                  <p className="mt-3 max-w-prose text-muted">{status.explanation}</p>
                   {status.data_collected.length > 0 && (
-                    <ul className="mt-2 list-disc pl-5">
-                      {status.data_collected.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
+                    <CheckedList lines={status.data_collected} className="mt-4" />
                   )}
                   {status.ai_provider && (
                     <p className="mt-2 max-w-prose">
@@ -71,7 +83,7 @@ export default function MyWorkPage() {
                       </a>
                     </p>
                   )}
-                </section>
+                </Panel>
               )}
             </LoadState>
             <OwnLive />
@@ -80,7 +92,9 @@ export default function MyWorkPage() {
             <OwnExport today={data.today} />
             <div className="grid items-start gap-6 lg:grid-cols-2">
               <Panel className="p-5">
-                <h2 className="font-semibold">Today, {formatDay(data.today)}</h2>
+                <h2 className="text-lg font-semibold tracking-tight">
+                  Today, {formatDay(data.today)}
+                </h2>
                 <p className="mt-1 text-xl font-semibold tabular-nums">{todayText(data)}</p>
                 <h3 className="mt-6 text-sm font-medium text-muted">{data.schedule_name}</h3>
                 <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 tabular-nums">
@@ -94,7 +108,7 @@ export default function MyWorkPage() {
                 <p className="mt-3 text-sm text-muted">Times are in {data.timezone}.</p>
               </Panel>
               <Panel className="p-5">
-                <h2 className="font-semibold">Your record</h2>
+                <h2 className="text-lg font-semibold tracking-tight">Your record</h2>
                 <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
                   {[
                     ["Work email", data.work_email],
@@ -141,12 +155,15 @@ function OwnLive() {
   });
   return (
     <Panel className="p-5" aria-label="Right now">
-      <h2 className="font-semibold">Right now</h2>
+      <h2 className="text-lg font-semibold tracking-tight">Right now</h2>
       <p className="mt-1 text-muted">Your managers see this on their live page.</p>
       <LoadState query={live}>
         {(person) => (
           <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <strong>{STATES[person.state].label}</strong>
+            <strong className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+              <StateDot state={person.state} />
+              {STATES[person.state].label}
+            </strong>
             <InFront person={person} />
           </div>
         )}
@@ -171,7 +188,7 @@ function OwnExport({ today }: { today: string }) {
   const orgId = useSession().org.organization_id;
   return (
     <Panel className="p-5" aria-label="Your data">
-      <h2 className="font-semibold">Your data</h2>
+      <h2 className="text-lg font-semibold tracking-tight">Your data</h2>
       <p className="mb-4 mt-1 max-w-prose text-muted">
         Download what was recorded about you, and who opened pictures of your screens. The file is
         in JSON, a format that other programs can read. Save the pictures themselves from the day
@@ -230,7 +247,7 @@ function OwnDay({ today }: { today: string }) {
     <section aria-label="Your day">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">Your day</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Your day</h2>
           <p className="text-muted">Your managers see the same.</p>
         </div>
         <DayField label="Day" value={day} onChange={setDay} />
@@ -264,7 +281,7 @@ function OwnDays({ today }: { today: string }) {
         {(rows) => (
           <div className="mt-3 overflow-x-auto">
             <table aria-label="Your last 14 days" className="w-full text-left">
-              <thead className="border-b border-line text-sm text-muted">
+              <thead className={tableHead}>
                 <tr>
                   {["Day", "Status", "Active", "Idle", "Worked", "Planned", "Overtime"].map(
                     (title, i) => (

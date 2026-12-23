@@ -5,14 +5,15 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 const styles = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-55 [&_svg]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-[color,background-color,border-color,box-shadow,transform] active:translate-y-px disabled:pointer-events-none disabled:opacity-55 [&_svg]:size-4",
   {
     variants: {
       variant: {
-        primary: "bg-brand text-white hover:bg-brand-strong",
-        secondary: "border border-field bg-surface text-ink hover:bg-canvas",
-        ghost: "text-ink hover:bg-brand-soft",
-        danger: "bg-danger text-white hover:bg-danger/90",
+        primary: "bg-brand text-on-brand shadow-card hover:bg-brand-strong",
+        secondary:
+          "border border-line bg-surface text-ink shadow-card hover:border-field hover:bg-sunken",
+        ghost: "text-ink hover:bg-ink/6",
+        danger: "bg-danger text-on-danger shadow-card hover:bg-danger/90",
       },
       size: { md: "h-10 px-4", sm: "h-8 px-3 text-sm", lg: "h-12 px-6 text-base" },
     },

@@ -42,7 +42,7 @@ export default function AccountPage() {
       <PageHeader title="Your account" description={user.email} />
       <div className="grid max-w-2xl gap-9">
         <Panel className="p-6">
-          <h2 className="mb-5 text-lg font-semibold">Change password</h2>
+          <h2 className="mb-5 text-lg font-semibold tracking-tight">Change password</h2>
           <ApiForm
             schema={schema}
             defaults={{ current_password: "", new_password: "" }}
@@ -77,7 +77,7 @@ export default function AccountPage() {
         </Panel>
         <SecondFactor />
         <section>
-          <h2 className="mb-3 text-lg font-semibold">Where you are signed in</h2>
+          <h2 className="mb-3 text-lg font-semibold tracking-tight">Where you are signed in</h2>
           {sessions.isError && <Notice tone="danger">{sessions.error.message}</Notice>}
           <Panel>
             <ul className="divide-y divide-line">

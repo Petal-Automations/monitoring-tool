@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { DepartmentField, TeamField } from "@/components/day-field";
+import { Meter } from "@/components/day-view";
 import { LoadState } from "@/components/load-state";
 import { PeriodFields } from "@/components/period-fields";
 import { RequirePermission } from "@/components/require-permission";
@@ -76,7 +77,7 @@ function Categories({ rows }: { rows: CategoryTotal[] }) {
   const most = Math.max(...rows.map((row) => row.seconds));
   return (
     <Panel className="p-5" aria-label="Categories">
-      <h2 className="font-semibold">Categories</h2>
+      <h2 className="text-lg font-semibold tracking-tight">Categories</h2>
       <p className="mt-1 text-sm text-muted">
         Time in a browser counts for the website when websites are recorded, so nothing counts
         twice.
@@ -90,28 +91,22 @@ function Categories({ rows }: { rows: CategoryTotal[] }) {
               <div className="flex justify-between gap-4">
                 <span className="flex flex-wrap items-center gap-2">
                   {row.name ?? "Unclassified"}
-                  {row.rating && <Badge>{RATINGS[row.rating]}</Badge>}
+                  {row.rating && (
+                    <Badge tone={row.rating === "work" ? "good" : "plain"}>
+                      {RATINGS[row.rating]}
+                    </Badge>
+                  )}
                 </span>
                 <span className="shrink-0 tabular-nums text-muted">
                   {formatDuration(row.seconds)}, {Math.round((row.seconds / all) * 100)}%
                 </span>
               </div>
-              <Bar part={row.seconds / most} muted={row.category_id === null} />
+              <Meter part={row.seconds / most} muted={row.category_id === null} />
             </li>
           ))}
         </ul>
       )}
     </Panel>
-  );
-}
-
-function Bar({ part, muted }: { part: number; muted?: boolean }) {
-  return (
-    <div
-      aria-hidden
-      className={cn("mt-1 h-1.5 rounded-r-full", muted ? "bg-[#8fa3a8]" : "bg-brand")}
-      style={{ width: `max(3px, ${part * 100}%)` }}
-    />
   );
 }
 
@@ -132,7 +127,7 @@ function Usage(props: {
     <LoadState query={usage}>
       {(data) => (
         <Panel className="p-5" aria-label={props.title}>
-          <h2 className="font-semibold">{props.title}</h2>
+          <h2 className="text-lg font-semibold tracking-tight">{props.title}</h2>
           {data.rows.length === 0 ? (
             <p className="mt-2 text-muted">Nothing was recorded.</p>
           ) : (
@@ -147,7 +142,7 @@ function Usage(props: {
                     {formatDuration(row.seconds)}, {row.employees}{" "}
                     {row.employees === 1 ? "person" : "people"}
                   </p>
-                  <Bar part={row.seconds / data.rows[0].seconds} muted={!row.category_id} />
+                  <Meter part={row.seconds / data.rows[0].seconds} muted={!row.category_id} />
                 </li>
               ))}
             </ul>

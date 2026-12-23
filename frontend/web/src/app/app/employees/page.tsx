@@ -1,13 +1,14 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import { Plus } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 
+import { PersonName } from "@/components/avatar";
 import { RequirePermission } from "@/components/require-permission";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
-import { Badge } from "@/components/ui/feedback";
+import { Badge, type Tone } from "@/components/ui/feedback";
 import { SelectField, TextField } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/panel";
 import { api, type Department, type Employee, type Page, type Team } from "@/lib/api";
@@ -21,6 +22,13 @@ const ACCESS: Record<Employee["access"], string> = {
   invited: "Invited",
   invitation_expired: "Invitation expired",
   active: "Can sign in",
+};
+
+const ACCESS_TONE: Record<Employee["access"], Tone> = {
+  none: "plain",
+  invited: "brand",
+  invitation_expired: "warn",
+  active: "good",
 };
 
 export default function EmployeesPage() {
@@ -81,7 +89,14 @@ function Employees() {
         description={
           everyone ? "Everyone whose work is recorded here." : "People in the teams you lead."
         }
-        action={canManage && <Button onClick={() => setEditing("new")}>Add employee</Button>}
+        action={
+          canManage && (
+            <Button onClick={() => setEditing("new")}>
+              <Plus aria-hidden />
+              Add employee
+            </Button>
+          )
+        }
       />
       <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <TextField
@@ -141,15 +156,11 @@ function Employees() {
           {
             header: "Name",
             cell: (e) => (
-              <>
-                <Link
-                  className="font-medium text-brand underline"
-                  href={`/app/employees/details?employee=${e.id}`}
-                >
-                  {e.full_name}
-                </Link>
-                <span className="block text-sm text-muted">{e.job_title ?? e.work_email}</span>
-              </>
+              <PersonName
+                name={e.full_name}
+                detail={e.job_title ?? e.work_email}
+                href={`/app/employees/details?employee=${e.id}`}
+              />
             ),
           },
           { header: "Code", cell: (e) => e.employee_code ?? "", className: "tabular-nums" },
@@ -166,9 +177,7 @@ function Employees() {
           },
           {
             header: "Account",
-            cell: (e) => (
-              <Badge tone={e.access === "active" ? "brand" : "plain"}>{ACCESS[e.access]}</Badge>
-            ),
+            cell: (e) => <Badge tone={ACCESS_TONE[e.access]}>{ACCESS[e.access]}</Badge>,
           },
           ...(canManage || canInvite
             ? [

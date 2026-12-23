@@ -1,9 +1,9 @@
 "use client";
 
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useCallback, useDeferredValue, useState } from "react";
 
+import { PersonName } from "@/components/avatar";
 import { DepartmentField, TeamField } from "@/components/day-field";
 import { InFront, stateCount, StateDot, STATE_ORDER, STATES } from "@/components/live";
 import { RequirePermission } from "@/components/require-permission";
@@ -11,7 +11,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { Notice } from "@/components/ui/feedback";
 import { TextField } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/panel";
-import { api, type Live, type LivePerson } from "@/lib/api";
+import { api, type Live, type LivePerson, type Permission } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { formatDuration, formatElapsed, today } from "@/lib/time";
@@ -29,7 +29,7 @@ export default function LivePage() {
 }
 
 function LivePeople() {
-  const { org } = useSession();
+  const { org, can } = useSession();
   const orgId = org.organization_id;
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState({ search: "", team_id: "", department_id: "", state: "" });
@@ -60,7 +60,11 @@ function LivePeople() {
         description="What is recorded at this moment. Someone who reads on paper, makes a call or sits in a meeting can look idle."
         action={
           connection === "live" && (
-            <p role="status" className="text-sm text-muted">
+            <p role="status" className="flex items-center gap-2 text-sm text-muted">
+              <span aria-hidden className="relative flex size-2.5">
+                <span className="absolute inset-0 animate-ping rounded-full bg-good/50" />
+                <span className="size-2.5 rounded-full bg-good" />
+              </span>
               Changes appear within seconds
             </p>
           )
@@ -110,12 +114,11 @@ function LivePeople() {
             header: "Employee",
             className: "min-w-32",
             cell: (p) => (
-              <>
-                <EmployeeLink person={p} />
-                <span className="block text-sm text-muted">
-                  {[p.team_name, p.department_name].filter(Boolean).join(", ")}
-                </span>
-              </>
+              <PersonName
+                name={p.employee_name}
+                detail={[p.team_name, p.department_name].filter(Boolean).join(", ")}
+                href={detailsOf(p, can)}
+              />
             ),
           },
           {
@@ -158,18 +161,11 @@ function LivePeople() {
 }
 
 /** Opens the most detailed page that the viewer may see. */
-function EmployeeLink({ person }: { person: LivePerson }) {
-  const { can } = useSession();
+function detailsOf(person: LivePerson, can: (permission: Permission) => boolean) {
   const id = person.employee_id;
-  const href = can("employees.read")
+  return can("employees.read")
     ? `/app/employees/details?employee=${id}`
     : can("attendance.read") && `/app/attendance/day?employee=${id}&day=${today()}`;
-  if (!href) return <span className="font-medium">{person.employee_name}</span>;
-  return (
-    <Link className="font-medium text-brand underline" href={href}>
-      {person.employee_name}
-    </Link>
-  );
 }
 
 function since(person: LivePerson, now: string) {
@@ -196,7 +192,7 @@ function StateFilter({
           aria-pressed={value === state}
           onClick={() => onChange(value === state ? "" : state)}
           className={cn(
-            "min-w-32 flex-1 rounded-lg border bg-surface px-4 py-3 text-left",
+            "min-w-36 flex-1 rounded-xl border bg-surface px-5 py-4 text-left shadow-card transition-colors",
             value === state ? "border-brand bg-brand-soft" : "border-line hover:border-field",
           )}
         >
@@ -204,7 +200,7 @@ function StateFilter({
             <StateDot state={state} />
             {STATES[state].label}
           </span>
-          <span className="mt-1 block text-xl font-semibold tabular-nums">
+          <span className="mt-1 block text-2xl font-semibold tracking-tight tabular-nums">
             {counts ? stateCount(counts, state) : "…"}
           </span>
         </button>

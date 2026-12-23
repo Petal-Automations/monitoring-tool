@@ -1,5 +1,7 @@
 "use client";
 
+import { Send, ShieldCheck } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import type { AiSettings } from "@/lib/api";
@@ -23,7 +25,9 @@ export function Consent({ settings }: { settings: AiSettings }) {
   }
   return (
     <Panel className="p-6" aria-label="Turn on AI">
-      <h2 className="font-medium">AI is turned off for your organization</h2>
+      <h2 className="text-lg font-semibold tracking-tight">
+        AI is turned off for your organization
+      </h2>
       <p className="mt-2 max-w-prose">
         Summaries are written by {settings.provider_name}, a company outside WorkPulse. When someone
         asks for one, WorkPulse sends numbers about your organization there.
@@ -56,17 +60,23 @@ export function Consent({ settings }: { settings: AiSettings }) {
 
 function Sent({ names }: { names: boolean }) {
   return (
-    <dl className="mt-4 grid max-w-3xl gap-4 sm:grid-cols-2">
-      <div>
-        <dt className="font-medium">Sent</dt>
+    <dl className="mt-5 grid max-w-4xl gap-4 sm:grid-cols-2">
+      <div className="rounded-xl bg-sunken p-4">
+        <dt className="flex items-center gap-2 font-medium">
+          <Send className="size-4 text-brand" aria-hidden />
+          Sent
+        </dt>
         <dd className="mt-1 text-muted">
           Attendance and hours as numbers, the names of teams, departments and categories
           {names && ", the names of programs and websites"}, and the question. Employees appear as
           codes such as Person_3.
         </dd>
       </div>
-      <div>
-        <dt className="font-medium">Never sent</dt>
+      <div className="rounded-xl bg-sunken p-4">
+        <dt className="flex items-center gap-2 font-medium">
+          <ShieldCheck className="size-4 text-good" aria-hidden />
+          Never sent
+        </dt>
         <dd className="mt-1 text-muted">
           Screenshots, names and email addresses of employees
           {!names && ", names of programs and websites"}, and anything that the person who asks

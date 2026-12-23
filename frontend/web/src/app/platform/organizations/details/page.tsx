@@ -7,7 +7,7 @@ import { LoadState } from "@/components/load-state";
 import { supportStatus } from "@/components/support-status";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/field";
-import { PageHeader, Panel } from "@/components/ui/panel";
+import { PageHeader, Panel, tableHead } from "@/components/ui/panel";
 import type { Schemas } from "@/lib/api";
 import { formatDateTime, formatDay } from "@/lib/format";
 import { formatMoney, formatStorage } from "@/lib/money";
@@ -314,7 +314,7 @@ function Section({
   return (
     <section aria-label={title}>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
         {action}
       </div>
       <Panel>{children}</Panel>
@@ -327,7 +327,7 @@ function Rows({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-xl text-left">
-        <thead className="border-b border-line text-sm text-muted">
+        <thead className={tableHead}>
           <tr>
             {head.map((h) => (
               <th key={h} scope="col" className="whitespace-nowrap px-5 py-3 font-medium">

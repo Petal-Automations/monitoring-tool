@@ -17,14 +17,14 @@ type Props = {
   ticks?: number[];
 };
 
-const INK = "#55686d";
+const INK = "var(--color-muted)";
 
 /** Stacked columns with a legend, exact values on hover, and the same numbers as a table. */
 export function StackedBars({ title, description, series, bars, format, ticks }: Props) {
   const data = bars.map((bar) => ({ label: bar.label, title: bar.title, ...bar.values }));
   return (
-    <Panel className="p-5" aria-label={title}>
-      <h2 className="font-semibold">{title}</h2>
+    <Panel className="flex h-full flex-col p-5 sm:p-6" aria-label={title}>
+      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
       <p className="mt-1 text-sm text-muted">{description}</p>
       <ul className="mt-3 flex flex-wrap gap-4 text-sm text-muted">
         {series.map((s) => (
@@ -35,14 +35,14 @@ export function StackedBars({ title, description, series, bars, format, ticks }:
         ))}
       </ul>
       {/* The table below has the same content for everyone who cannot see or point. */}
-      <div aria-hidden className="mt-4 h-60">
+      <div aria-hidden className="mt-5 min-h-64 flex-1 basis-64">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} accessibilityLayer={false} margin={{ top: 4, right: 0, left: 0 }}>
-            <CartesianGrid vertical={false} stroke="#d5dedf" />
+            <CartesianGrid vertical={false} stroke="var(--color-line)" />
             <XAxis
               dataKey="label"
               tickLine={false}
-              axisLine={{ stroke: "#82959a" }}
+              axisLine={{ stroke: "var(--color-field)" }}
               tick={{ fill: INK, fontSize: 12 }}
               minTickGap={14}
             />
@@ -58,7 +58,7 @@ export function StackedBars({ title, description, series, bars, format, ticks }:
             />
             <Tooltip
               isAnimationActive={false}
-              cursor={{ fill: "#13262b", fillOpacity: 0.05 }}
+              cursor={{ fill: "var(--color-ink)", fillOpacity: 0.05 }}
               content={({ active, payload }) =>
                 active && payload?.length ? (
                   <Values
@@ -77,8 +77,8 @@ export function StackedBars({ title, description, series, bars, format, ticks }:
                 stackId="all"
                 fill={s.color}
                 maxBarSize={24}
-                stroke="#ffffff"
-                strokeWidth={1}
+                stroke="var(--color-surface)"
+                strokeWidth={2}
                 isAnimationActive={false}
               />
             ))}
@@ -86,7 +86,7 @@ export function StackedBars({ title, description, series, bars, format, ticks }:
         </ResponsiveContainer>
       </div>
       <details className="mt-3">
-        <summary className="cursor-pointer text-sm text-brand">Show as a table</summary>
+        <summary className="cursor-pointer text-sm font-medium text-brand">Show as a table</summary>
         <div className="mt-2 max-h-72 overflow-auto" tabIndex={0}>
           <table className="w-full text-left text-sm tabular-nums">
             <thead className="text-muted">
@@ -123,7 +123,7 @@ export function StackedBars({ title, description, series, bars, format, ticks }:
 }
 
 function Swatch({ color }: { color: string }) {
-  return <span className="size-3 rounded-sm" style={{ background: color }} />;
+  return <span className="size-2.5 rounded-full" style={{ background: color }} />;
 }
 
 function Values({
@@ -138,7 +138,7 @@ function Values({
   format: (value: number) => string;
 }) {
   return (
-    <div className="rounded-md border border-line bg-surface px-3 py-2 text-sm shadow-lg">
+    <div className="rounded-xl border border-line bg-surface px-4 py-3 text-sm shadow-float">
       <p className="font-medium">{title}</p>
       <dl className="mt-1 grid grid-cols-[auto_auto] gap-x-4">
         {series.map((s) => (

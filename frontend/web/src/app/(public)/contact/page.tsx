@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "How to reach the people behind this WorkPulse AI service.",
 };
 
-const link = "rounded font-medium text-brand underline";
+const link = "rounded font-medium link";
 
 export default function ContactPage() {
   // Read for each request, so the same image works for every operator.
@@ -17,7 +17,9 @@ export default function ContactPage() {
     <PublicPage title="Contact" intro="Who can help depends on your question.">
       <dl className="max-w-prose space-y-7">
         <div>
-          <dt className="text-lg font-semibold">Questions about the product, plans or security</dt>
+          <dt className="text-lg font-semibold tracking-tight">
+            Questions about the product, plans or security
+          </dt>
           <dd className="mt-1">
             {email ? (
               <>
@@ -33,7 +35,7 @@ export default function ContactPage() {
           </dd>
         </div>
         <div>
-          <dt className="text-lg font-semibold">Your employer uses WorkPulse AI</dt>
+          <dt className="text-lg font-semibold tracking-tight">Your employer uses WorkPulse AI</dt>
           <dd className="mt-1">
             Your employer decides what is recorded and answers questions about your records. The
             privacy contact is on your &quot;My work&quot; page after you{" "}
@@ -44,7 +46,7 @@ export default function ContactPage() {
           </dd>
         </div>
         <div>
-          <dt className="text-lg font-semibold">You cannot sign in</dt>
+          <dt className="text-lg font-semibold tracking-tight">You cannot sign in</dt>
           <dd className="mt-1">
             <Link href="/forgot-password" className={link}>
               Choose a new password

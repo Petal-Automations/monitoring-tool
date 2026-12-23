@@ -61,7 +61,7 @@ export function SecondFactor() {
 
   return (
     <Panel className="p-6">
-      <h2 className="mb-2 text-lg font-semibold">Second step for sign-in</h2>
+      <h2 className="mb-2 text-lg font-semibold tracking-tight">Second step for sign-in</h2>
       {state.isError && <Notice tone="danger">{state.error.message}</Notice>}
       {state.data && !enabledAt && (
         <>

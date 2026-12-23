@@ -39,7 +39,7 @@ export default function LoginPage() {
   if (credentials) {
     return (
       <>
-        <h1 className="mb-2 text-2xl font-semibold tracking-tight">Enter your code</h1>
+        <h1 className="mb-2 text-3xl font-semibold tracking-tight">Enter your code</h1>
         <p className="mb-6 text-muted">
           Open your authenticator app and enter the 6 digits for WorkPulse AI. Without your phone,
           enter one of your recovery codes.
@@ -70,7 +70,7 @@ export default function LoginPage() {
 
   return (
     <>
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight">Sign in</h1>
+      <h1 className="mb-6 text-3xl font-semibold tracking-tight">Sign in</h1>
       <ApiForm
         key="password"
         schema={schema}
@@ -115,10 +115,10 @@ export default function LoginPage() {
         )}
       </ApiForm>
       <p className="mt-6 flex flex-wrap justify-between gap-3 text-sm">
-        <Link href="/forgot-password" className="text-brand underline">
+        <Link href="/forgot-password" className="link">
           Forgot your password?
         </Link>
-        <Link href="/register" className="text-brand underline">
+        <Link href="/register" className="link">
           Create an organization
         </Link>
       </p>

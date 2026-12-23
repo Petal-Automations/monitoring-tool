@@ -11,9 +11,9 @@ import { Figures, presence, StatusBadges } from "./attendance";
 type Entry = Timeline["activity"][number];
 
 const KINDS: Record<string, { label: string; className: string }> = {
-  active: { label: "Active", className: "bg-brand h-10" },
-  idle: { label: "Idle", className: "bg-[#8fa3a8] h-5" },
-  break: { label: "Break", className: "bg-[#b87a10] h-5" },
+  active: { label: "Active", className: "bg-mark-active h-12" },
+  idle: { label: "Idle", className: "bg-mark-idle h-6" },
+  break: { label: "Break", className: "bg-mark-break h-6" },
 };
 const HOUR = 3_600_000;
 
@@ -87,7 +87,7 @@ function Strip({ timeline }: { timeline: Timeline }) {
   return (
     <Panel className="p-5" aria-label="Timeline">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h2 className="font-semibold">Timeline</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Timeline</h2>
         <ul className="flex flex-wrap gap-4 text-sm text-muted">
           {Object.values(KINDS).map(({ label, className }) => (
             <li key={label} className="flex items-center gap-1.5">
@@ -98,14 +98,14 @@ function Strip({ timeline }: { timeline: Timeline }) {
         </ul>
       </div>
       <div aria-hidden className="mt-4" onPointerLeave={() => setShown(null)}>
-        <div className="relative h-10 border-b border-line">
+        <div className="relative h-12 border-b border-line">
           {activity.map((e) => {
             const start = Date.parse(e.started_at);
             const width = ((Date.parse(e.ended_at) - start) / (to - from)) * 100;
             return (
               <span
                 key={e.kind + e.started_at}
-                className="absolute bottom-0 flex h-10 items-end px-px"
+                className="absolute bottom-0 flex h-12 items-end px-px"
                 style={{ left: left(start), width: `max(3px, ${width}%)` }}
                 onPointerEnter={() => setShown(e)}
               >
@@ -147,11 +147,23 @@ function Strip({ timeline }: { timeline: Timeline }) {
   );
 }
 
+/** A share as a bar on a track. The number itself is always written next to it. */
+export function Meter({ part, muted }: { part: number; muted?: boolean }) {
+  return (
+    <div aria-hidden className="mt-1.5 h-2 overflow-hidden rounded-full bg-ink/6">
+      <div
+        className={cn("h-full rounded-full", muted ? "bg-mark-idle" : "bg-mark-active")}
+        style={{ width: `max(4px, ${part * 100}%)` }}
+      />
+    </div>
+  );
+}
+
 export function UsageList(props: { title: string; rows: UsageTotal[]; people?: boolean }) {
   const most = props.rows[0]?.seconds ?? 0;
   return (
     <Panel className="p-5" aria-label={props.title}>
-      <h2 className="font-semibold">{props.title}</h2>
+      <h2 className="text-lg font-semibold tracking-tight">{props.title}</h2>
       {props.rows.length === 0 ? (
         <p className="mt-2 text-muted">Nothing was recorded.</p>
       ) : (
@@ -166,11 +178,7 @@ export function UsageList(props: { title: string; rows: UsageTotal[]; people?: b
                     `, ${row.employees} ${row.employees === 1 ? "person" : "people"}`}
                 </span>
               </div>
-              <div
-                aria-hidden
-                className="mt-1 h-1.5 rounded-r-full bg-brand"
-                style={{ width: `max(3px, ${(row.seconds / most) * 100}%)` }}
-              />
+              <Meter part={row.seconds / most} />
             </li>
           ))}
         </ul>

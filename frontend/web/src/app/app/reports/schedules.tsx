@@ -37,11 +37,11 @@ export function Schedules() {
   const schedules = useOrgQuery<ReportSchedule[]>("/report-schedules");
   return (
     <section aria-label="Scheduled reports">
-      <h2 className="text-lg font-semibold">Scheduled reports</h2>
+      <h2 className="text-lg font-semibold tracking-tight">Scheduled reports</h2>
       <p className="mb-3 mt-1 max-w-prose text-muted">
         Made by themselves early in the morning, with what you may see on that day. You get a
         message when one is ready. You can change that under{" "}
-        <Link href="/app/notifications" className="text-brand underline">
+        <Link href="/app/notifications" className="link">
           Notifications
         </Link>
         .

@@ -10,7 +10,7 @@ import { LoadState } from "@/components/load-state";
 import { RequirePermission } from "@/components/require-permission";
 import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/field";
-import { PageHeader, Panel } from "@/components/ui/panel";
+import { Empty, PageHeader, Panel } from "@/components/ui/panel";
 import type { Device, Employee, Page, ScreenshotPage } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { today } from "@/lib/time";
@@ -81,8 +81,8 @@ function Screenshots() {
       <LoadState query={shots}>
         {(data) =>
           data.items.length === 0 ? (
-            <Panel className="px-5 py-10 text-center text-muted">
-              There are no pictures for this day and these filters.
+            <Panel>
+              <Empty>There are no pictures for this day and these filters.</Empty>
             </Panel>
           ) : (
             <Gallery

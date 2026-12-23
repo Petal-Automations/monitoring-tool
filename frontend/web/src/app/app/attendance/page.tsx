@@ -1,12 +1,12 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useDeferredValue, useState } from "react";
 import { z } from "zod";
 
 import { AttendanceSummary, presence, StatusBadges } from "@/components/attendance";
+import { PersonName } from "@/components/avatar";
 import { ApiForm } from "@/components/auth-form";
 import { DayField, TeamField } from "@/components/day-field";
 import { DeleteButton } from "@/components/delete-button";
@@ -113,12 +113,10 @@ function Attendance() {
           {
             header: "Employee",
             cell: (r) => (
-              <Link
-                className="font-medium text-brand underline"
+              <PersonName
+                name={r.employee_name}
                 href={`/app/attendance/day?employee=${r.employee_id}&day=${r.day}`}
-              >
-                {r.employee_name}
-              </Link>
+              />
             ),
           },
           { header: "Status", cell: (r) => <StatusBadges entry={r} /> },
@@ -153,7 +151,7 @@ function LeaveList({ day, canManage }: { day: string; canManage: boolean }) {
   });
   return (
     <section className="mt-10" aria-label="Leave">
-      <h2 className="mb-3 text-lg font-semibold">Leave until {formatDay(last)}</h2>
+      <h2 className="mb-3 text-lg font-semibold tracking-tight">Leave until {formatDay(last)}</h2>
       <DataTable
         label="Leave"
         query={leave}

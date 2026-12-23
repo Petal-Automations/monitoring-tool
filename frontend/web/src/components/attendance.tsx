@@ -1,11 +1,14 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { LoadState } from "@/components/load-state";
-import { Badge } from "@/components/ui/feedback";
+import { Badge, type Tone } from "@/components/ui/feedback";
 import { Panel } from "@/components/ui/panel";
 import type { AttendanceDay, Schemas } from "@/lib/api";
 import { formatDuration, formatTime } from "@/lib/time";
 import { useOrgQuery } from "@/lib/use-org";
+import { cn } from "@/lib/utils";
 
 export const STATUS: Record<AttendanceDay["status"], string> = {
   present: "Present",
@@ -16,13 +19,24 @@ export const STATUS: Record<AttendanceDay["status"], string> = {
   day_off: "Day off",
 };
 
+const TONE: Record<AttendanceDay["status"], Tone> = {
+  present: "good",
+  expected: "plain",
+  absent: "danger",
+  leave: "brand",
+  holiday: "plain",
+  day_off: "plain",
+};
+
 export function StatusBadges({ entry }: { entry: AttendanceDay }) {
   return (
     <span className="flex flex-wrap gap-1.5">
-      <Badge tone={entry.status === "present" ? "brand" : "plain"}>
+      <Badge tone={TONE[entry.status]}>
         {entry.status === "holiday" && entry.holiday ? entry.holiday : STATUS[entry.status]}
       </Badge>
-      {entry.late_seconds > 0 && <Badge>Late by {formatDuration(entry.late_seconds)}</Badge>}
+      {entry.late_seconds > 0 && (
+        <Badge tone="warn">Late by {formatDuration(entry.late_seconds)}</Badge>
+      )}
       {entry.adjustment_reason && <Badge>Corrected</Badge>}
     </span>
   );
@@ -34,16 +48,18 @@ export function presence(entry: AttendanceDay) {
   return `${formatTime(entry.first_in, entry.timezone)} to ${formatTime(entry.last_out, entry.timezone)}`;
 }
 
-type Numbers = { label: string; value: string | number }[];
+type Figure = { label: string; value: ReactNode; note?: ReactNode };
 
-export function Figures({ items }: { items: Numbers }) {
+/** Numbers side by side. Each row fills the width, however many fit. */
+export function Figures({ items, className }: { items: Figure[]; className?: string }) {
   return (
-    <Panel>
-      <dl className="flex flex-wrap">
-        {items.map(({ label, value }) => (
-          <div key={label} className="min-w-32 flex-1 px-5 py-4">
+    <Panel className={cn("overflow-hidden", className)}>
+      <dl className="-mb-px -mr-px flex flex-wrap">
+        {items.map(({ label, value, note }) => (
+          <div key={label} className="min-w-36 flex-1 border-b border-r border-line px-5 py-4">
             <dt className="text-sm text-muted">{label}</dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums">{value}</dd>
+            <dd className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</dd>
+            {note && <dd className="mt-0.5 text-sm text-muted">{note}</dd>}
           </div>
         ))}
       </dl>
@@ -51,15 +67,7 @@ export function Figures({ items }: { items: Numbers }) {
   );
 }
 
-export function AttendanceSummary({
-  day,
-  teamId = "",
-  withTimes,
-}: {
-  day: string;
-  teamId?: string;
-  withTimes?: boolean;
-}) {
+export function AttendanceSummary({ day, teamId = "" }: { day: string; teamId?: string }) {
   const summary = useOrgQuery<Schemas["AttendanceSummary"]>("/attendance/summary", {
     day,
     team_id: teamId,
@@ -67,32 +75,15 @@ export function AttendanceSummary({
   return (
     <LoadState query={summary}>
       {(data) => (
-        <div className="grid gap-3">
-          <Figures
-            items={[
-              { label: "Present", value: data.present },
-              { label: "Late", value: data.late },
-              { label: "Not in yet", value: data.expected },
-              { label: "Absent", value: data.absent },
-              { label: "On leave", value: data.leave },
-            ]}
-          />
-          {withTimes && data.present > 0 && (
-            <Figures
-              items={[
-                {
-                  label: "Average active time",
-                  value: formatDuration(data.active_seconds / data.present),
-                },
-                {
-                  label: "Average idle time",
-                  value: formatDuration(data.idle_seconds / data.present),
-                },
-                { label: "Attendance in total", value: formatDuration(data.attendance_seconds) },
-              ]}
-            />
-          )}
-        </div>
+        <Figures
+          items={[
+            { label: "Present", value: data.present },
+            { label: "Late", value: data.late },
+            { label: "Not in yet", value: data.expected },
+            { label: "Absent", value: data.absent },
+            { label: "On leave", value: data.leave },
+          ]}
+        />
       )}
     </LoadState>
   );

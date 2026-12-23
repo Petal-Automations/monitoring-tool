@@ -4,7 +4,7 @@ import { LoadState } from "@/components/load-state";
 import { RequirePermission } from "@/components/require-permission";
 import { supportStatus } from "@/components/support-status";
 import { Button } from "@/components/ui/button";
-import { PageHeader, Panel } from "@/components/ui/panel";
+import { Empty, PageHeader, Panel } from "@/components/ui/panel";
 import type { SupportAccess } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { useOrgAction, useOrgQuery } from "@/lib/use-org";
@@ -42,8 +42,8 @@ function SupportAccessList() {
       <LoadState query={list}>
         {(rows) =>
           rows.length === 0 ? (
-            <Panel className="px-5 py-10 text-center text-muted">
-              Nobody has asked for access.
+            <Panel>
+              <Empty>Nobody has asked for access.</Empty>
             </Panel>
           ) : (
             <Panel aria-label="Requests">

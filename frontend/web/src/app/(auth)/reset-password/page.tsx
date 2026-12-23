@@ -19,7 +19,7 @@ export default function ResetPasswordPage() {
   const [done, setDone] = useState(false);
   return (
     <>
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight">Choose a new password</h1>
+      <h1 className="mb-6 text-3xl font-semibold tracking-tight">Choose a new password</h1>
       {done ? (
         <div className="grid justify-items-start gap-5">
           <Notice tone="good">Your password is changed. Other sessions are signed out.</Notice>
@@ -30,7 +30,7 @@ export default function ResetPasswordPage() {
       ) : token === null ? (
         <p className="text-muted">
           This link is incomplete.{" "}
-          <Link href="/forgot-password" className="text-brand underline">
+          <Link href="/forgot-password" className="link">
             Ask for a new one
           </Link>
           .

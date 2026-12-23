@@ -1,5 +1,7 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
 import type { Department, Team } from "@/lib/api";
 import { addDays } from "@/lib/time";
 import { useSession } from "@/lib/session";
@@ -28,7 +30,7 @@ export function DayField({ label, value, onChange }: Props) {
         aria-label="Day before"
         onClick={() => onChange(addDays(value, -1))}
       >
-        ←
+        <ChevronLeft aria-hidden />
       </Button>
       <Button
         variant="ghost"
@@ -36,7 +38,7 @@ export function DayField({ label, value, onChange }: Props) {
         aria-label="Day after"
         onClick={() => onChange(addDays(value, 1))}
       >
-        →
+        <ChevronRight aria-hidden />
       </Button>
     </div>
   );

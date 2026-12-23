@@ -8,6 +8,8 @@ that records only what a policy allows and the employee has accepted.
 See [the plan](docs/IMPLEMENTATION_PLAN.md) for the status of every
 feature.
 
+![The overview, with invented people](docs/images/overview.png)
+
 ## Run it
 
 You need Docker with Compose. From the repository root:

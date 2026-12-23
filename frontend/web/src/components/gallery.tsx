@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { EyeOff } from "lucide-react";
 import { useState } from "react";
 
 import { api, type Schemas, type Screenshot, type ScreenshotPage } from "@/lib/api";
@@ -79,7 +80,7 @@ export function Gallery({ path, data, onPage, byHour, canDelete }: Props) {
               <li key={shot.id}>
                 <button
                   type="button"
-                  className="grid w-full gap-2 rounded-lg border border-line bg-surface p-2 text-left hover:border-brand"
+                  className="grid w-full gap-2 rounded-xl border border-line bg-surface p-2 text-left shadow-card transition-[border-color,box-shadow] hover:border-brand hover:shadow-float"
                   aria-label={`Open the picture of ${shot.employee_name} at ${formatTime(shot.taken_at, zone)}`}
                   onClick={() => setSelected(shot)}
                 >
@@ -156,16 +157,17 @@ function Picture({ shot, url }: { shot: Screenshot; url?: string }) {
         alt={`Screens of ${shot.employee_name}`}
         width={shot.width}
         height={shot.height}
-        className="h-auto w-full rounded"
+        className="h-auto w-full rounded-lg"
         onError={() => setFailed(true)}
       />
     );
   }
   return (
     <span
-      className="grid place-items-center rounded bg-canvas text-sm text-muted"
+      className="grid place-content-center justify-items-center gap-2 rounded-lg bg-sunken text-sm text-muted"
       style={{ aspectRatio: `${shot.width} / ${shot.height}` }}
     >
+      <EyeOff className="size-6 opacity-60" strokeWidth={1.5} aria-hidden />
       {failed ? "This picture could not be loaded." : "Not opened"}
     </span>
   );
