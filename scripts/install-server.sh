@@ -50,22 +50,25 @@ address_without_domain() {
   echo "${ip//./-}.sslip.io"
 }
 
-# A server that already does something else keeps doing it: this stops before it changes anything.
+install_tools() {
+  if ! command -v git > /dev/null || ! command -v curl > /dev/null || ! command -v openssl > /dev/null || ! command -v ss > /dev/null; then
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git curl openssl iproute2 ca-certificates > /dev/null
+  fi
+}
+
+# A server that already does something else keeps doing it: this stops before it starts anything.
 refuse_busy_ports() {
   local port user
   if command -v docker > /dev/null && [ -n "$(docker ps -q --filter name=^workpulse-entrance-1$ 2> /dev/null)" ]; then return; fi
   for port in 80 443 8025; do
     user="$(ss -Hltnp "sport = :$port" | sed -n 's/.*users:(("\([^"]*\)".*/\1/p' | head -n 1)"
     [ -z "$user" ] || stop "Port $port of this server is already used by '$user', perhaps for another website.
-Nothing was changed. WorkPulse needs the ports 80, 443 and 8025 for itself, so use another server."
+WorkPulse was not installed. It needs the ports 80, 443 and 8025 for itself, so use another server."
   done
 }
 
-install_programs() {
-  if ! command -v git > /dev/null || ! command -v curl > /dev/null || ! command -v openssl > /dev/null; then
-    apt-get update -qq
-    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git curl openssl ca-certificates > /dev/null
-  fi
+install_docker() {
   if ! command -v docker > /dev/null; then
     say "Installing Docker on this server ..."
     # Keeps the logs of the programs from filling the disk.
@@ -107,8 +110,9 @@ main() {
   [[ -z "$wanted" || "$wanted" = localhost || "$wanted" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+$ ]] ||
     stop "'$wanted' is not a domain name. Write it like workpulse.example.com, without https://"
 
+  install_tools
   refuse_busy_ports
-  install_programs
+  install_docker
 
   if [ ! -d "$FOLDER/.git" ]; then git clone -q "$SOURCE" "$FOLDER"; fi
   cd "$FOLDER"
