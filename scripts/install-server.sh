@@ -20,7 +20,9 @@ value() { sed -n "s/^$1=//p" .env | tail -n 1; }
 remember() {
   local rest
   rest="$(grep -v "^$1=" .env || true)"
-  (umask 077 && printf '%s\n%s=%s\n' "$rest" "$1" "$2" > .env.new)
+  # Named here, because the default rights of a folder can overrule umask.
+  install -m 600 /dev/null .env.new
+  printf '%s\n%s=%s\n' "$rest" "$1" "$2" > .env.new
   mv .env.new .env
 }
 
@@ -115,6 +117,8 @@ main() {
   install_docker
 
   if [ ! -d "$FOLDER/.git" ]; then git clone -q "$SOURCE" "$FOLDER"; fi
+  # Only the administrator looks into this folder. It holds every password and key.
+  chmod 700 "$FOLDER"
   cd "$FOLDER"
   git fetch -q origin "$BRANCH:refs/remotes/origin/$BRANCH"
   version="$(newest_version)"
