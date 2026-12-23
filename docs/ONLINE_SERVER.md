@@ -17,7 +17,7 @@ certificate on a busy day. If the name changes later, every computer has to be l
 
 ## Set it up
 
-1. Open the terminal of the server. Most providers have a button for it in the browser, called "Terminal", "Console" or "Connect".
+1. Open the terminal of the server. Most providers have a button for it in the browser, called "Terminal", "Console" or "Connect". On Linode it is "Launch LISH Console", and you sign in as `root`.
 2. Paste one line, and press Enter:
 
    ```sh
@@ -44,7 +44,7 @@ WP_SMTP_PASSWORD=
 WP_EMAIL_FROM=WorkPulse AI <no-reply@example.com>
 ```
 
-Some providers block port 587. DigitalOcean does.
+Some providers block port 587, such as DigitalOcean, and Linode for new accounts. Linode opens it if you ask its support.
 
 ## Later
 
