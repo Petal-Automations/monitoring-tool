@@ -47,12 +47,12 @@
 - Updates that the agent installs by itself, only with the maker's signature, and the way back from a broken version (Phase 14).
 - API calls of each organization for each day, for the staff of the platform (Phase 14).
 - Public pages for features, how it works, security and contact (Phase 14).
+- One line that puts a trial with its own https address on a rented server.
 
 ### Fixed
 - The Windows agent stopped with an error right after its start, in every version before 0.7.1 (Phase 14).
 - The notice of the agent could be taller than a small screen, so that its buttons could not be reached (Phase 14).
 - The notice said that the screen is not recorded, also when a policy takes screenshots (Phase 14).
-- One line that puts a trial with its own https address on a rented server.
 
 ### Changed
 - An impossible date from a computer is refused instead of causing a server error (Phase 12).
