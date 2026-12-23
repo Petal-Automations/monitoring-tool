@@ -70,6 +70,8 @@ def test_log_redaction() -> None:
         {"cors_origins": ["*"]},
         {"jwt_secret": "short"},
         {"s3_public_url": "http://files.example.com"},
+        {"agent_url": "http://agents.example.com"},
+        {"s3_agent_url": "http://files.example.com"},
         {"s3_secret_key": None},
         {"encryption_key": None},
         {"encryption_key": "short"},

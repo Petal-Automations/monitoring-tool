@@ -76,13 +76,14 @@ class Storage:
         self._client = client(s.s3_endpoint_url)
         # Signatures cover the host name, so they are made for the address that clients use.
         self._signer = client(s.s3_public_url or s.s3_endpoint_url)
+        self._agent_signer = client(s.s3_agent_url) if s.s3_agent_url else self._signer
 
     def sign_upload(
         self, key: str, *, content_type: str, size: int, sha256: bytes, seconds: int
     ) -> SignedUpload:
-        """An address that accepts exactly one content: this type, this size and this digest."""
+        """An address for an agent that accepts exactly one content: this type, size and digest."""
         checksum = base64.b64encode(sha256).decode()
-        url = self._signer.generate_presigned_url(
+        url = self._agent_signer.generate_presigned_url(
             "put_object",
             Params={
                 "Bucket": self._bucket,

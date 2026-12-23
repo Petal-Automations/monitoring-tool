@@ -17,6 +17,9 @@ x-backend: &backend
     WP_DATABASE_URL: postgresql+psycopg://workpulse_app:${WP_APP_PASSWORD:?run scripts/setup-env first}@postgres:5432/workpulse
     WP_REDIS_URL: redis://redis:6379/0
     WP_PUBLIC_WEB_URL: http://localhost:${WP_PORT:-8080}
+    # Set only by scripts/other-computers.ps1, for as long as other computers can connect.
+    WP_AGENT_URL: ${WP_AGENT_URL:-}
+    WP_S3_AGENT_URL: ${WP_AGENT_URL:-}
     WP_JWT_SECRET: ${WP_JWT_SECRET:?run scripts/setup-env first}
     WP_ENCRYPTION_KEY: ${WP_ENCRYPTION_KEY:-}
     WP_SMTP_HOST: mailpit

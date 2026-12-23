@@ -82,6 +82,29 @@ The installer holds no secret. The link names the server, so one installer works
 organization and for a test server. Several people can share a computer. Each one links it in their
 own Windows account.
 
+## Test with another computer
+
+A copy on your own computer answers only there, and the agent wants `https` for every other server. For a test
+with test data, `scripts/other-computers.ps1` solves both. It starts WorkPulse with a temporary address of
+[Cloudflare](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/), without an account or a cost.
+On the computer that runs WorkPulse:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\other-computers.ps1          # open
+powershell -ExecutionPolicy Bypass -File scripts\other-computers.ps1 -Stop    # close
+```
+
+While it is open, link the other computer as described above. Create the link after the script says "Ready".
+
+- **What the internet can reach:** only the requests of the agent and signed uploads. The web application, its sign-in
+  and stored pictures are not there. What agents send passes through Cloudflare, which can read it.
+- **For how long:** as long as the computer, Docker and the tunnel run. Cloudflare promises no uptime, so this is not
+  for daily use. For that, see [DEPLOYMENT](DEPLOYMENT.md).
+- **After a restart** of the computer or Docker, the address is a new one. Run the script again. On the other computer,
+  quit WorkPulse, delete the folder `%LOCALAPPDATA%\WorkPulse`, open WorkPulse and link it with a new link. Revoke the
+  old entry on the Computers page.
+- "Open my page" in the agent does not work on the other computer, because the web application is not reachable there.
+
 ## What the employee can do
 
 The status window shows whether recording is on, what it covers, the last contact with the server and

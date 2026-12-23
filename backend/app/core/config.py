@@ -42,6 +42,8 @@ class Settings(BaseSettings):
 
     # Origin that serves the web application. Used in email links and Origin checks.
     public_web_url: str
+    # Origin that agents use, if it is a different one.
+    agent_url: str | None = None
     # Extra browser origins allowed to call the API. Not needed for a same-origin deployment.
     cors_origins: list[str] = []
 
@@ -62,6 +64,8 @@ class Settings(BaseSettings):
     s3_endpoint_url: str | None = None
     # The address of the same storage for browsers and agents, if it is a different one.
     s3_public_url: str | None = None
+    # The address of the same storage for agents, if theirs is yet another one.
+    s3_agent_url: str | None = None
     s3_region: str = "us-east-1"
     s3_bucket: str = "workpulse-private"
     s3_access_key: SecretStr | None = None
@@ -126,6 +130,10 @@ class Settings(BaseSettings):
         ]
         if insecure:
             raise ValueError("WP_PUBLIC_WEB_URL and WP_CORS_ORIGINS must use https when deployed")
+        if any(
+            (url or "https:").startswith("http:") for url in (self.agent_url, self.s3_agent_url)
+        ):
+            raise ValueError("WP_AGENT_URL and WP_S3_AGENT_URL must use https when deployed")
         if self.encryption_key is None:
             raise ValueError("WP_ENCRYPTION_KEY must be set when deployed")
         if "change-me" in self.jwt_secret.get_secret_value():

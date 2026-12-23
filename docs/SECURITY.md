@@ -102,6 +102,8 @@ What `scripts/security_check.py` and the tests cover. It is a check by the maker
 - Whoever has the password of the database owner can add staff. That is written to the history, which this account could change.
 - One account can create up to 10 organizations, each with a trial.
 - An employee's export is not in the audit log.
+- `scripts/other-computers.ps1` puts the agent's part of the API on the internet while it runs, and Cloudflare can read
+  what passes. It is for tests with test data.
 - A signed address works for anyone who has it, for 60 seconds. Uploads have 5 minutes.
 - A changed agent could upload the same picture again within 5 minutes after it was deleted. Nobody could
   open it, but it would stay in storage. Give the production bucket a lifecycle rule that deletes objects

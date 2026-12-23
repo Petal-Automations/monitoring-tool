@@ -24,6 +24,8 @@ docker compose up -d --build --wait
 
 Create an organization, open the email in Mailpit, follow the link, then sign in.
 
+To monitor other computers with this copy, see [Test with another computer](docs/WINDOWS_AGENT.md#test-with-another-computer).
+
 ## Documents
 
 | Document | Read it for |
