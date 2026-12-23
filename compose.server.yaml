@@ -1,0 +1,93 @@
+# One online server for a trial, on top of compose.yaml. scripts/install-server.sh sets it up and
+# writes the names used here to .env. See docs/ONLINE_SERVER.md. For production, see docs/DEPLOYMENT.md.
+x-backend: &backend
+  image: ghcr.io/petal-automations/monitoring-tool/backend:${WP_VERSION:?run scripts/install-server.sh}
+  build: !reset null
+  # The certificate of the mail catcher, and those of all public authorities.
+  volumes: ["./server/ca.crt:/etc/workpulse-ca/ca.crt:ro"]
+  environment: &backend-env
+    # The rules of a deployed system: https only, and no missing or example keys.
+    WP_ENVIRONMENT: staging
+    WP_RELEASE: ${WP_VERSION}
+    WP_PUBLIC_WEB_URL: https://${WP_ADDRESS:?run scripts/install-server.sh}
+    WP_S3_PUBLIC_URL: https://${WP_ADDRESS}
+    WP_SMTP_HOST: ${WP_SMTP_HOST:-mailpit}
+    WP_SMTP_PORT: ${WP_SMTP_PORT:-1025}
+    WP_SMTP_USERNAME: ${WP_SMTP_USERNAME:-}
+    WP_SMTP_PASSWORD: ${WP_SMTP_PASSWORD:-}
+    WP_SMTP_STARTTLS: "true"
+    WP_EMAIL_FROM: ${WP_EMAIL_FROM:-WorkPulse AI <no-reply@workpulse.invalid>}
+    SSL_CERT_FILE: /etc/workpulse-ca/ca.crt
+
+services:
+  # The only door to the internet. It gets and renews the certificate by itself.
+  entrance:
+    image: caddy:2-alpine
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    environment:
+      WP_ADDRESS: ${WP_ADDRESS}
+    volumes:
+      - ./infrastructure/server/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - entrance:/config
+    ports: ["80:80", "443:443", "8025:8025"]
+    depends_on: [gateway, mailpit]
+
+  gateway:
+    ports: !reset []
+    volumes: ["./infrastructure/server/visitors.conf:/etc/nginx/conf.d/visitors.conf:ro"]
+
+  web:
+    image: ghcr.io/petal-automations/monitoring-tool/web:${WP_VERSION}
+    build: !reset null
+
+  api:
+    <<: *backend
+    depends_on:
+      bucket: { condition: service_completed_successfully }
+  worker: *backend
+  report-worker: *backend
+  ai-worker: *backend
+  scheduler: *backend
+  migrate: *backend
+
+  # A deployed API expects its bucket to be there.
+  bucket:
+    <<: *backend
+    command: [python, -c, "from app.core.storage import get_storage; get_storage().create_bucket()"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+    environment:
+      <<: *backend-env
+      WP_DATABASE_URL: postgresql+psycopg://unused@postgres/unused
+      WP_REDIS_URL: redis://redis:6379/0
+      WP_JWT_SECRET: ${WP_JWT_SECRET}
+      WP_ENCRYPTION_KEY: ${WP_ENCRYPTION_KEY}
+      WP_S3_ENDPOINT_URL: http://objectstore:8333
+      WP_S3_ACCESS_KEY: ${WP_S3_ACCESS_KEY}
+      WP_S3_SECRET_KEY: ${WP_S3_SECRET_KEY}
+    depends_on:
+      objectstore: { condition: service_healthy }
+
+  # Reached only through the entrance, with the password from .env.
+  mailpit:
+    ports: !reset []
+    environment:
+      MP_UI_AUTH: mail:${WP_MAIL_PASSWORD:?run scripts/install-server.sh}
+      MP_SMTP_TLS_CERT: /tls/mail.crt
+      MP_SMTP_TLS_KEY: /tls/mail.key
+      MP_SMTP_REQUIRE_STARTTLS: "true"
+      MP_DATABASE: /data/mail.db
+    volumes: ["./server:/tls:ro", "mail:/data"]
+
+volumes:
+  certificates:
+  entrance:
+  mail:

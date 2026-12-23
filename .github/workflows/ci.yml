@@ -225,6 +225,28 @@ jobs:
       - if: failure()
         run: docker compose logs --tail 100 prometheus alertmanager grafana
 
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      - name: Build this version under the names of the published one
+        run: |
+          git checkout -b server-check
+          for pair in backend:backend web:frontend/web; do
+            docker build -t "ghcr.io/petal-automations/monitoring-tool/${pair%%:*}:$(git rev-parse HEAD)" "${pair#*:}"
+          done
+          sudo git config --system --add safe.directory '*'
+      - name: Set up the trial server, use it, and do both again
+        run: |
+          for time in first second; do
+            sudo env WORKPULSE_SOURCE="$PWD" WORKPULSE_BRANCH=server-check scripts/install-server.sh localhost
+            sudo "$(which uv)" run --no-project --with httpx --with pyjwt python scripts/server_check.py
+          done
+      - if: failure()
+        run: cd /opt/workpulse && sudo docker compose logs --tail 100
+
   cluster:
     runs-on: ubuntu-latest
     timeout-minutes: 30

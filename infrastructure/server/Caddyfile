@@ -1,0 +1,11 @@
+# The entrance of compose.server.yaml. Caddy sends http to https, and replaces any X-Forwarded-For
+# that a visitor sends.
+{$WP_ADDRESS} {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy gateway:8080
+}
+
+# Every email that the server would send, behind a password.
+{$WP_ADDRESS}:8025 {
+	reverse_proxy mailpit:8025
+}

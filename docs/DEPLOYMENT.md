@@ -1,5 +1,7 @@
 # Deployment
 
+This is for real use. For a trial on one small server, [ONLINE_SERVER](ONLINE_SERVER.md) is much shorter.
+
 WorkPulse runs on Kubernetes 1.34 or newer with the Helm chart in `infrastructure/helm/workpulse`. The chart installs the programs. The
 database, Redis, the file storage and the mail server are services that you rent or run yourself, because a single database pod in the
 cluster would lose everything with its disk.
