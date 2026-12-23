@@ -307,7 +307,8 @@ async def create_enrollment(
         target_id=employee.id,
     )
     # A fragment is never sent to a server, so the secret stays out of access logs.
-    origin = get_settings().public_web_url.rstrip("/")
+    settings = get_settings()
+    origin = (settings.agent_url or settings.public_web_url).rstrip("/")
     return EnrollmentOut(link=f"{origin}/link-computer#token={token}", expires_at=expires_at)
 
 

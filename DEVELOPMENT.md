@@ -38,6 +38,7 @@ CORS or SMTP without TLS.
 | `WP_MIGRATION_DATABASE_URL` | migration job only | Connection as `workpulse_owner` |
 | `WP_REDIS_URL` | all | Rate limits and job queue |
 | `WP_PUBLIC_WEB_URL` | all | Origin of the web application |
+| `WP_AGENT_URL`, `WP_S3_AGENT_URL` | API | Optional: other addresses of the API and the storage for agents |
 | `WP_JWT_SECRET` | all | Signs access tokens, at least 32 characters |
 | `WP_ENCRYPTION_KEY`, `WP_ENCRYPTION_PREVIOUS_KEY` | API | Encrypts the keys of authenticator apps. Required when deployed. Without it, development uses `WP_JWT_SECRET` |
 | `WP_SMTP_*`, `WP_EMAIL_FROM` | worker | Outgoing email |

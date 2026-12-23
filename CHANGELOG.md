@@ -47,6 +47,7 @@
 - Updates that the agent installs by itself, only with the maker's signature, and the way back from a broken version (Phase 14).
 - API calls of each organization for each day, for the staff of the platform (Phase 14).
 - Public pages for features, how it works, security and contact (Phase 14).
+- A script that lets other computers connect to a copy on your own computer, for a test.
 
 ### Fixed
 - The Windows agent stopped with an error right after its start, in every version before 0.7.1 (Phase 14).

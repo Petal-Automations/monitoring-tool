@@ -1,0 +1,55 @@
+# Temporary: tries the real tunnel once. Removed before this is merged.
+name: Tunnel trial
+on:
+  push:
+    branches: [claude/project-thread-hqtepj]
+permissions:
+  contents: read
+jobs:
+  tunnel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: ./scripts/setup-env.sh
+      - run: dotnet build desktop-agent/tests/WorkPulse.Agent.Harness -o /tmp/agent
+      - name: Open
+        shell: pwsh
+        run: ./scripts/other-computers.ps1
+      - run: uv run --no-project --with httpx --with pyjwt python scripts/tunnel_trial.py
+      - name: Again, with the same address, and then closed
+        run: |
+          docker compose exec -T api printenv WP_AGENT_URL | tee /tmp/before
+          pwsh scripts/other-computers.ps1
+          docker compose exec -T api printenv WP_AGENT_URL | diff /tmp/before - && echo same address
+          pwsh scripts/other-computers.ps1 -Stop
+          echo "after closing: '$(docker compose exec -T api printenv WP_AGENT_URL)'"
+          docker compose ps
+          curl -s -o /dev/null -w 'local %{http_code}\n' http://localhost:8080/login
+          curl -s -o /dev/null -w 'tunnel %{http_code}\n' "$(cat /tmp/before)/" || true
+      - if: failure()
+        run: docker compose -f compose.yaml -f compose.agents.yaml logs --tail 80 tunnel agent-gateway api
+  powershell:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Windows PowerShell 5.1 with a stand-in for Docker
+        shell: cmd
+        run: |
+          mkdir C:\fake
+          > C:\fake\docker.cmd echo @echo off
+          >> C:\fake\docker.cmd echo echo progress of %%* 1^>^&2
+          >> C:\fake\docker.cmd echo echo %%*^| findstr quicktunnel ^>nul ^&^& echo {"hostname":"some-words-here.trycloudflare.com"}
+          >> C:\fake\docker.cmd echo echo %%*^| findstr /C:"exec -T api" ^>nul
+          >> C:\fake\docker.cmd echo exit /b 0
+          type C:\fake\docker.cmd
+          set PATH=C:\fake;%PATH%
+          powershell -ExecutionPolicy Bypass -File scripts\setup-env.ps1
+          powershell -ExecutionPolicy Bypass -File scripts\other-computers.ps1
+          echo exit %errorlevel%, 1 is right because the name is invented
+          powershell -ExecutionPolicy Bypass -File scripts\other-computers.ps1 -Stop

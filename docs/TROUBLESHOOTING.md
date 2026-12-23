@@ -29,7 +29,7 @@ Its log is in `%LOCALAPPDATA%\WorkPulse\logs`, and the Computers page shows the 
 | Symptom | Cause and fix |
 |---|---|
 | Linking says that the code is not valid | A code works once and for a short time. Make a new one on "My work". |
-| Linking refuses the address | The agent accepts only `https`, except on the same computer. |
+| Linking refuses the address | The agent accepts only `https`, except on the same computer. To try another computer, see [Test with another computer](WINDOWS_AGENT.md#test-with-another-computer). |
 | It is linked, and records nothing | One of these: no policy with activity covers the employee, it is outside the working hours, a break is on, or the employee has not accepted the notice. The window of the agent says which. |
 | No websites | Only Edge and Chrome are read, and only while the address bar is visible. Private windows are never recorded. |
 | No screenshots | The policy needs its own switch for them, and the server needs `WP_S3_*`. An excluded program or a private window stops them. |

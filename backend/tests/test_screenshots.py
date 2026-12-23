@@ -335,3 +335,29 @@ def test_screenshots_need_storage(org: Org, monkeypatch: pytest.MonkeyPatch) -> 
     policy = default_policy(org.owner)
     response = org.owner.call("PATCH", f"/policies/{policy['id']}", json=ON)
     assert response.json()["error"]["code"] == "storage_missing"
+
+
+def test_agents_can_have_an_address_of_their_own(
+    org: Org,  # noqa: F811
+    new_client: MakeClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = get_settings()
+    storage = str(settings.s3_endpoint_url)
+    monkeypatch.setattr(settings, "agent_url", "https://agents.example.com/")
+    monkeypatch.setattr(settings, "s3_agent_url", storage.replace("127.0.0.1", "localhost"))
+    get_storage.cache_clear()
+    try:
+        employee = org.employee("Asha Rao")
+        body = {"employee_id": employee["id"]}
+        made = org.owner.call("POST", "/devices/enrollments", json=body).json()
+        assert made["link"].startswith("https://agents.example.com/link-computer#token=")
+
+        shot, allowed = upload(ready(org, new_client), picture())
+        assert allowed["url"].startswith("http://localhost:")
+        # People still open pictures at the usual address.
+        opened = org.owner.call("POST", "/screenshots/open", json={"ids": [shot]}).json()
+        assert opened["images"][0]["url"].startswith(storage)
+        assert fetch(opened["images"][0]["url"]).status_code == 200
+    finally:
+        get_storage.cache_clear()
