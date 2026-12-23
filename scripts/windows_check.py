@@ -236,7 +236,14 @@ def work_as_employee(owner: Api, employee: str) -> None:
     window.wait("ready", timeout=30)
 
     def shows(text: str) -> Callable[[], bool]:
-        return lambda: any(text in label.window_text() for label in window.descendants())
+        def look() -> bool:
+            try:
+                return any(text in label.window_text() for label in window.descendants())
+            except KeyError:
+                # The window changed at this moment, and pywinauto met a part that was gone already.
+                return False
+
+        return look
 
     def press(place: Any, button: str) -> None:
         """With the mouse, because a button that opens another window does not answer otherwise."""
